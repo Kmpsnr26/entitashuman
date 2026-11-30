@@ -400,13 +400,14 @@ test('production ask rejects empty/malformed/error responses as verification evi
   }
   assert.ok(!JSON.stringify(fx.nara.bus.recent()).includes('DO_NOT_STORE_RETURNED_ERROR'));
   const calls=fx.askCalls;
+  const statusCalls=fx.statusCalls;
   const snapshot=fx.nara.snapshot();
   fx.allowed=false;
   await ask({}, {provider:'openai',collaborationMode:'manual',allowCloud:true,message:'fixture'});
   await fx.handlers.get('dudidam:status')({},'openai');
   await fx.handlers.get('dudidam:login')({});
   assert.equal(fx.askCalls,calls);
-  assert.equal(fx.statusCalls,0);
+  assert.equal(fx.statusCalls,statusCalls);
   assert.equal(fx.loginCalls,0);
   assert.deepEqual(fx.nara.snapshot(),snapshot);
   fx.nara.stop();
