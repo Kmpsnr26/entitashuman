@@ -681,7 +681,11 @@ test('AleCore Local is the first-party offline desktop conversation provider',as
  assert.match(desktop,/alecore-local/);
  assert.match(state,/alecore-local/);
  assert.match(html,/value="alecore-local"/);
- assert.match(app,/selectDefaultConversationProvider\(\{desktop:Boolean\(desktop\),savedProvider,providers:\['chatgpt',\.\.\.apiProviders\]\}\)/);
+ assert.match(app,/import \{selectDefaultConversationProvider\} from '\.\/provider-selection\.js'/);
+ assert.match(app,/aiProvider=selectDefaultConversationProvider\(\{desktop:Boolean\(desktop\),savedProvider,providers:\['chatgpt',\.\.\.apiProviders\]\}\)/);
+ const selection=await readFile(new URL('../public/provider-selection.js',import.meta.url),'utf8');
+ assert.match(selection,/if\(!desktop\) return 'chatgpt'/);
+ assert.match(selection,/allowedProviders\.includes\(savedProvider\) \? savedProvider : 'alecore-local'/);
  assert.match(app,/AleCore Local/);
  assert.doesNotMatch(local,/OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY/);
 });
