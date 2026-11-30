@@ -285,6 +285,7 @@ async function providerIpcFixture(){
   const main=await readFile(new URL('../desktop/main.cjs',import.meta.url),'utf8');
   const source=main.slice(main.indexOf('  const pickProvider='),main.indexOf("  ipcMain.handle('dudidam:agent-open'"));
   const handlers=new Map();
+  const events=new Map();
   const nara=naraFixture();
   let response={text:'usable response'},statusCalls=0,askCalls=0,loginCalls=0,allowed=true,configured=true;
   const bridge={
@@ -300,7 +301,10 @@ async function providerIpcFixture(){
   const bridges={'alecore-local':localBridge,openai:bridge,gemini:bridge,copilot:bridge,chatgpt:bridge};
   const multiAiCoordinator=new AleCoreMultiAICoordinator({bridges});
   const context={nara,bridges,multiAiCoordinator,
-    ipcMain:{handle:(name,handler)=>handlers.set(name,handler)},
+    ipcMain:{
+      handle:(name,handler)=>handlers.set(name,handler),
+      on:(name,handler)=>events.set(name,handler)
+    },
     ownerTrusted:()=>allowed,recordNaraProviderStatus,
     validateMemoryContext:()=>null,dataFlowMeter:{recordIn(){},recordOut(){}}
   };
