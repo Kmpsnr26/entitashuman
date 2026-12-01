@@ -24,12 +24,16 @@ on:
         default: false
         type: boolean
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, codex/neon-cloud-integration]
     paths:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
       - "capacitor.config.json"
+      - "capacitor.live.config.json"
       - "scripts/prepare-android.mjs"
+      - "scripts/prepare-android-live-build.mjs"
+      - "docs/android-live-runtime.md"
       - "scripts/android/**"
       - "scripts/android-version.mjs"
       - "scripts/humanale-release-publication-gate.mjs"
@@ -46,7 +50,10 @@ on:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
       - "capacitor.config.json"
+      - "capacitor.live.config.json"
       - "scripts/prepare-android.mjs"
+      - "scripts/prepare-android-live-build.mjs"
+      - "docs/android-live-runtime.md"
       - "scripts/android/**"
       - "scripts/android-version.mjs"
       - "scripts/humanale-release-publication-gate.mjs"
