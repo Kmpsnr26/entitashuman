@@ -44,6 +44,22 @@ Do not merge all open PRs together. Review and integrate in dependency order, pr
 - #251 check runs on its inspected head: 7 succeeded and 2 were skipped (`Publish verified Windows release`, `Safe branch and Draft PR fallback`). This is successful CI evidence for the checks that ran, not evidence of a published signed Windows release.
 - Branch comparison shows #274 is 113 commits behind the #251 branch and has 6 unique commits since their merge base. Keep #251 as the canonical candidate for OpenCode assets, subject to final review; do not merge #274 alongside it. Preserve #274's unique commits until each is audited.
 
+### PR #274 — audit of all 6 unique commits beyond the merge base
+The six commits unique to `codex/neon-cloud-integration` were enumerated and inspected individually:
+
+1. `7c9eb60` — imports the curated 27-agent / 12-skill OpenCode asset set and its initial integration files.
+2. `9ee7d16` — hardens the materializer against symlinked/non-directory parent paths, uses exclusive temporary-file creation, random temporary names, restrictive file mode, fsync, and rename.
+3. `0b3b513` — adds regression coverage for symlink-parent rejection and exclusive temporary-file creation.
+4. `c200dd7` — corrects descriptor cleanup so a failed write/close/rename closes the descriptor where possible and removes the temporary file.
+5. `1b03336` — adds a branch-specific NARA Cloud workflow.
+6. `a386ebb` — removes that same workflow because its test environment was incomplete.
+
+**Net result:** the six-commit series has one substantive imported OpenCode asset set, two installer-hardening/fix commits, and a regression-test commit. The temporary branch-specific cloud workflow is added and then removed, so it is not a surviving feature of the PR head. The OpenCode assets and installer hardening are already represented in PR #251; no separate non-duplicate application feature was identified in this six-commit series.
+
+**Test coverage comparison:** the inspected PR #251 test file contains 14 tests; the PR #274 test file contains 9. The five additional PR #251 tests verify (a) approval requirements for system/package agents, (b) unverified status of the exported community skill catalogue, (c) truthful shell-permission documentation for the security auditor, (d) explicit shell/edit/external-directory policy for every imported agent, and (e) approval requirements for GitHub/MCP specialist tools. These are useful policy checks and should be retained.
+
+**Review outcome:** preserve PR #251 as the canonical OpenCode-assets candidate. PR #274's six unique commits do not currently justify a second parallel integration of the same assets. Keep PR #274 open until its owner decides how to retire or repurpose it; do not delete its branch or discard its history. No merge was performed by this audit.
+
 ## Current blockers / acceptance criteria
 
 1. **Branch/PR reconciliation:** #251 and #274 have identical 45 changed paths. #251 has broader permission-policy test coverage and is based on current `main`; treat it as the canonical candidate. #274 is 113 commits behind with 6 unique commits from the merge base; do not merge both, and inspect/preserve those unique commits before retiring the duplicate.
@@ -61,7 +77,7 @@ Do not merge all open PRs together. Review and integrate in dependency order, pr
 
 ## Recommended integration order
 
-1. Keep #251 as the canonical OpenCode-assets candidate; audit the 6 unique commits on #274 and preserve any non-duplicate work before closing or retiring that PR.
+1. Keep #251 as the canonical OpenCode-assets candidate; the six unique #274 commits have been audited and no distinct surviving application feature was identified. Preserve #274 history until an explicit retirement decision.
 2. Validate and integrate AleCore Local (#262) after focused tests and Windows runtime smoke test.
 3. Validate and integrate Multi-AI collaboration (#272) after full test suite and consent/security review.
 4. Implement and test the authenticated Android bridge as a separate PR.
