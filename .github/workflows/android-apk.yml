@@ -76,7 +76,7 @@ jobs:
   apk:
     name: Verify and build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -151,6 +151,62 @@ jobs:
           name: HumanALE-Android-Debug-APK
           path: release/*-debug.apk
           if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stage separately identified HumanALE Live candidate
+        run: node scripts/prepare-android-live-build.mjs "$GITHUB_WORKSPACE/../humanale-live-build"
+
+      - name: Generate HumanALE Live Android project
+        working-directory: ../humanale-live-build
+        run: |
+          npx cap add android
+          node scripts/prepare-android.mjs
+          npx cap sync android
+
+      - name: Build HumanALE Live debug APK
+        working-directory: ../humanale-live-build/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Verify HumanALE Live package identity and stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="../humanale-live-build/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          AAPT="$BUILD_TOOLS/aapt"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='id.my.aleprinting.humanale.live'"
+          SHORT_SHA="$(echo "$GITHUB_SHA" | cut -c1-7)"
+          cp "$APK" "release/HumanALE-Live-Android-$SHORT_SHA-debug.apk"
+          sha256sum "release/HumanALE-Live-Android-$SHORT_SHA-debug.apk" > release/HumanALE-Live-Android-sha256.txt
+          test "$(stat -c%s "release/HumanALE-Live-Android-$SHORT_SHA-debug.apk")" -gt 1000000
+          ls -lh release/HumanALE-Live-Android-*-debug.apk
+
+      - name: Validate HumanALE Live WebView runtime with KVM
+        timeout-minutes: 12
+        env:
+          HUMANALE_ANDROID_APP_ID: id.my.aleprinting.humanale.live
+        run: bash scripts/android/runtime-smoke.sh ../humanale-live-build/android/app/build/outputs/apk/debug/app-debug.apk release/android-live-runtime
+
+      - name: Upload HumanALE Live runtime evidence
+        if: ${{ always() && (github.event_name == 'pull_request' || inputs.upload_runtime_evidence) }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: HumanALE-Live-Android-Runtime-${{ github.sha }}
+          path: release/android-live-runtime/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload HumanALE Live debug APK artifact
+        if: ${{ success() && (github.event_name == 'pull_request' || inputs.upload_debug_artifact) && !inputs.build_signed_artifact && !inputs.publish_release }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: HumanALE-Live-Android-Debug-APK
+          path: |
+            release/HumanALE-Live-Android-*-debug.apk
+            release/HumanALE-Live-Android-sha256.txt
+          if-no-files-found: error
           retention-days: 30
 
   release:
