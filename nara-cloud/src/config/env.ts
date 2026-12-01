@@ -37,7 +37,7 @@ const BaseEnvSchema = z.object({
   OPENAI_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   OPENAI_MODEL: z
     .string()
@@ -48,7 +48,7 @@ const BaseEnvSchema = z.object({
   OPENROUTER_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   OPENROUTER_MODEL: z
     .string()
@@ -59,7 +59,7 @@ const BaseEnvSchema = z.object({
   GEMINI_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   GEMINI_MODEL: z
     .string()
@@ -70,7 +70,7 @@ const BaseEnvSchema = z.object({
   ANTHROPIC_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   ANTHROPIC_MODEL: z
     .string()
@@ -87,18 +87,18 @@ const BaseEnvSchema = z.object({
   COMPAT_API_BASE_URL: z
     .string()
     .url()
-    .optional(),
+    .optional().or(z.literal("")),
 
   COMPAT_API_KEY: z
     .string()
     .min(1)
-    .optional(),
+    .optional().or(z.literal("")),
 
   COMPAT_MODEL: z
     .string()
     .min(1)
     .max(100)
-    .optional(),
+    .optional().or(z.literal("")),
 
   AI_PROVIDER_ORDER: z
     .string()
@@ -140,17 +140,17 @@ const BaseEnvSchema = z.object({
   GOOGLE_DRIVE_CLIENT_ID:
     z.string()
       .min(10)
-      .optional(),
+      .optional().or(z.literal("")),
 
   GOOGLE_DRIVE_CLIENT_SECRET:
     z.string()
       .min(10)
-      .optional(),
+      .optional().or(z.literal("")),
 
   GOOGLE_DRIVE_REFRESH_TOKEN:
     z.string()
       .min(10)
-      .optional(),
+      .optional().or(z.literal("")),
 
   GOOGLE_DRIVE_BACKUP_FOLDER_ID:
     z.string()
