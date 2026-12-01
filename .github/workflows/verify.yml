@@ -92,8 +92,23 @@ jobs:
       - name: Smoke packaged desktop
         shell: pwsh
         run: |
-          $smoke = Start-Process -FilePath '.\HumanALE-God-Engine-Desktop\HumanALE-God-Engine.exe' -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden
-          if ($smoke.ExitCode -ne 0) { throw "Packaged desktop smoke failed with exit code $($smoke.ExitCode)." }
+          $stdoutLog = Join-Path $env:RUNNER_TEMP 'alecore-packaged-smoke.stdout.log'
+          $stderrLog = Join-Path $env:RUNNER_TEMP 'alecore-packaged-smoke.stderr.log'
+          $smoke = Start-Process -FilePath '.\HumanALE-God-Engine-Desktop\HumanALE-God-Engine.exe' -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
+          if ($smoke.ExitCode -ne 0) {
+            foreach ($logPath in @($stdoutLog, $stderrLog)) {
+              if (Test-Path -LiteralPath $logPath) {
+                Write-Host "---- Packaged smoke log: $(Split-Path -Leaf $logPath) ----"
+                Get-Content -LiteralPath $logPath -Tail 120 | ForEach-Object {
+                  $line = $_
+                  $line = [regex]::Replace($line, '(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+', '$1[REDACTED]')
+                  $line = [regex]::Replace($line, '(?i)((?:api[_-]?key|password|secret|token)\s*[:=]\s*)[^\s,"'']+', '$1[REDACTED]')
+                  Write-Host $line
+                }
+              }
+            }
+            throw "Packaged desktop smoke failed with exit code $($smoke.ExitCode)."
+          }
       - name: Require Windows signing material
         if: github.event_name == 'workflow_dispatch' && inputs.build_signed_artifact
         shell: pwsh

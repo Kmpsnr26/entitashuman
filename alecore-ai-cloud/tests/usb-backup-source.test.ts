@@ -104,7 +104,7 @@ test(
 
     assert.match(
       routes,
-      /application\/vnd\.nara\.backup\+json/
+      /application\/vnd\.alecore-ai\.backup\+json/
     );
 
     assert.doesNotMatch(
