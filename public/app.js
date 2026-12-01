@@ -847,16 +847,18 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
  catch(e){message(e.message||('Koneksi '+providerName+' gagal. Coba lagi.'),'assistant',false);}finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
 }
 async function checkAI(){
+ if(isAndroidApp){
+  aiReady=false;
+  $('#login').hidden=true;
+  $('#chatgptLink').hidden=true;
+  $('#aiStatus').textContent='AI Cloud Android · belum terhubung';
+  $('#apiDetail').textContent='Server AleCore AI Cloud dan sesi Owner belum dipublikasikan/diaktifkan untuk aplikasi Android. Gateway membutuhkan autentikasi Owner dan sesi server yang aman; APK tidak menyimpan API key.';
+  $('#chatNote').textContent='Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.';
+  return;
+ }
  try{
   const data=desktop?await desktop.status(aiProvider):await (await fetch('/api/status',{cache:'no-store'})).json();
   aiReady=!!data.configured&&!!desktop;
-  if(isAndroidApp){
-   aiReady=false;
-   $('#aiStatus').textContent='AI Cloud Android · belum terhubung';
-   $('#apiDetail').textContent='Server AleCore AI Cloud dan sesi Owner belum dipublikasikan/diaktifkan untuk aplikasi Android. Gateway membutuhkan autentikasi Owner dan sesi server yang aman; APK tidak menyimpan API key.';
-   $('#chatNote').textContent='Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.';
-   return;
-  }
  const hasLogin=aiProvider==='chatgpt'||aiProvider==='copilot';
  const noImage=['copilot','grok','claude','deepseek','askcodi'].includes(aiProvider);
  $('#login').hidden=desktop&&!hasLogin;$('#login').textContent=aiProvider==='copilot'?'Login Copilot':'Login ChatGPT';$('#chatgptLink').hidden=desktop&&aiProvider!=='chatgpt';$('#camera').disabled=noImage;
@@ -884,7 +886,7 @@ async function checkAI(){
    $('#aiStatus').textContent=(meta?.label||'ChatGPT')+' · status belum dapat dipastikan';
    $('#apiDetail').textContent='Pemeriksaan lokal belum berhasil. Tekan Periksa lagi; status ini belum membuktikan provider terputus atau memerlukan login.';
   }
- }catch{if(isAndroidApp){$('#aiStatus').textContent='AI Cloud Android · status server belum tersedia';$('#apiDetail').textContent='Server AleCore AI Cloud tidak dapat diperiksa. Chat model online tetap belum tersedia sampai backend Owner dan sesi aman aktif.';$('#chatNote').textContent='Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.';}else{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';}aiReady=false;}
+ }catch{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';aiReady=false;}
 }
 let latestAgentStatus=null,selectedDeveloperAgentId='';
 async function loadAgents(){

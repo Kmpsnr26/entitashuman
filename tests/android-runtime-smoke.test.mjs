@@ -13,18 +13,20 @@ test('Android acceptance rejects a splash, desktop page and inaccessible compose
 
 test('Android cloud chat acceptance distinguishes local commands from unavailable online model chat', () => {
   const evidence = {
-    status: {configured: false, mode: 'sites-login'},
     aiStatus: 'AI Cloud Android · belum terhubung',
     apiDetail: 'Server AleCore AI Cloud dan sesi Owner belum dipublikasikan/diaktifkan.',
     chatNote: 'Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.',
+    loginHidden: true,
+    chatgptLinkHidden: true,
     reply: 'AI Cloud Android belum terhubung; percakapan model online belum tersedia.'
   };
   assert.equal(assertAndroidCloudGuardEvidence(evidence), true);
   for (const change of [
-    {status: {configured: true, mode: 'ai-gateway'}},
     {aiStatus: 'OpenAI API · ready'},
     {apiDetail: 'Server not ready'},
     {chatNote: 'Online chat active'},
+    {loginHidden: false},
+    {chatgptLinkHidden: false},
     {reply: 'Ini hanya perintah lokal.'}
   ]) {
     assert.throws(() => assertAndroidCloudGuardEvidence({...evidence, ...change}));
