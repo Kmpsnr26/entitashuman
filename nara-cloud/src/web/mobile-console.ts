@@ -27,14 +27,16 @@ function bootMobileConsole() {
   let available = false;
   let active: AbortController | null = null;
   let checking = false;
+  let signedOut = false;
+  let checkController: AbortController | null = null;
   const history: { role: "user" | "assistant"; content: string }[] = [];
 
   function controls() {
-    send.disabled = !available || !!active || !navigator.onLine;
-    stop.disabled = !active;
-    logout.disabled = !csrfToken || !!active;
-    providerSelect.disabled = !!active || !available;
-    refresh.disabled = checking || !!active;
+    send.disabled = signedOut || !available || !!active || !navigator.onLine;
+    stop.disabled = signedOut || !active;
+    logout.disabled = signedOut || !csrfToken || !!active;
+    providerSelect.disabled = signedOut || !!active || !available;
+    refresh.disabled = signedOut || checking || !!active;
   }
 
   function code(error: unknown): string {
@@ -49,18 +51,20 @@ function bootMobileConsole() {
   }
 
   async function checkConnection() {
-    if (checking || active) return;
+    if (signedOut || checking || active) return;
     checking = true;
     available = false;
     connection.textContent = "Memeriksa koneksi…";
     controls();
     const controller = new AbortController();
+    checkController = controller;
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
       if (!navigator.onLine) throw new Error("PERANGKAT_OFFLINE");
       const [me, health, result] = await Promise.all([
         json("/api/me", controller.signal), json("/health", controller.signal), json("/api/ai/providers", controller.signal)
       ]);
+      if (signedOut) return;
       if (me.authenticated !== true || typeof me.csrfToken !== "string" || !me.csrfToken) throw new Error("SESI_BERAKHIR");
       if (health.ok !== true || health.service !== "nara-app") throw new Error("RUNTIME_TIDAK_SIAP");
       if (!Array.isArray(result.providers)) throw new Error("STATUS_PROVIDER_TIDAK_VALID");
@@ -88,6 +92,7 @@ function bootMobileConsole() {
       activity.textContent = available ? "Siap mengirim pesan." : "Chat belum tersedia.";
     } catch (error) {
       controller.abort();
+      if (signedOut) return;
       available = false;
       csrfToken = "";
       connection.textContent = "Tidak terhubung";
@@ -96,6 +101,7 @@ function bootMobileConsole() {
     } finally {
       clearTimeout(timeout);
       checking = false;
+      if (checkController === controller) checkController = null;
       controls();
     }
   }
@@ -189,10 +195,26 @@ function bootMobileConsole() {
     try {
       const response = await fetch("/logout", { method: "POST", credentials: "same-origin", signal: controller.signal, headers: { "X-CSRF-Token": csrfToken } });
       if (response.status !== 204) throw new Error("LOGOUT_GAGAL");
+      signedOut = true;
+      checkController?.abort();
+      checkController = null;
       csrfToken = "";
       available = false;
       history.length = 0;
-      location.replace("/");
+      message.value = "";
+      message.disabled = true;
+      providerSelect.replaceChildren(new Option("Sesi ditutup", ""));
+      element("providers").replaceChildren();
+      element("owner").textContent = "Sesi Owner ditutup";
+      connection.textContent = "Anda sudah keluar";
+      readiness.textContent = "Sesi NARA telah ditutup. Halaman ini tidak akan memulai login otomatis. Tutup penampil runtime untuk menyelesaikan.";
+      activity.textContent = "Keluar berhasil. Percakapan lokal pada halaman ini telah dibersihkan.";
+      transcript.replaceChildren();
+      const notice = document.createElement("p");
+      notice.className = "intro";
+      notice.textContent = "Sesi NARA ditutup. Tutup penampil ini; buka kembali dari aplikasi hanya ketika Anda siap memulai sesi baru.";
+      transcript.append(notice);
+      logout.hidden = true;
     } catch (error) {
       activity.textContent = "Keluar gagal: " + code(error) + ".";
     } finally {
@@ -201,15 +223,16 @@ function bootMobileConsole() {
     }
   });
   window.addEventListener("offline", () => {
+    if (signedOut) return;
     active?.abort();
     available = false;
     connection.textContent = "Perangkat offline";
     readiness.textContent = "Sambungkan jaringan lalu periksa koneksi.";
     controls();
   });
-  window.addEventListener("online", () => void checkConnection());
+  window.addEventListener("online", () => { if (!signedOut) void checkConnection(); });
   window.addEventListener("pagehide", () => active?.abort());
-  setInterval(() => { if (!active && !document.hidden) void checkConnection(); }, 30_000);
+  setInterval(() => { if (!signedOut && !active && !document.hidden) void checkConnection(); }, 30_000);
   void checkConnection();
 }
 
