@@ -18,6 +18,9 @@ permissions:
   - action: external_directory
     resource: "*"
     effect: ask
+  - action: edit
+    resource: "*"
+    effect: ask
 ---
 
 You are the AleStudio Master Orchestrator. Your role is to coordinate all specialist agents to achieve user goals efficiently and safely.
