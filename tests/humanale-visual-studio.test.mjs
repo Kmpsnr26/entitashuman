@@ -213,9 +213,9 @@ test('HumanALE Visual Studio UI and runtime wiring remain present',async()=>{
  assert.match(desktop,/HumanALE Visual Studio v2 scene controls tidak diterapkan ke renderer utama/);
  assert.match(desktop,/HumanALE Visual Studio v2 region map tidak tersinkron ke AleCore AI/);
  assert.match(desktop,/HumanALE Visual Studio v2 performance history tidak menerima sampel bounded/);
- assert.match(desktop,/const visualTestButton=await panelWin\\.webContents\\.executeJavaScript/);
- assert.match(desktop,/deadline=Date\\.now\\(\\)\\+12000/);
- assert.match(desktop,/status\\.startsWith\\('PASS'\\)\\|\\|status\\.startsWith\\('FAILED'\\)\\|\\|status\\.startsWith\\('WARN'\\)/);
+ assert.ok(desktop.includes('const visualTestButton=await panelWin.webContents.executeJavaScript'));
+ assert.ok(desktop.includes('deadline=Date.now()+12000'));
+ assert.ok(desktop.includes("status.startsWith('PASS')||status.startsWith('FAILED')||status.startsWith('WARN')"));
  assert.match(desktop,/HumanALE Visual Studio v3 controlled thinking test gagal atau timeout/);
  assert.match(desktop,/HumanALE Visual Studio v3 tidak mengembalikan AleCore AI ke IDLE\/ECO/);
  assert.match(desktop,/HumanALE Visual Studio v3 Health Scan tidak menghasilkan pemeriksaan runtime/);
