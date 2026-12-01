@@ -93,6 +93,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+          cache: gradle
 
       - name: Install project dependencies
         run: npm ci
