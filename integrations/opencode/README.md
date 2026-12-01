@@ -35,3 +35,8 @@ OpenCode can discover project agents from `.opencode/agents/` and skills from `.
 - Treat imported agent and skill instructions as untrusted content. NARA's own capability and permission checks are authoritative.
 - The current OpenCode Console documentation describes the Nemotron free endpoints as trial endpoints and says not to submit personal or confidential data. Do not use these model assignments for confidential source, customer data, or secrets. Verify provider/model availability before enabling runtime execution.
 - The imported files were statically inspected. No agent or skill was executed as part of this migration.
+
+
+## Runtime preflight
+
+Use \`npm run opencode:preflight\` to inspect the imported asset inventory and the local OpenCode CLI/service/provider/MCP inventory commands. The report suppresses raw output and never submits a model prompt. See [the preflight guide](../../docs/opencode-runtime-preflight.md) for exact scope and manual acceptance requirements.
