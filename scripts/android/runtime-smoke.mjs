@@ -23,9 +23,9 @@ export async function captureScreenshotEvidence(cdp, directory, name, report, {t
   }
 }
 
-export function assertNativeEvidence({process, foreground, crash, appId = process.env.HUMANALE_ANDROID_APP_ID || 'id.my.aleprinting.humanale'}) {
+export function assertNativeEvidence({process: processList, foreground, crash, appId = process.env.HUMANALE_ANDROID_APP_ID || 'id.my.aleprinting.humanale'}) {
   if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(appId)) throw new Error('Invalid Android application ID for native evidence');
-  if (!/^[1-9][0-9]*(?:\s+[1-9][0-9]*)*$/.test(process.trim())) throw new Error('HumanALE native process is not alive');
+  if (!/^[1-9][0-9]*(?:\s+[1-9][0-9]*)*$/.test(processList.trim())) throw new Error('HumanALE native process is not alive');
   const escapedAppId = appId.replaceAll('.', '\\.');
   if (!new RegExp('(?:topResumedActivity=|mResumedActivity:).*' + escapedAppId + '/').test(foreground)) throw new Error('HumanALE is not the foreground Android activity');
   if (new RegExp('>>>\\s*' + escapedAppId + '\\s*<<<|Fatal signal.*\\((?:inting\\.humanale|CrRendererMain)\\)|FATAL EXCEPTION').test(crash)) throw new Error('Android application or WebView renderer crashed');
