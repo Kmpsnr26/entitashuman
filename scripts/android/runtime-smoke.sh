@@ -7,6 +7,9 @@ mkdir -p "$evidence"
 evidence=$(realpath "$evidence")
 apk=$(realpath "$apk")
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+app_id=${HUMANALE_ANDROID_APP_ID:-id.my.aleprinting.humanale}
+[[ "$app_id" =~ ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$ ]] || { echo 'Invalid HUMANALE_ANDROID_APP_ID' >&2; exit 1; }
+export HUMANALE_ANDROID_APP_ID="$app_id"
 test -n "$sdk" || { echo 'ANDROID_HOME or ANDROID_SDK_ROOT is required' >&2; exit 1; }
 adb_bin="$sdk/platform-tools/adb"
 emulator="$sdk/emulator/emulator"
@@ -40,7 +43,7 @@ cleanup() {
     adb_device logcat -b crash -d > "$evidence/crash.txt" 2>&1 || true
     adb_device shell dumpsys activity activities > "$evidence/activities.txt" 2>&1 || true
     adb_device shell dumpsys webviewupdate > "$evidence/webview.txt" 2>&1 || true
-    adb_device shell pidof id.my.aleprinting.humanale > "$evidence/process-final.txt" 2>/dev/null || true
+    adb_device shell pidof "$app_id" > "$evidence/process-final.txt" 2>/dev/null || true
     adb_device exec-out screencap -p > "$evidence/android-final.png" 2>/dev/null || true
     if [ -n "$cdp_port" ]; then adb_device forward --remove "tcp:$cdp_port" >/dev/null 2>&1 || true; fi
     adb_device emu kill >/dev/null 2>&1 || true
@@ -124,11 +127,11 @@ adb_device shell input keyevent 82
 adb_device install -r "$apk" > "$evidence/install.txt" 2>&1
 adb_device logcat -c
 stage='Launch HumanALE activity'; diagnostic_file="$evidence/launch.txt"
-adb_device shell am start -W -n id.my.aleprinting.humanale/.MainActivity > "$evidence/launch.txt" 2>&1
+adb_device shell am start -W -n "${app_id}/.MainActivity" > "$evidence/launch.txt" 2>&1
 stage='Find HumanALE WebView socket'; diagnostic_file="$evidence/crash.txt"
 socket=''
 for unused in $(seq 1 60); do
-  app_pid=$(adb_device shell pidof id.my.aleprinting.humanale 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)
+  app_pid=$(adb_device shell pidof "$app_id" 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)
   if [ -n "$app_pid" ]; then
     socket=$(adb_device shell cat /proc/net/unix | tr -d '\r' | sed -n "s/.*@\(webview_devtools_remote_${app_pid}\)$/\1/p")
   fi
@@ -140,7 +143,7 @@ cdp_port=$(adb_device forward tcp:0 "localabstract:$socket" | tr -d '\r')
 stage='WebView DOM and interaction'; diagnostic_file="$evidence/webview-report.json"
 node scripts/android/runtime-smoke.mjs "http://127.0.0.1:$cdp_port" "$evidence"
 stage='Native process, foreground and crash checks'; diagnostic_file="$evidence/crash.txt"
-adb_device shell pidof id.my.aleprinting.humanale > "$evidence/process.txt"
+adb_device shell pidof "$app_id" > "$evidence/process.txt"
 adb_device shell dumpsys activity activities > "$evidence/foreground.txt"
 adb_device logcat -b crash -d > "$evidence/crash.txt"
 node scripts/android/runtime-smoke.mjs --native "$evidence"
