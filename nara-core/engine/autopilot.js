@@ -31,10 +31,42 @@ export class NaraAutopilot{
     return item;
   }
 
-  async runNext(){
+  async runNext({taskId=''}={}){
     if(this.running)return {ok:false,reason:'autopilot-busy'};
-    const next=this.scheduler.next();
-    if(!next)return {ok:false,reason:'queue-empty'};
+    const blocked=[];
+    const next=this.scheduler.next({
+      taskId,
+      predicate:item=>{
+        const registered=this.handlers.get(item.handler);
+        if(!registered)return true;
+        const required=item.capability||registered.capability;
+        if(!required)return true;
+        const auth=this.capabilities.authorize(required);
+        if(!auth.ok){
+          blocked.push({task:item,capability:required,reason:auth.reason});
+          return false;
+        }
+        return true;
+      }
+    });
+
+    for(const item of blocked){
+      this.onEvent('autopilot.task.blocked',{
+        id:item.task.id,
+        capability:item.capability,
+        reason:item.reason
+      });
+    }
+
+    if(!next){
+      const blockedTask=blocked.find(item=>
+        !taskId||item.task.id===String(taskId)
+      );
+      if(blockedTask){
+        return {ok:false,reason:blockedTask.reason,task:blockedTask.task};
+      }
+      return {ok:false,reason:taskId?'task-not-runnable':'queue-empty'};
+    }
     const registered=this.handlers.get(next.handler);
     if(!registered){
       this.scheduler.fail(next.id,'handler-not-registered');

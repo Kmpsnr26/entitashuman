@@ -355,8 +355,8 @@ export class NaraOrchestrator{
     return metrics;
   }
 
-  async runAutopilotOnce(){
-    const result=await this.autopilot.runNext();
+  async runAutopilotOnce(options={}){
+    const result=await this.autopilot.runNext(options);
     this.reconcileGoals();
     this.reviewMetacognition();
     return result;

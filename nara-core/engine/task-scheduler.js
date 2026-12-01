@@ -53,11 +53,18 @@ export class NaraTaskScheduler{
     return item.dependencies.every(id=>this.tasks.get(id)?.status==='complete');
   }
 
-  next(){
+  next({taskId='',predicate}={}){
+    const requestedTaskId=String(taskId||'');
     const candidates=[...this.tasks.values()]
       .filter(item=>item.status==='queued'&&this.dependenciesSatisfied(item))
       .sort((a,b)=>b.priority-a.priority||a.createdAt-b.createdAt);
-    const item=candidates[0];
+    const item=candidates.find(candidate=>
+      (!requestedTaskId||candidate.id===requestedTaskId)&&
+      (typeof predicate!=='function'||predicate({
+        ...candidate,
+        dependencies:[...candidate.dependencies]
+      }))
+    );
     return item?{...item,dependencies:[...item.dependencies]}:null;
   }
 

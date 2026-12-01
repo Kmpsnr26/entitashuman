@@ -11,6 +11,7 @@ export class NaraAgentCoordinator{
     this.agentHub=agentHub;
     this.pending=new Map();
     this.sequence=0;
+    this.executionTail=Promise.resolve();
     this.bound=false;
   }
 
@@ -51,6 +52,18 @@ export class NaraAgentCoordinator{
       goalId:'agent-goal-'+mode+'-'+stamp+'-'+suffix,
       taskId:'agent-task-'+mode+'-'+stamp+'-'+suffix
     };
+  }
+
+  async runAutopilotTask(taskId){
+    const previous=this.executionTail;
+    let release;
+    this.executionTail=new Promise(resolve=>{release=resolve;});
+    await previous;
+    try{
+      return await this.nara.runAutopilotOnce({taskId});
+    }finally{
+      release();
+    }
   }
 
   async execute({task,heartbeat},expectedMode){
@@ -146,7 +159,7 @@ export class NaraAgentCoordinator{
       let outcome=null;
       let retried=false;
       for(let cycle=0;cycle<3;cycle++){
-        outcome=await this.nara.runAutopilotOnce();
+        outcome=await this.runAutopilotTask(taskId);
         if(outcome.ok)break;
         if(outcome.reason==='autopilot-busy')break;
         if(outcome.decision?.action!=='retry')break;
