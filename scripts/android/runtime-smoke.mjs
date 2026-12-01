@@ -1,6 +1,27 @@
 import {writeFile, mkdir, appendFile, readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+export function assertAndroidCloudGuardEvidence(state={}) {
+  const status=state.status;
+  if (!status || status.configured !== false || status.mode !== 'sites-login') {
+    throw new Error('Android smoke expected the unconfigured Sites-login backend, not an AI model gateway');
+  }
+  if (!/AI Cloud Android.*belum terhubung/i.test(String(state.aiStatus || ''))) {
+    throw new Error('Android does not clearly report that AI Cloud is not connected');
+  }
+  if (!/AleCore AI Cloud.*Owner/i.test(String(state.apiDetail || ''))) {
+    throw new Error('Android cloud status does not explain the Owner-session prerequisite');
+  }
+  if (!/chat model online belum aktif/i.test(String(state.chatNote || ''))) {
+    throw new Error('Android chat note does not distinguish local commands from online model chat');
+  }
+  if (!/percakapan model online belum tersedia/i.test(String(state.reply || ''))) {
+    throw new Error('Android did not block online model chat with an explicit availability message');
+  }
+  return true;
+}
+
+
 export function assertLoadedPage(state) {
   if (state.origin !== 'https://localhost' || state.platform !== 'android') throw new Error('Expected the APK native Android page at https://localhost');
   if (state.ready !== 'complete' || !state.avatar || !state.prompt || !state.chat || state.ownerGate || !state.sendEnabled) throw new Error(`HumanALE did not reach a usable page: ${JSON.stringify(state)}`);
@@ -157,6 +178,25 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       await click('#prompt'); await cdp.call('Input.insertText', {text: 'bantuan'}); await click('#send');
       report.response = await waitFor(() => evaluate(`({user:document.querySelector('#messages .user p')?.textContent,assistant:document.querySelector('#messages .assistant p')?.textContent,prompt:document.querySelector('#prompt')?.value,sendEnabled:document.querySelector('#send')?.disabled===false})`), value => value.user === 'bantuan' && value.assistant?.includes('berkedip') && value.prompt === '' && value.sendEnabled, 'local command response');
       await screenshot('interaction');
+    });
+    await check('Android explicitly reports the unconfigured cloud AI path', async () => {
+      const api = await evaluate(`fetch('/api/status', {cache:'no-store'}).then(async response => ({httpStatus:response.status, body:await response.json()}))`);
+      const ui = await waitFor(
+        () => evaluate(`({aiStatus:document.querySelector('#aiStatus')?.textContent || '',apiDetail:document.querySelector('#apiDetail')?.textContent || '',chatNote:document.querySelector('#chatNote')?.textContent || ''})`),
+        value => value.aiStatus.includes('AI Cloud Android') && value.chatNote.includes('chat model online belum aktif'),
+        'Android AI Cloud status'
+      );
+      await click('#prompt');
+      await cdp.call('Input.insertText', {text: 'Jelaskan apa itu kecerdasan buatan.'});
+      await click('#send');
+      const reply = await waitFor(
+        () => evaluate(`document.querySelector('#messages .assistant:last-of-type p')?.textContent || ''`),
+        value => value.includes('percakapan model online belum tersedia'),
+        'explicit Android cloud-chat guard'
+      );
+      assertAndroidCloudGuardEvidence({status:api.body, ...ui, reply});
+      report.cloudChatGuard = {httpStatus:api.httpStatus, status:api.body, ...ui, reply};
+      await screenshot('cloud-ai-guard');
     });
     await check('No uncaught JavaScript errors or failed local resources', async () => {
       report.windowErrors = await evaluate('window.__androidRuntimeErrors || []');

@@ -10,6 +10,7 @@ import {WORK_AGENT_IDS,workReadinessError,selectWorkAgent,createAgentTaskPayload
 import {emotionFromText,emotions} from './avatar-emotion.js';
 import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
+const isAndroidApp=!desktop&&window.Capacitor?.getPlatform?.()==='android';
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
 const robotVoicePlayer=createRobotVoicePlayer();
@@ -823,7 +824,7 @@ async function startSystemAudio(){if(audioMode==='system'){stopReactiveAudio();r
 async function playMusic(file){if(!file)return;stopReactiveAudio();const player=$('#musicPlayer');try{musicUrl=URL.createObjectURL(file);player.src=musicUrl;player.hidden=false;await audioReactor.useElement(player);await player.play();updateAudioUi('music','Musik bereaksi');}catch{stopReactiveAudio();toast('File audio tidak dapat diputar. Pilih MP3, WAV, atau format yang didukung.');}}
 function message(text,role='assistant',say=true,broadcast=true){const a=document.createElement('article');a.className='message '+role;const b=document.createElement('b');b.textContent=role==='assistant'?'HUMANALE GOD ENGINE':'KAMU';const p=document.createElement('p');p.textContent=text;a.append(b,p);$('#messages').append(a);$('#messages').scrollTop=$('#messages').scrollHeight;if(role==='assistant'){$('#bubble').textContent=text;$('#bubble').hidden=!panelOnly&&$('#chatDialog').open;clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>$('#bubble').hidden=true,15000);if(emotionChoice==='auto')applyEmotion(emotionFromText(text),broadcast);if(say)speak(text);}if(broadcast)panelChannel?.postMessage({type:'message',text,role});}
 async function submit(text,image){text=text.trim();if(!text||busy)return;message(text,'user',false);const cmd=!image&&parseCommand(text);if(cmd){let answer='';if(['blink','nod','shake'].includes(cmd)){avatar.trigger(cmd);answer={blink:'Saya berkedip.',nod:'Baik, saya mengangguk.',shake:'Saya menggelengkan kepala.'}[cmd];}if(cmd==='stop'){stopSpeech();stopListening();answer='Baik. Suara dihentikan.';}if(cmd==='hello'){avatar.trigger('nod');answer='Halo, saya HumanALE god egine. Saya mendengarkan.';}if(cmd==='help')answer='Klik kanan atau tekan H untuk kontrol, Enter untuk percakapan. B berkedip, N mengangguk, G menggeleng, M mikrofon, R tengahkan. Tombol 1 sampai 5 mengganti gaya biner dan neural. Ukuran avatar dapat diatur dari kontrol. Seret wajah untuk memindahkan.';if(cmd==='time')answer='Sekarang pukul '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.';if(cmd==='date')answer='Hari ini '+new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';if(cmd==='pet'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());answer='Panel disembunyikan.';}message(answer,'assistant',cmd!=='stop');return;}
- if(!desktop){message('Login Sites hanya mengenali akun. Untuk percakapan model gunakan HumanALE god egine Desktop.','assistant',false);return;}
+ if(!desktop){message(isAndroidApp?'AI Cloud Android belum terhubung. Server AleCore AI Cloud dan sesi Owner belum aktif pada aplikasi ini, jadi percakapan model online belum tersedia. Perintah lokal tetap bisa digunakan. Jangan menempelkan API key ke aplikasi.':'Login Sites hanya mengenali akun. Untuk percakapan model gunakan HumanALE god egine Desktop.','assistant',false);return;}
  if(!image&&isExplicitProjectWorkRequest(text)){
   busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Memeriksa executor CLI…');$('#liveText').textContent='Memeriksa kesiapan Mode Kerja dan koneksi agent…';
   let workSucceeded=false;setEvolutionVisual('start');
@@ -849,6 +850,13 @@ async function checkAI(){
  try{
   const data=desktop?await desktop.status(aiProvider):await (await fetch('/api/status',{cache:'no-store'})).json();
   aiReady=!!data.configured&&!!desktop;
+  if(isAndroidApp){
+   aiReady=false;
+   $('#aiStatus').textContent='AI Cloud Android · belum terhubung';
+   $('#apiDetail').textContent='Server AleCore AI Cloud dan sesi Owner belum dipublikasikan/diaktifkan untuk aplikasi Android. Gateway membutuhkan autentikasi Owner dan sesi server yang aman; APK tidak menyimpan API key.';
+   $('#chatNote').textContent='Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.';
+   return;
+  }
  const hasLogin=aiProvider==='chatgpt'||aiProvider==='copilot';
  const noImage=['copilot','grok','claude','deepseek','askcodi'].includes(aiProvider);
  $('#login').hidden=desktop&&!hasLogin;$('#login').textContent=aiProvider==='copilot'?'Login Copilot':'Login ChatGPT';$('#chatgptLink').hidden=desktop&&aiProvider!=='chatgpt';$('#camera').disabled=noImage;
@@ -876,7 +884,7 @@ async function checkAI(){
    $('#aiStatus').textContent=(meta?.label||'ChatGPT')+' · status belum dapat dipastikan';
    $('#apiDetail').textContent='Pemeriksaan lokal belum berhasil. Tekan Periksa lagi; status ini belum membuktikan provider terputus atau memerlukan login.';
   }
- }catch{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';aiReady=false;}
+ }catch{if(isAndroidApp){$('#aiStatus').textContent='AI Cloud Android · status server belum tersedia';$('#apiDetail').textContent='Server AleCore AI Cloud tidak dapat diperiksa. Chat model online tetap belum tersedia sampai backend Owner dan sesi aman aktif.';$('#chatNote').textContent='Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.';}else{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';}aiReady=false;}
 }
 let latestAgentStatus=null,selectedDeveloperAgentId='';
 async function loadAgents(){
