@@ -6,6 +6,7 @@ const path=require('node:path');
 const {tmpdir,homedir}=require('node:os');
 const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
+const {isTrustedWindowEvent}=require('./window-trust.cjs');
 
 let voiceRequests;
 let win,panelWin,cloudLoginWin,aleNetworkWin,aleNetworkStudio,createAleStudioServer,server,origin,bridges,cloudMemory,agentHub,aleAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,ale,aleVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,aleVisualTestRunning=false,aleSkillCache={at:0,agents:[]};
@@ -439,7 +440,7 @@ else{
   win=new BrowserWindow({width,height,x:position.x,y:position.y,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,title:'HumanALE god egine — Avatar Transparan',show:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false,spellcheck:false}});
   win.setAlwaysOnTop(true,'floating');
   win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
-  const trusted=e=>Boolean(e?.sender&&!e.sender.isDestroyed()&&(e.sender===win?.webContents||e.sender===panelWin?.webContents)&&e.senderFrame?.url?.startsWith(origin+'/'));
+  const trusted=e=>isTrustedWindowEvent(e,{senders:[win?.webContents,panelWin?.webContents],origin});
   const ownerActor=e=>String(e?.sender?.id||'');
   const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
   ipcMain.handle('dudidam:alecore-ai-network-open',e=>{

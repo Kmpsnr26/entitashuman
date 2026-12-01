@@ -446,7 +446,7 @@ export function createHumanALEVisualStudio({
  for(const button of root.querySelectorAll?.('[data-alecore-ai-test]')||[]){
   button.addEventListener('click',async()=>{
    if(testRunning)return;
-   const scenario=String(button.dataset.aleTest||'');
+   const scenario=String(button.dataset.alecoreAiTest||'').trim();
    const buttons=[...(root.querySelectorAll?.('[data-alecore-ai-test]')||[])];
    const baselineFps=current.performance.fps;
    testRunning=true;buttons.forEach(item=>item.disabled=true);

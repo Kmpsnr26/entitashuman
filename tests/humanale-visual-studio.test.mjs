@@ -234,6 +234,8 @@ test('HumanALE Visual Studio UI and runtime wiring remain present',async()=>{
  assert.match(module,/humanale-visual-studio-scene/);
  assert.match(module,/humanale-visual-studio-region/);
  assert.match(module,/data-alecore-ai-test|\[data-alecore-ai-test\]/);
+ assert.ok(module.includes("const scenario=String(button.dataset.alecoreAiTest||'').trim();"));
+ assert.ok(!module.includes('button.dataset.aleTest'));
  assert.match(module,/testHistory=.*slice\(-12\)/);
  assert.match(module,/runHealthScan/);
  assert.match(module,/selectedSkillId/);
@@ -261,4 +263,39 @@ test('HumanALE Visual Studio v5 exposes fail-closed real-test preflight UI',asyn
  assert.match(module,/operator-local/);
  assert.match(realTest,/REAL_TEST_PASS/);
  assert.match(realTest,/realDevicePending/);
+});
+
+
+test('Visual Studio Thinking test reads the data-alecore-ai-test attribute and dispatches its scenario',async()=>{
+ const listeners={};
+ const calls=[];
+ const button={
+  dataset:{alecoreAiTest:'thinking'},
+  disabled:false,
+  addEventListener:(name,listener)=>{listeners[name]=listener;}
+ };
+ const rootDom={
+  querySelector:()=>null,
+  querySelectorAll:selector=>selector==='[data-alecore-ai-test]'?[button]:[]
+ };
+ const studio=createHumanALEVisualStudio({
+  root:rootDom,
+  storage:{getItem:()=>null,setItem:()=>{}},
+  getSnapshot:()=>({}),
+  onTestScenario:async scenario=>{
+   calls.push(scenario);
+   return {
+    ok:true,restored:true,durationMs:20,
+    trace:[
+     {event:'reason.start',state:'thinking',rendererMode:'active',activity:.5},
+     {event:'reason.complete',state:'idle',rendererMode:'eco',activity:0}
+    ]
+   };
+  }
+ });
+ assert.equal(typeof listeners.click,'function');
+ await listeners.click();
+ assert.deepEqual(calls,['thinking']);
+ assert.equal(studio.testHistory().at(-1)?.scenario,'thinking');
+ assert.equal(studio.testHistory().at(-1)?.ok,true);
 });

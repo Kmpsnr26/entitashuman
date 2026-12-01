@@ -22,6 +22,7 @@ test('V3.5 desktop shares the persistent AleCore AI Owner Store and gates unifie
   assert.match(main,/createHumanALEOwnerGate/);
   assert.match(main,/delete process\.env\.ALECORE_AI_CREATOR_PASSWORD/);
   assert.match(main,/const ownerTrusted=e=>trusted\(e\)&&ownerGate\?\.isUnlocked/);
+  assert.match(main,/isTrustedWindowEvent/);
   assert.match(main,/isTrustedEvent:ownerTrusted/);
   assert.match(main,/getTargets:\(\)=>\[win,panelWin\]\.filter\(target=>target&&ownerGate\?\.isUnlocked/);
   assert.match(main,/randomUUID\(\)/);
