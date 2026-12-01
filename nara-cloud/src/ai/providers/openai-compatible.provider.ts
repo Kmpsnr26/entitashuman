@@ -36,6 +36,14 @@ interface CompatibleResponse {
     delta?: {
       content?: string;
     };
+
+    error?: {
+      code?: string | number;
+      type?: string;
+      metadata?: {
+        error_type?: string;
+      };
+    };
   }>;
 
   usage?: {
@@ -93,13 +101,14 @@ const COMPAT_RETRYABLE_STREAM_CODES =
     "provider_unavailable",
     "rate_limit_exceeded",
     "server_error",
+    "server",
     "service_unavailable",
     "temporarily_unavailable",
     "timeout",
     "timeout_error"
   ]);
 
-function isRetryableStreamError(
+function isRetryableUpstreamError(
   error:
     CompatibleResponse["error"]
 ): boolean {
@@ -107,20 +116,33 @@ function isRetryableStreamError(
     return false;
   }
 
+  const code = error.code;
+
+  if (
+    typeof code === "number" &&
+    (
+      code === 408 ||
+      code === 409 ||
+      code === 429 ||
+      code >= 500
+    )
+  ) {
+    return true;
+  }
+
   const value =
     error.metadata?.error_type ??
-    error.code ??
-    error.type;
+    (
+      typeof code === "string"
+        ? code
+        : error.type
+    );
 
   return (
-    typeof value ===
-      "string" &&
-    COMPAT_RETRYABLE_STREAM_CODES
-      .has(
-        value
-          .trim()
-          .toLowerCase()
-      )
+    typeof value === "string" &&
+    COMPAT_RETRYABLE_STREAM_CODES.has(
+      value.trim().toLowerCase()
+    )
   );
 }
 
@@ -358,6 +380,24 @@ export class OpenAiCompatibleProvider
     const data =
       (await response.json()) as CompatibleResponse;
 
+    const upstreamError =
+      data.error ??
+      data.choices?.[0]?.error;
+
+    if (upstreamError) {
+      throw new AiProviderError(
+        "Compatible provider generation failed.",
+        {
+          code:
+            "COMPAT_UPSTREAM_ERROR",
+          retryable:
+            isRetryableUpstreamError(
+              upstreamError
+            )
+        }
+      );
+    }
+
     const text =
       data.choices?.[0]
         ?.message
@@ -509,7 +549,7 @@ export class OpenAiCompatibleProvider
               "COMPAT_STREAM_ERROR",
 
             retryable:
-              isRetryableStreamError(
+              isRetryableUpstreamError(
                 parsed.error
               )
           }
