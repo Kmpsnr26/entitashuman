@@ -60,12 +60,21 @@ The six commits unique to `codex/neon-cloud-integration` were enumerated and ins
 
 **Review outcome:** preserve PR #251 as the canonical OpenCode-assets candidate. PR #274's six unique commits do not currently justify a second parallel integration of the same assets. Keep PR #274 open until its owner decides how to retire or repurpose it; do not delete its branch or discard its history. No merge was performed by this audit.
 
+### PR #272 — initial Multi-AI coordinator source audit
+- Inspected head: `c5f67a7449e93b0f0b45454a80a6786af124db4b`; PR remains open and Draft, based on the AleCore Local provider branch.
+- The changed-file set includes the coordinator, Copilot bridge, desktop IPC, startup status, renderer UI, and focused tests.
+- `tests/multi-ai-coordinator.test.mjs` contains 19 tests covering ordinary-request routing, per-message cloud consent, AUTO/FULL TEAM/LOCAL ONLY/manual modes, image-local behavior, local-provider fail-closed behavior, busy/overlap handling, specialist prerequisites, and Copilot login state.
+- Static source inspection confirms that the reviewer prompts are bounded, raw history/memory/image are not passed to AUTO/FULL TEAM cloud reviewers, images are kept local in those modes, and the specialist route is requested in `analyze` mode with explicit read-only constraints.
+- Main-process IPC repeats the cloud-consent check for manual cloud providers and for explicit project work; renderer checkbox state is reset after each submission.
+- The inspected GitHub head returned no commit status checks or PR-triggered workflow runs. This is **not** a passing test result.
+- No concrete code defect is confirmed by this source-only pass. The 19 focused tests and full verification still need to run on the exact head, followed by Windows runtime tests with real local/Copilot/ChatGPT providers. The UI/IPC regex test is a source-shape guard, not a substitute for an end-to-end privacy test.
+
 ## Current blockers / acceptance criteria
 
 1. **Branch/PR reconciliation:** #251 and #274 have identical 45 changed paths. #251 has broader permission-policy test coverage and is based on current `main`; treat it as the canonical candidate. #274 is 113 commits behind with 6 unique commits from the merge base; do not merge both, and inspect/preserve those unique commits before retiring the duplicate.
 2. **OpenCode runtime proof:** validate OpenCode version, trusted project scope, configured agents/skills, MCP connectivity, and a real read-only task in the repository. Record logs/results without exposing tokens.
 3. **Copilot runtime proof:** validate CLI presence, authenticated status, and a real prompt. Treat installed/authenticated/responding as separate states.
-4. **Multi-AI integration:** run:
+4. **Multi-AI integration:** PR #272 source audit found 19 focused tests but no CI checks on its inspected head. Run:
    - `node --test tests/multi-ai-coordinator.test.mjs`
    - `node --test tests/assistant.test.mjs tests/alecore-local-provider.test.mjs tests/multi-ai-coordinator.test.mjs`
    - `npm run verify`
