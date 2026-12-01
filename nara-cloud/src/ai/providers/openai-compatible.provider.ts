@@ -45,8 +45,11 @@ interface CompatibleResponse {
   };
 
   error?: {
-    code?: string;
+    code?: string | number;
     type?: string;
+    metadata?: {
+      error_type?: string;
+    };
   };
 }
 
@@ -86,6 +89,8 @@ const COMPAT_RETRYABLE_STREAM_CODES =
   new Set([
     "slow_down",
     "server_is_overloaded",
+    "provider_overloaded",
+    "provider_unavailable",
     "rate_limit_exceeded",
     "server_error",
     "service_unavailable",
@@ -103,6 +108,7 @@ function isRetryableStreamError(
   }
 
   const value =
+    error.metadata?.error_type ??
     error.code ??
     error.type;
 
