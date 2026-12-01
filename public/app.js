@@ -326,7 +326,14 @@ async function prepareCloudMemoryContext(target='reasoner'){
  );
  if(!approved){toast('Memory context cloud tidak digunakan.');return null;}
  const confirmed=await desktop.cloudContext({target,mode,approved:true,entryIds:preview.entryIds});
- if(confirmed?.error){toast('NARA Cloud: '+confirmed.error);return null;}
+ if(confirmed?.error){
+  if(confirmed.error==='HUMANALE_CONTEXT_STALE'){
+   toast('Preview memori Cloud sudah berubah atau kedaluwarsa. Tidak ada konteks yang diberikan. Ulangi permintaan untuk memuat preview terbaru, lalu setujui kembali.');
+  }else{
+   toast('NARA Cloud: '+confirmed.error);
+  }
+  return null;
+ }
  return confirmed?.context||null;
 }
 async function prepareEffectiveMemoryContext(task,target='reasoner'){
