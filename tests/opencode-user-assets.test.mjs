@@ -114,3 +114,62 @@ test("installer uses exclusive creation for temporary files", async () => {
   assert.match(installer, /openSync\(temporary, "wx"/);
   assert.match(installer, /randomBytes\(8\)/);
 });
+
+
+test("system and package-management agents require approval for shell and file changes", () => {
+  for (const id of ["windows-operator", "plugin-manager", "skill-engineer"]) {
+    const content = readAgent(id);
+    assert.match(content, /action: shell[\s\S]*?effect: ask/);
+    assert.match(content, /action: edit[\s\S]*?effect: ask/);
+    assert.match(content, /action: external_directory[\s\S]*?effect: ask/);
+  }
+});
+
+test("skill engineer labels exported catalog as unverified rather than active", () => {
+  const content = readAgent("skill-engineer");
+  assert.match(content, /Source Export Skill Inventory \(Unverified\)/);
+  assert.match(content, /only the 12 project-local skills/);
+  assert.match(content, /18 community skills/);
+  assert.doesNotMatch(content, /✅ Active/);
+});
+
+
+test("security auditor documentation does not claim shell access when policy denies it", () => {
+  const content = readAgent("security-auditor");
+  assert.match(content, /action: shell[\s\S]*?effect: deny/);
+  assert.match(content, /\| `shell` \| ❌ Denied by frontmatter/);
+  assert.doesNotMatch(content, /\| `shell` \| ✅ Audit tools/);
+});
+
+
+test("every imported agent explicitly asks or denies shell, edit, and external-directory access", () => {
+  const readOnly = new Set([
+    "architecture-planner",
+    "architecture-planner-advanced",
+    "code-reviewer",
+    "image-document-analyst",
+    "security-auditor",
+    "screenshot-analyzer",
+    "software-architect",
+    "software-architect-advanced",
+    "vision-specialist",
+  ]);
+  assert.equal(manifest.agents.length, 27);
+
+  for (const { id } of manifest.agents) {
+    const content = readAgent(id);
+    const frontmatter = content.slice(0, content.indexOf("\n---", 4));
+    const expected = readOnly.has(id) ? "deny" : "ask";
+    for (const action of ["shell", "edit", "external_directory"]) {
+      const rule = new RegExp(
+        "action: " + action + "\\s+resource: \"\\*\"\\s+effect: " + expected,
+      );
+      assert.match(frontmatter, rule, id + " must " + expected + " " + action);
+    }
+  }
+});
+
+test("repository and MCP specialist tools require approval", () => {
+  assert.match(readAgent("github-specialist"), /action: github_\*/);
+  assert.match(readAgent("mcp-specialist"), /action: "\*_\*"/);
+});
