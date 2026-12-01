@@ -115,7 +115,7 @@ test(
   "OpenRouter stream classifies documented provider overload errors as retryable",
   async () => {
     const sse = [
-      'data: {"error":{"code":503,"message":"busy","metadata":{"error_type":"provider_overloaded"}}}',
+      'data: {"error":{"code":500,"message":"busy","metadata":{"error_type":"server"}}}',
       "",
       ""
     ].join("\n");
@@ -187,6 +187,150 @@ test(
       (error: unknown) => {
         assert.ok(error instanceof AiProviderError);
         assert.equal(error.httpStatus, 402);
+        assert.equal(error.retryable, false);
+        return true;
+      }
+    );
+  }
+);
+
+
+test(
+  "OpenRouter non-streaming top-level HTTP 200 server errors are retryable",
+  async () => {
+    const provider = new OpenRouterProvider({
+      apiKey: "test-openrouter-key-not-real-123456",
+      model: "openai/gpt-4o",
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 500,
+              message: "Internal server error",
+              metadata: {
+                error_type: "server"
+              }
+            }
+          }),
+          {
+            status: 200,
+            headers: {
+              "content-type": "application/json"
+            }
+          }
+        )) as typeof fetch
+    });
+
+    await assert.rejects(
+      () =>
+        provider.generate(
+          {
+            message: "halo",
+            history: []
+          },
+          new AbortController().signal
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof AiProviderError);
+        assert.equal(error.code, "COMPAT_UPSTREAM_ERROR");
+        assert.equal(error.retryable, true);
+        return true;
+      }
+    );
+  }
+);
+
+test(
+  "OpenRouter non-streaming choice-level errors override partial content",
+  async () => {
+    const provider = new OpenRouterProvider({
+      apiKey: "test-openrouter-key-not-real-123456",
+      model: "openai/gpt-4o",
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: "partial output"
+                },
+                error: {
+                  code: 502,
+                  message: "Provider disconnected",
+                  metadata: {
+                    error_type: "provider_unavailable"
+                  }
+                }
+              }
+            ]
+          }),
+          {
+            status: 200,
+            headers: {
+              "content-type": "application/json"
+            }
+          }
+        )) as typeof fetch
+    });
+
+    await assert.rejects(
+      () =>
+        provider.generate(
+          {
+            message: "halo",
+            history: []
+          },
+          new AbortController().signal
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof AiProviderError);
+        assert.equal(error.code, "COMPAT_UPSTREAM_ERROR");
+        assert.equal(error.retryable, true);
+        return true;
+      }
+    );
+  }
+);
+
+test(
+  "OpenRouter non-streaming payment errors are not retryable",
+  async () => {
+    const provider = new OpenRouterProvider({
+      apiKey: "test-openrouter-key-not-real-123456",
+      model: "openai/gpt-4o",
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 402,
+              message: "Insufficient credits",
+              metadata: {
+                error_type: "payment_required"
+              }
+            }
+          }),
+          {
+            status: 200,
+            headers: {
+              "content-type": "application/json"
+            }
+          }
+        )) as typeof fetch
+    });
+
+    await assert.rejects(
+      () =>
+        provider.generate(
+          {
+            message: "halo",
+            history: []
+          },
+          new AbortController().signal
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof AiProviderError);
+        assert.equal(error.code, "COMPAT_UPSTREAM_ERROR");
         assert.equal(error.retryable, false);
         return true;
       }
