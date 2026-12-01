@@ -45,6 +45,17 @@ const BaseEnvSchema = z.object({
     .max(100)
     .default("gpt-6-astra"),
 
+  OPENROUTER_API_KEY: z
+    .string()
+    .min(20)
+    .optional(),
+
+  OPENROUTER_MODEL: z
+    .string()
+    .min(1)
+    .max(160)
+    .default("openai/gpt-4o"),
+
   GEMINI_API_KEY: z
     .string()
     .min(20)
@@ -92,7 +103,7 @@ const BaseEnvSchema = z.object({
   AI_PROVIDER_ORDER: z
     .string()
     .min(1)
-    .default("openai,gemini,anthropic,compatible"),
+    .default("openai,openrouter,gemini,anthropic,compatible"),
 
   AI_REQUEST_TIMEOUT_MS:
     z.coerce
@@ -263,6 +274,7 @@ const EnvSchema =
           "openai",
           "gemini",
           "anthropic",
+          "openrouter",
           "auto"
         ].includes(
           value.COMPAT_PROVIDER_ID
