@@ -138,7 +138,7 @@ export async function runAndroidRuntimeSmoke(base, directory) {
             return observedPage;
           } catch (error) {
             if (!isTransientPageObservationError(error)) throw error;
-            if (/CDP Runtime\\.evaluate timed out/i.test(error.message)) {
+            if (/CDP Runtime\.evaluate timed out/i.test(error.message)) {
               report.startupObservation.transientEvaluationTimeouts++;
             }
             return null;
