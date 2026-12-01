@@ -110,3 +110,13 @@ After opening the runtime, complete the existing Owner SSO flow. A successful
 page load is not proof of login or AI readiness: the console checks the Owner
 session and configured provider, and only a completed AI stream is treated as
 a successful response.
+
+## CI artifact and physical A51 acceptance
+
+The Android CI gate builds two different debug packages:
+- HumanALE-Android-Debug-APK keeps the existing application ID.
+- HumanALE-Live-Android-Debug-APK uses id.my.aleprinting.humanale.live and can be installed alongside the existing app.
+
+The KVM gate checks native installation, foreground process, WebView loading, local UI interaction and crash evidence for both package IDs. KVM does not prove real Cloud connectivity or provider inference.
+
+For physical A51 acceptance, install the Live artifact, open Buka NARA Live, configure the HTTPS NARA origin and the separate HTTPS Owner Auth origin only when they differ, then complete Owner SSO. Confirm provider readiness, send a harmless real prompt, wait for a complete streamed answer, stop a second in-progress request, and test logout/re-login. Record the app version, APK SHA-256, Android/WebView version, Cloud response status and whether the stream completed. Do not include passwords, session cookies, provider keys, or private prompt data in evidence.
