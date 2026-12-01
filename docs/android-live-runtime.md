@@ -87,3 +87,26 @@ loading/error bar and the server's own runtime status make this distinction.
 Local web/JVM tests and APK compilation do not replace physical Android
 acceptance. Production signing, final readiness, and Creator release approval
 remain separate gates.
+
+## Connect the Android console to NARA Cloud
+
+For a deployed Cloud instance, enter the public **NARA application origin** in
+“Alamat server NARA” (the value corresponding to `PUBLIC_NARA_ORIGIN`). Do not
+enter the Owner login host in this field.
+
+When Owner login runs on a different host, enter only its public origin in
+“Alamat login Owner terpisah” (the value corresponding to
+`PUBLIC_AUTH_ORIGIN`). When both services share the same origin, leave this
+optional field empty. Do not add credentials, query strings, ticket codes, or
+session values to either field.
+
+Both deployed origins must use valid HTTPS certificates. The Android viewer
+blocks unapproved origins and cancels TLS errors. The NARA reverse proxy must
+allow `text/event-stream` responses without buffering so the chat can receive
+provider output incrementally. Configure the provider key only in the NARA
+Cloud server environment; never put it in the APK or either URL field.
+
+After opening the runtime, complete the existing Owner SSO flow. A successful
+page load is not proof of login or AI readiness: the console checks the Owner
+session and configured provider, and only a completed AI stream is treated as
+a successful response.
