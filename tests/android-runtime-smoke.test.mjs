@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertLoadedPage, assertNativeEvidence, waitFor} from '../scripts/android/runtime-smoke.mjs';
+import {assertLoadedPage, assertNativeEvidence, assertAndroidCloudGuardEvidence, waitFor} from '../scripts/android/runtime-smoke.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const loaded = {origin: 'https://localhost', platform: 'android', ready: 'complete', avatar: true, prompt: true, chat: true, ownerGate: false, sendEnabled: true};
@@ -8,6 +8,28 @@ test('Android acceptance rejects a splash, desktop page and inaccessible compose
   assert.doesNotThrow(() => assertLoadedPage(loaded));
   for (const change of [{origin: 'http://localhost'}, {platform: 'web'}, {ready: 'loading'}, {avatar: false}, {prompt: false}, {chat: false}, {ownerGate: true}, {sendEnabled: false}]) {
     assert.throws(() => assertLoadedPage({...loaded, ...change}));
+  }
+});
+
+test('Android cloud chat acceptance distinguishes local commands from unavailable online model chat', () => {
+  const evidence = {
+    aiStatus: 'AI Cloud Android · belum terhubung',
+    apiDetail: 'Server AleCore AI Cloud dan sesi Owner belum dipublikasikan/diaktifkan.',
+    chatNote: 'Android: avatar, suara, dan perintah lokal tersedia; chat model online belum aktif.',
+    loginHidden: true,
+    chatgptLinkHidden: true,
+    reply: 'AI Cloud Android belum terhubung; percakapan model online belum tersedia.'
+  };
+  assert.equal(assertAndroidCloudGuardEvidence(evidence), true);
+  for (const change of [
+    {aiStatus: 'OpenAI API · ready'},
+    {apiDetail: 'Server not ready'},
+    {chatNote: 'Online chat active'},
+    {loginHidden: false},
+    {chatgptLinkHidden: false},
+    {reply: 'Ini hanya perintah lokal.'}
+  ]) {
+    assert.throws(() => assertAndroidCloudGuardEvidence({...evidence, ...change}));
   }
 });
 

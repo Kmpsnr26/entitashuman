@@ -1,6 +1,26 @@
 import {writeFile, mkdir, appendFile, readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+export function assertAndroidCloudGuardEvidence(state={}) {
+  if (!/AI Cloud Android.*belum terhubung/i.test(String(state.aiStatus || ''))) {
+    throw new Error('Android does not clearly report that AI Cloud is not connected');
+  }
+  if (!/AleCore AI Cloud.*Owner/i.test(String(state.apiDetail || ''))) {
+    throw new Error('Android cloud status does not explain the Owner-session prerequisite');
+  }
+  if (!/chat model online belum aktif/i.test(String(state.chatNote || ''))) {
+    throw new Error('Android chat note does not distinguish local commands from online model chat');
+  }
+  if (state.loginHidden !== true || state.chatgptLinkHidden !== true) {
+    throw new Error('Android exposed a login action that is not wired to a cloud session');
+  }
+  if (!/percakapan model online belum tersedia/i.test(String(state.reply || ''))) {
+    throw new Error('Android did not block online model chat with an explicit availability message');
+  }
+  return true;
+}
+
+
 export function assertLoadedPage(state) {
   if (state.origin !== 'https://localhost' || state.platform !== 'android') throw new Error('Expected the APK native Android page at https://localhost');
   if (state.ready !== 'complete' || !state.avatar || !state.prompt || !state.chat || state.ownerGate || !state.sendEnabled) throw new Error(`HumanALE did not reach a usable page: ${JSON.stringify(state)}`);
@@ -76,10 +96,15 @@ async function connect(url) {
 export async function runAndroidRuntimeSmoke(base, directory) {
   await mkdir(directory, {recursive: true});
   const report = {schema: 'humanale-android-ci-runtime/1', startedAt: new Date().toISOString(), checks: [], uncaughtErrors: [], localResourceErrors: [], evidenceWarnings: [], physicalDeviceAcceptance: false};
+  let activeStage = 'initializing';
+  const setStage = value => { activeStage = String(value); report.activeStage = activeStage; };
+  report.interactionStages = [];
+  setStage('waiting for WebView target');
   let cdp, observedPage;
   const check = async (name, run) => {
-    try { await run(); report.checks.push({name, status: 'passed'}); console.log(`PASS: ${name}`); annotation('notice', 'Android WebView check', `passed: ${name}`); }
-    catch (error) { report.checks.push({name, status: 'failed', error: error.message}); throw error; }
+    setStage(`check: ${name}`);
+    try { await run(); report.checks.push({name, status: 'passed'}); setStage(`passed: ${name}`); console.log(`PASS: ${name}`); annotation('notice', 'Android WebView check', `passed: ${name}`); }
+    catch (error) { report.checks.push({name, status: 'failed', error: error.message, stage: activeStage}); throw error; }
   };
   try {
     const pages = await waitFor(async () => {
@@ -95,10 +120,14 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       if (method === 'Network.responseReceived' && params.response.url.startsWith('https://localhost/') && params.response.status >= 400) report.localResourceErrors.push({url: params.response.url, status: params.response.status});
       if (method === 'Network.loadingFailed' && requests.get(params.requestId)?.startsWith('https://localhost/') && !params.canceled) report.localResourceErrors.push({url: requests.get(params.requestId), error: params.errorText});
     });
-    const evaluate = async (expression, timeoutMs = 10000) => {
-      const result = await cdp.call('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true}, timeoutMs);
-      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-      return result.result.value;
+    const evaluate = async (expression, timeoutMs = 10000, label = 'page inspection') => {
+      try {
+        const result = await cdp.call('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true}, timeoutMs);
+        if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+        return result.result.value;
+      } catch (error) {
+        throw new Error(`${error?.message || error} [stage: ${label}]`);
+      }
     };
     const screenshot = async name => {
       const captured = await captureScreenshotEvidence(cdp, directory, name, report, {timeoutMs: 5000});
@@ -110,9 +139,14 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       return captured;
     };
     const click = async selector => {
-      const point = await evaluate(`(() => { const e=document.querySelector(${JSON.stringify(selector)}); if(!e)throw Error('Missing interaction target'); const r=e.getBoundingClientRect(); if(!r.width||!r.height)throw Error('Invisible interaction target'); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+      setStage(`locate click target ${selector}`);
+      const point = await evaluate(`(() => { const e=document.querySelector(${JSON.stringify(selector)}); if(!e)throw Error('Missing interaction target'); const r=e.getBoundingClientRect(); if(!r.width||!r.height)throw Error('Invisible interaction target'); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`, 10000, `locating click target ${selector}`);
+      report.interactionStages.push({selector, phase: 'target-located', at: new Date().toISOString()});
+      setStage(`dispatch mousePressed ${selector}`);
       await cdp.call('Input.dispatchMouseEvent', {type: 'mousePressed', ...point, button: 'left', clickCount: 1});
+      setStage(`dispatch mouseReleased ${selector}`);
       await cdp.call('Input.dispatchMouseEvent', {type: 'mouseReleased', ...point, button: 'left', clickCount: 1});
+      report.interactionStages.push({selector, phase: 'clicked', at: new Date().toISOString()});
     };
     await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable');
     await cdp.call('Page.addScriptToEvaluateOnNewDocument', {source: `window.__androidRuntimeErrors=[]; window.addEventListener('error',e=>window.__androidRuntimeErrors.push(e.message)); window.addEventListener('unhandledrejection',e=>window.__androidRuntimeErrors.push(String(e.reason)));`});
@@ -120,7 +154,7 @@ export async function runAndroidRuntimeSmoke(base, directory) {
     const pageState = `(() => { const visible=e=>!!e && !e.hidden && !!e.getClientRects().length; const a=document.querySelector('#avatar'); return {origin:location.origin,platform:window.Capacitor?.getPlatform?.(),ready:document.readyState,avatar:!!a&&a.width>0&&a.height>0,prompt:visible(document.querySelector('#prompt')),chat:document.querySelector('#chatDialog')?.open===true,ownerGate:visible(document.querySelector('#ownerGate')),sendEnabled:document.querySelector('#send')?.disabled===false}; })()`;
     await check('APK native page, avatar canvas and conversation loaded', async () => {
       report.page = await waitFor(async remainingMs => {
-        try { observedPage = await evaluate(pageState, remainingMs); return observedPage; }
+        try { observedPage = await evaluate(pageState, Math.max(1, Math.min(10000, remainingMs)), 'reading initial Android page state'); return observedPage; }
         catch (error) {
           if (/Execution context was destroyed|Cannot find context with specified id/i.test(error.message)) return null;
           throw error;
@@ -132,15 +166,35 @@ export async function runAndroidRuntimeSmoke(base, directory) {
     });
     await check('Settings opens and closes through browser input', async () => {
       await click('#conversationSettings');
-      await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === true, 'settings dialog');
+      setStage('wait for #controls to open after #conversationSettings click');
+      await waitFor(remainingMs => evaluate(`document.querySelector('#controls')?.open`, Math.max(1, Math.min(10000, remainingMs)), 'checking #controls.open after #conversationSettings click'), value => value === true, 'settings dialog');
       await screenshot('settings');
       await click('#controls [data-close]');
-      await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === false, 'closed settings');
+      setStage('wait for #controls to close after close-button click');
+      await waitFor(remainingMs => evaluate(`document.querySelector('#controls')?.open`, Math.max(1, Math.min(10000, remainingMs)), 'checking #controls.open after close-button click'), value => value === false, 'closed settings');
     });
     await check('Local command produces an actual assistant response', async () => {
       await click('#prompt'); await cdp.call('Input.insertText', {text: 'bantuan'}); await click('#send');
       report.response = await waitFor(() => evaluate(`({user:document.querySelector('#messages .user p')?.textContent,assistant:document.querySelector('#messages .assistant p')?.textContent,prompt:document.querySelector('#prompt')?.value,sendEnabled:document.querySelector('#send')?.disabled===false})`), value => value.user === 'bantuan' && value.assistant?.includes('berkedip') && value.prompt === '' && value.sendEnabled, 'local command response');
       await screenshot('interaction');
+    });
+    await check('Android explicitly reports the unconfigured cloud AI path', async () => {
+      const ui = await waitFor(
+        () => evaluate(`({aiStatus:document.querySelector('#aiStatus')?.textContent || '',apiDetail:document.querySelector('#apiDetail')?.textContent || '',chatNote:document.querySelector('#chatNote')?.textContent || '',loginHidden:document.querySelector('#login')?.hidden===true,chatgptLinkHidden:document.querySelector('#chatgptLink')?.hidden===true})`),
+        value => value.aiStatus.includes('AI Cloud Android') && value.chatNote.includes('chat model online belum aktif') && value.loginHidden && value.chatgptLinkHidden,
+        'Android AI Cloud status'
+      );
+      await click('#prompt');
+      await cdp.call('Input.insertText', {text: 'Jelaskan apa itu kecerdasan buatan.'});
+      await click('#send');
+      const reply = await waitFor(
+        () => evaluate(`document.querySelector('#messages .assistant:last-of-type p')?.textContent || ''`),
+        value => value.includes('percakapan model online belum tersedia'),
+        'explicit Android cloud-chat guard'
+      );
+      assertAndroidCloudGuardEvidence({...ui, reply});
+      report.cloudChatGuard = {...ui, reply};
+      await screenshot('cloud-ai-guard');
     });
     await check('No uncaught JavaScript errors or failed local resources', async () => {
       report.windowErrors = await evaluate('window.__androidRuntimeErrors || []');
@@ -148,14 +202,14 @@ export async function runAndroidRuntimeSmoke(base, directory) {
     });
     report.status = 'passed';
   } catch (error) {
-    report.status = 'failed'; report.error = error.message; report.lastObservedPage = observedPage;
+    report.status = 'failed'; report.error = error.message; report.failureStage = activeStage; report.lastObservedPage = observedPage;
     console.error(`FAIL: Android WebView runtime: ${error.message}`);
     annotation('error', 'Android WebView runtime failed', `${error.message}${observedPage ? '; last page: ' + JSON.stringify(observedPage) : ''}`);
   } finally {
     cdp?.close(); report.finishedAt = new Date().toISOString();
     await writeFile(`${directory}/webview-report.json`, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
-    annotation('notice', 'Android WebView result', JSON.stringify({status: report.status, checks: report.checks, evidenceWarnings: report.evidenceWarnings.slice(0, 5), lastObservedPage: observedPage, uncaughtErrors: report.uncaughtErrors.slice(0, 5), localResourceErrors: report.localResourceErrors.slice(0, 5), error: report.error}).slice(0, 6000));
+    annotation('notice', 'Android WebView result', JSON.stringify({status: report.status, checks: report.checks, failureStage: report.failureStage || null, interactionStages: report.interactionStages.slice(-8), evidenceWarnings: report.evidenceWarnings.slice(0, 5), lastObservedPage: observedPage, uncaughtErrors: report.uncaughtErrors.slice(0, 5), localResourceErrors: report.localResourceErrors.slice(0, 5), error: report.error}).slice(0, 6000));
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `\nAndroid WebView runtime: **${report.status}** (KVM emulator; physical-device acceptance pending).\n\n${report.checks.map(value => `- ${value.status}: ${value.name}`).join('\n')}\n${report.evidenceWarnings.length ? `\nOptional screenshot evidence warnings:\n${report.evidenceWarnings.map(value => `- ${value.name}: ${value.error}`).join('\n')}\n` : ''}${report.error ? `\nFailure: ${report.error.replaceAll('\n', ' ')}\n` : ''}`);
   }
   if (report.status !== 'passed') throw new Error(report.error);
