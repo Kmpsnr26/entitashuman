@@ -76,7 +76,7 @@ jobs:
   apk:
     name: Verify and build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -136,7 +136,7 @@ jobs:
         run: bash scripts/android/runtime-smoke.sh android/app/build/outputs/apk/debug/app-debug.apk release/android-runtime
 
       - name: Upload Android runtime evidence
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.upload_runtime_evidence }}
+        if: ${{ always() && (github.event_name == 'pull_request' || inputs.upload_runtime_evidence) }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: HumanALE-Android-Runtime-${{ github.sha }}
@@ -145,11 +145,117 @@ jobs:
           retention-days: 14
 
       - name: Upload verified debug APK artifact
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_debug_artifact && !inputs.build_signed_artifact && !inputs.publish_release }}
+        if: ${{ always() && (github.event_name == 'pull_request' || inputs.upload_debug_artifact) && !inputs.build_signed_artifact && !inputs.publish_release }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: HumanALE-Android-Debug-APK
           path: release/*-debug.apk
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stage separately identified HumanALE Live candidate
+        run: node scripts/prepare-android-live-build.mjs "$GITHUB_WORKSPACE/../humanale-live-build"
+
+      - name: Generate HumanALE Live Android project
+        working-directory: ../humanale-live-build
+        run: |
+          npx cap add android
+          node scripts/prepare-android.mjs
+          npx cap sync android
+
+      - name: Build HumanALE Live debug APK
+        working-directory: ../humanale-live-build/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Verify HumanALE Live package identity and stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="../humanale-live-build/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          AAPT="$BUILD_TOOLS/aapt"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='id.my.aleprinting.humanale.live'"
+          SHORT_SHA="$(echo "$GITHUB_SHA" | cut -c1-7)"
+          cp "$APK" "release/HumanALE-Live-Android-$SHORT_SHA-debug.apk"
+          sha256sum "release/HumanALE-Live-Android-$SHORT_SHA-debug.apk" > release/HumanALE-Live-Android-sha256.txt
+          test "$(stat -c%s "release/HumanALE-Live-Android-$SHORT_SHA-debug.apk")" -gt 1000000
+          ls -lh release/HumanALE-Live-Android-*-debug.apk
+
+      - name: Upload HumanALE Live KVM candidate
+        if: ${{ success() && (github.event_name == 'pull_request' || inputs.upload_debug_artifact || inputs.upload_runtime_evidence) }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: HumanALE-Live-Android-KVM-Candidate
+          path: |
+            release/HumanALE-Live-Android-*-debug.apk
+            release/HumanALE-Live-Android-sha256.txt
+          if-no-files-found: error
+          retention-days: 2
+
+  live-kvm:
+    name: Validate HumanALE Live on isolated KVM runner
+    needs: apk
+    if: ${{ needs.apk.result == 'success' && (github.event_name == 'pull_request' || inputs.upload_debug_artifact || inputs.upload_runtime_evidence) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Download HumanALE Live KVM candidate
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: HumanALE-Live-Android-KVM-Candidate
+          path: release
+
+      - name: Verify candidate APK and checksum
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t candidates < <(find release -maxdepth 1 -type f -name 'HumanALE-Live-Android-*-debug.apk' -print)
+          test "${#candidates[@]}" -eq 1
+          apk="${candidates[0]}"
+          expected="$(awk '{print $1}' release/HumanALE-Live-Android-sha256.txt)"
+          actual="$(sha256sum "$apk" | awk '{print $1}')"
+          test -n "$expected" && test "$expected" = "$actual"
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          ls -lh "$apk"
+
+      - name: Allow this isolated runner to use hardware virtualization
+        run: |
+          test -c /dev/kvm || { echo "::error::Android Live acceptance requires KVM"; exit 1; }
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Validate HumanALE Live WebView runtime with KVM
+        timeout-minutes: 12
+        env:
+          HUMANALE_ANDROID_APP_ID: id.my.aleprinting.humanale.live
+        run: bash scripts/android/runtime-smoke.sh "${{ steps.candidate.outputs.apk }}" release/android-live-runtime
+
+      - name: Upload HumanALE Live runtime evidence
+        if: ${{ always() && (github.event_name == 'pull_request' || inputs.upload_runtime_evidence) }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: HumanALE-Live-Android-Runtime-${{ github.sha }}
+          path: release/android-live-runtime/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload verified HumanALE Live debug APK
+        if: ${{ success() && (github.event_name == 'pull_request' || inputs.upload_debug_artifact) && !inputs.build_signed_artifact && !inputs.publish_release }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: HumanALE-Live-Android-Debug-APK
+          path: |
+            ${{ steps.candidate.outputs.apk }}
+            release/HumanALE-Live-Android-sha256.txt
           if-no-files-found: error
           retention-days: 30
 
