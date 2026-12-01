@@ -128,3 +128,31 @@ test('desktop NARA Cloud bridge reports login-required without inventing credent
  assert.equal(status.loginRequired,true);
  assert.equal(status.loginUrl,origin+'/');
 });
+
+
+test('stale cloud approval is reported clearly without retrying or bypassing approval',async()=>{
+ const requests=[];
+ const fakeFetch=async(input,init={})=>{
+  const path=new URL(String(input)).pathname;
+  requests.push({path,body:init.body?JSON.parse(String(init.body)):null});
+  if(path==='/api/me')return new Response(JSON.stringify({authenticated:true,csrfToken:csrf}),{status:200,headers:{'content-type':'application/json'}});
+  if(path==='/api/humanale/status')return new Response(JSON.stringify({available:true,version:1}),{status:200,headers:{'content-type':'application/json'}});
+  if(path==='/api/humanale/context')return new Response(JSON.stringify({error:'HUMANALE_CONTEXT_STALE'}),{status:409,headers:{'content-type':'application/json'}});
+  return new Response('{}',{status:404});
+ };
+ const client=new NaraCloudContextClient({origin,fetchImpl:fakeFetch,validateMemoryContext});
+ const result=await client.context({target:'planner',mode:'ask',approved:true,entryIds:[entryId]});
+ assert.deepEqual(result,{error:'HUMANALE_CONTEXT_STALE'});
+ const contextRequests=requests.filter(item=>item.path==='/api/humanale/context');
+ assert.equal(contextRequests.length,1,'stale approval must not be silently retried');
+ assert.equal(contextRequests[0].body.approved,true);
+ assert.deepEqual(contextRequests[0].body.entryIds,[entryId]);
+});
+
+test('stale cloud approval UI asks for a fresh preview and a new explicit approval',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(source,/HUMANALE_CONTEXT_STALE/);
+ assert.match(source,/Ulangi permintaan untuk memuat preview terbaru, lalu setujui kembali/);
+ assert.match(source,/Tidak ada konteks yang diberikan/);
+});
