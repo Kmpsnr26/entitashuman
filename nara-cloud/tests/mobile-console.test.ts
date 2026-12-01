@@ -72,12 +72,13 @@ async function browserHarness(stream: string | ReadableStream<Uint8Array>, confi
     return elements.get(id)!;
   };
   const calls: { path: string; init: RequestInit }[] = [];
+  const redirects: string[] = [];
   const context = vm.createContext({
     TextDecoder, Uint8Array, AbortController, console,
     navigator: { onLine: true },
     document: { hidden: false, getElementById: element, createElement: () => new FakeElement() },
     window: { addEventListener() {} },
-    location: { replace() {} },
+    location: { replace(path: string) { redirects.push(path); } },
     Option: class extends FakeElement { constructor(text: string, value: string) { super(); this.textContent = text; this.value = value; } },
     setTimeout: () => 1, clearTimeout() {}, setInterval() {},
     fetch: async (path: string, init: RequestInit) => {
@@ -92,11 +93,11 @@ async function browserHarness(stream: string | ReadableStream<Uint8Array>, confi
   });
   vm.runInContext(mobileConsoleScript(), context);
   await new Promise(resolve => setImmediate(resolve));
-  return { element, calls };
+  return { element, calls, redirects };
 }
 
 test("delivered browser script verifies readiness, streams safely and uses same-origin CSRF session", async () => {
-  const { element, calls } = await browserHarness(frame("provider", { id: "test", model: "model" }) + frame("delta", { text: "<img src=x onerror=alert(1)>👋" }) + ending);
+  const { element, calls, redirects } = await browserHarness(frame("provider", { id: "test", model: "model" }) + frame("delta", { text: "<img src=x onerror=alert(1)>👋" }) + ending);
   assert.equal(element("send").disabled, false);
   element("message").value = "Halo";
   await element("chat").handlers.get("submit")!({ preventDefault() {} });
@@ -109,6 +110,13 @@ test("delivered browser script verifies readiness, streams safely and uses same-
   assert.equal(reply.children[1]!.textContent, "<img src=x onerror=alert(1)>👋");
   await element("logout").handlers.get("click")!({ preventDefault() {} });
   assert.equal((calls.find(call => call.path === "/logout")!.init.headers as Record<string, string>)["X-CSRF-Token"], "session-csrf");
+  assert.deepEqual(redirects, [], "logout must not navigate back to the protected root and silently re-enter SSO");
+  assert.equal(element("send").disabled, true);
+  assert.equal(element("message").disabled, true);
+  assert.equal(element("logout").hidden, true);
+  assert.match(element("activity").textContent, /Keluar berhasil/);
+  assert.match(element("readiness").textContent, /tidak akan memulai login otomatis/);
+  assert.equal(element("transcript").children.length, 1, "local chat transcript is cleared after logout");
 });
 
 test("browser UI disables chat with no provider and never reports success for truncated stream", async () => {
@@ -150,6 +158,8 @@ test("mobile page and assets preserve Owner auth and backend protected streaming
   assert.match(routes, /router\.use\([\s\S]*?requireApiAuth/);
   assert.match(routes, /"\/stream"[\s\S]*?requireTrustedOrigin[\s\S]*?requireJsonContentType[\s\S]*?requireCsrf/);
   assert.match(server, /"\/logout"[\s\S]*?requireApiAuth[\s\S]*?requireTrustedOrigin[\s\S]*?requireCsrf/);
+  assert.doesNotMatch(ui, /location\.replace|location\.assign/);
+  assert.match(ui, /signedOut = true[\s\S]*?checkController\?\.abort\(\)[\s\S]*?Sesi NARA telah ditutup/);
   assert.doesNotMatch(ui, /innerHTML|localStorage|OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY|Authorization|type="password"/);
   assert.match(mobileConsoleHtml, /script src="\/mobile-console\.js" defer/);
   assert.doesNotMatch(mobileConsoleHtml, /<script>[^<]|onclick=/);
