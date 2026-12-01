@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {prepareAndroidRuntime} from '../scripts/android/prepare-runtime.mjs';
+import {assertNativeEvidence} from '../scripts/android/runtime-smoke.mjs';
 import {prepareAndroidVoice} from '../scripts/android/prepare-voice.mjs';
 const run=promisify(execFile);
 const appId='id.my.aleprinting.humanale';
@@ -97,4 +98,28 @@ test('Remote WebView has no native bridge and never bypasses TLS or grants senso
   const source=await readFile(new URL('../scripts/android/RuntimeActivity.java',import.meta.url),'utf8');
   assert.doesNotMatch(source,/extends\s+BridgeActivity|addJavascriptInterface|handler\.proceed\(|request\.grant\(/);
   for(const pattern of [/handler\.cancel\(\)/,/request\.deny\(\)/,/setAllowFileAccess\(false\)/,/setAllowContentAccess\(false\)/,/MIXED_CONTENT_NEVER_ALLOW/,/setAcceptThirdPartyCookies\(webView, false\)/,/request\.isForMainFrame\(\)/])assert.match(source,pattern);
+});
+
+
+test('Android Live side-by-side package gets its own native runtime namespace',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'humanale-live-package-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const liveAppId='id.my.aleprinting.humanale.live';
+  const activity=join(root,'android/app/src/main/java',liveAppId.replaceAll('.','/'),'MainActivity.java');
+  await mkdir(dirname(activity),{recursive:true});
+  await writeFile(join(root,'capacitor.config.json'),JSON.stringify({appId:liveAppId,server:{androidScheme:'https'}}));
+  await writeFile(activity,'package '+liveAppId+';\nimport com.getcapacitor.BridgeActivity;\npublic class MainActivity extends BridgeActivity {}');
+  await writeFile(join(root,'android/app/src/main/AndroidManifest.xml'),'<manifest><application android:usesCleartextTraffic="true"></application></manifest>');
+  await prepareAndroidRuntime(root);
+  const runtime=await readFile(join(dirname(activity),'RuntimeActivity.java'),'utf8');
+  assert.match(runtime,new RegExp('package '+liveAppId.replaceAll('.','\\.')+';'));
+  assert.match(await readFile(join(root,'android/app/src/main/AndroidManifest.xml'),'utf8'),/android:name=".RuntimeActivity" android:exported="false"/);
+});
+
+test('Native runtime evidence checks the selected side-by-side package ID',()=>{
+  const liveAppId='id.my.aleprinting.humanale.live';
+  const foreground='mResumedActivity: ActivityRecord{7a1 '+liveAppId+'/.MainActivity t42}';
+  assert.doesNotThrow(()=>assertNativeEvidence({process:'1234',foreground,crash:'',appId:liveAppId}));
+  assert.throws(()=>assertNativeEvidence({process:'1234',foreground:'mResumedActivity: ActivityRecord{7a1 id.my.aleprinting.humanale/.MainActivity t42}',crash:'',appId:liveAppId}),/foreground Android activity/);
+  assert.throws(()=>assertNativeEvidence({process:'1234',foreground,crash:'>>> '+liveAppId+' <<<\nFATAL EXCEPTION',appId:liveAppId}),/crashed/);
 });
