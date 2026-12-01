@@ -105,7 +105,7 @@ if "$adb_bin" devices | awk '{print $1}' | grep -qx "$serial"; then
   echo "Refusing to replace existing $serial" >&2; exit 1
 fi
 stage='Boot accelerated emulator'; diagnostic_file="$evidence/emulator.txt"
-"$emulator" -avd "$avd_name" -port 5580 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -cores 2 -memory 2048 > "$evidence/emulator.txt" 2>&1 &
+"$emulator" -avd "$avd_name" -port 5580 -accel on -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -cores 4 -memory 4096 > "$evidence/emulator.txt" 2>&1 &
 emulator_pid=$!
 for unused in $(seq 1 90); do
   kill -0 "$emulator_pid" 2>/dev/null || { echo 'Emulator exited before boot' >&2; exit 1; }

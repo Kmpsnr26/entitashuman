@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertLoadedPage, assertNativeEvidence, waitFor} from '../scripts/android/runtime-smoke.mjs';
+import {assertLoadedPage, assertNativeEvidence, isTransientPageObservationError, waitFor} from '../scripts/android/runtime-smoke.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const loaded = {origin: 'https://localhost', platform: 'android', ready: 'complete', avatar: true, prompt: true, chat: true, ownerGate: false, sendEnabled: true};
@@ -20,6 +20,14 @@ test('startup observation receives remaining budget and cannot pass after its de
   }, value => value === 'loaded', 'startup', 10), /Timed out waiting for startup/);
   assert.ok(observedBudget > 0 && observedBudget <= 10);
   await assert.rejects(waitFor(async () => { throw new Error('CDP Runtime.evaluate timed out'); }, () => true, 'startup'), /CDP Runtime.evaluate timed out/);
+});
+
+test('Android page observation retries only transient navigation and CDP evaluation timeouts', () => {
+  assert.equal(isTransientPageObservationError(new Error('CDP Runtime.evaluate timed out')), true);
+  assert.equal(isTransientPageObservationError(new Error('Execution context was destroyed')), true);
+  assert.equal(isTransientPageObservationError(new Error('Cannot find context with specified id')), true);
+  assert.equal(isTransientPageObservationError(new Error('CDP connection failed')), false);
+  assert.equal(isTransientPageObservationError(new Error('Target closed')), false);
 });
 
 test('native acceptance rejects dead process, wrong foreground and app/renderer crashes', () => {

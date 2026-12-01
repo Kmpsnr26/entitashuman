@@ -1,6 +1,11 @@
 import {writeFile, mkdir, appendFile, readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+export function isTransientPageObservationError(error) {
+  const message = String(error?.message || error || '');
+  return /Execution context was destroyed|Cannot find context with specified id|CDP Runtime\.evaluate timed out/i.test(message);
+}
+
 export function assertLoadedPage(state) {
   if (state.origin !== 'https://localhost' || state.platform !== 'android') throw new Error('Expected the APK native Android page at https://localhost');
   if (state.ready !== 'complete' || !state.avatar || !state.prompt || !state.chat || state.ownerGate || !state.sendEnabled) throw new Error(`HumanALE did not reach a usable page: ${JSON.stringify(state)}`);
@@ -119,15 +124,32 @@ export async function runAndroidRuntimeSmoke(base, directory) {
     await cdp.call('Page.reload', {ignoreCache: true});
     const pageState = `(() => { const visible=e=>!!e && !e.hidden && !!e.getClientRects().length; const a=document.querySelector('#avatar'); return {origin:location.origin,platform:window.Capacitor?.getPlatform?.(),ready:document.readyState,avatar:!!a&&a.width>0&&a.height>0,prompt:visible(document.querySelector('#prompt')),chat:document.querySelector('#chatDialog')?.open===true,ownerGate:visible(document.querySelector('#ownerGate')),sendEnabled:document.querySelector('#send')?.disabled===false}; })()`;
     await check('APK native page, avatar canvas and conversation loaded', async () => {
-      report.page = await waitFor(async remainingMs => {
-        try { observedPage = await evaluate(pageState, remainingMs); return observedPage; }
-        catch (error) {
-          if (/Execution context was destroyed|Cannot find context with specified id/i.test(error.message)) return null;
-          throw error;
-        }
-      }, state => {
-        try { assertLoadedPage(state); return true; } catch { return false; }
-      }, 'usable HumanALE page');
+      const startupTimeoutMs = 90000;
+      const evaluationSliceMs = 2500;
+      report.startupObservation = {
+        timeoutMs: startupTimeoutMs,
+        evaluationSliceMs,
+        transientEvaluationTimeouts: 0
+      };
+      try {
+        report.page = await waitFor(async remainingMs => {
+          try {
+            observedPage = await evaluate(pageState, Math.max(250, Math.min(evaluationSliceMs, remainingMs)));
+            return observedPage;
+          } catch (error) {
+            if (!isTransientPageObservationError(error)) throw error;
+            if (/CDP Runtime\\.evaluate timed out/i.test(error.message)) {
+              report.startupObservation.transientEvaluationTimeouts++;
+            }
+            return null;
+          }
+        }, state => {
+          try { assertLoadedPage(state); return true; } catch { return false; }
+        }, 'usable HumanALE page', startupTimeoutMs);
+      } catch (error) {
+        await screenshot('startup-timeout');
+        throw error;
+      }
       await screenshot('loaded');
     });
     await check('Settings opens and closes through browser input', async () => {
