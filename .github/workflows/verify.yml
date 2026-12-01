@@ -19,8 +19,9 @@ on:
         default: false
         type: boolean
   pull_request:
-    # Dependent release-validation PRs also need the native Windows gates.
-    branches: [main, "codex/release-followup-*"]
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Dependent release-validation PRs and Neon integration need the native Windows gates.
+    branches: [main, "codex/neon-cloud-integration", "codex/release-followup-*"]
   push:
     branches: [main]
 
