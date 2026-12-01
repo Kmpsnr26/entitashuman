@@ -193,7 +193,7 @@ test('desktop status UI distinguishes unknown checks, local login and historical
   const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
   const functionSource=source.slice(source.indexOf('async function checkAI(){'),source.indexOf('async function loadAgents(){'));
   const elements=new Map();
-  const context={aiProvider:'chatgpt',aiReady:false,cameraStream:null,
+  const context={aiProvider:'chatgpt',aiReady:false,isAndroidApp:false,cameraStream:null,
     desktop:{status:async()=>({configured:false,statusError:'STATUS_FAILED'})},
     $:id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id);},
     stopCamera(){throw new Error('Unexpected camera operation');}
