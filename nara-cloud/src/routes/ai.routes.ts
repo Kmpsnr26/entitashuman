@@ -35,6 +35,10 @@ import {
 } from "../ai/providers/openai-compatible.provider.js";
 
 import {
+  OpenRouterProvider
+} from "../ai/providers/openrouter.provider.js";
+
+import {
   requireApiAuth
 } from "../middleware/requireAuth.js";
 
@@ -62,6 +66,7 @@ const gateway =
     new OpenAiProvider(),
     new GeminiProvider(),
     new AnthropicProvider(),
+    new OpenRouterProvider(),
     new OpenAiCompatibleProvider()
   ]);
 
