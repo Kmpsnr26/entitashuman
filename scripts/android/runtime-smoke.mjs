@@ -42,6 +42,27 @@ export async function waitFor(read, accepts, label, timeout = 60000) {
   throw new Error(`Timed out waiting for ${label}`);
 }
 
+export async function waitForPageObservation(read, accepts, label, timeout = 90000, {
+  evaluationSliceMs = 2500,
+  onTransientError = () => {}
+} = {}) {
+  if (!Number.isFinite(evaluationSliceMs) || evaluationSliceMs < 1) {
+    throw new Error('evaluationSliceMs must be a positive finite number');
+  }
+  return waitFor(async remainingMs => {
+    try {
+      return await read(Math.max(1, Math.min(evaluationSliceMs, remainingMs)));
+    } catch (error) {
+      if (!isTransientPageObservationError(error)) throw error;
+      onTransientError(error);
+      return null;
+    }
+  }, value => {
+    if (value == null) return false;
+    try { return accepts(value); } catch { return false; }
+  }, label, timeout);
+}
+
 async function connect(url) {
   const ws = new WebSocket(url);
   await new Promise((resolve, reject) => {
@@ -132,20 +153,20 @@ export async function runAndroidRuntimeSmoke(base, directory) {
         transientEvaluationTimeouts: 0
       };
       try {
-        report.page = await waitFor(async remainingMs => {
-          try {
-            observedPage = await evaluate(pageState, Math.max(250, Math.min(evaluationSliceMs, remainingMs)));
-            return observedPage;
-          } catch (error) {
-            if (!isTransientPageObservationError(error)) throw error;
-            if (/CDP Runtime\.evaluate timed out/i.test(error.message)) {
+        report.page = await waitForPageObservation(async probeTimeoutMs => {
+          observedPage = await evaluate(pageState, probeTimeoutMs);
+          return observedPage;
+        }, state => {
+          assertLoadedPage(state);
+          return true;
+        }, 'usable HumanALE page', startupTimeoutMs, {
+          evaluationSliceMs,
+          onTransientError(error) {
+            if (/CDP Runtime\\.evaluate timed out/i.test(error.message)) {
               report.startupObservation.transientEvaluationTimeouts++;
             }
-            return null;
           }
-        }, state => {
-          try { assertLoadedPage(state); return true; } catch { return false; }
-        }, 'usable HumanALE page', startupTimeoutMs);
+        });
       } catch (error) {
         await screenshot('startup-timeout');
         throw error;
