@@ -92,6 +92,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
 
       - name: Install project dependencies
         run: npm ci
@@ -110,6 +111,7 @@ jobs:
           npx cap add android
           node scripts/prepare-android.mjs
           npx cap sync android
+          sed -i '/^networkTimeout=/d; /^distributionUrl=/a networkTimeout=120000' android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build installable debug APK
         working-directory: android
@@ -162,6 +164,7 @@ jobs:
           npx cap add android
           node scripts/prepare-android.mjs
           npx cap sync android
+          sed -i '/^networkTimeout=/d; /^distributionUrl=/a networkTimeout=120000' ../humanale-live-build/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build HumanALE Live debug APK
         working-directory: ../humanale-live-build/android
@@ -318,6 +321,7 @@ jobs:
           npx cap add android
           node scripts/prepare-android.mjs
           npx cap sync android
+          sed -i '/^networkTimeout=/d; /^distributionUrl=/a networkTimeout=120000' android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build unsigned release APK
         working-directory: android
