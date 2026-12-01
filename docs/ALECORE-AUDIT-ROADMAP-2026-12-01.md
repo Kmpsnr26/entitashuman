@@ -32,16 +32,21 @@ Do not merge all open PRs together. Review and integrate in dependency order, pr
 - Adds an Ollama loopback-only local provider, setup documentation/script, provider UI/state, and Android workflow changes.
 - On the inspected head, Windows runtime/package, Linux quality gate, HumanALE root, NARA Cloud Verify, Neural Space WebGL, security, and debug APK build/verification checks succeeded.
 - Signed Android artifact build and Android release publication were skipped. The successful debug APK build does not establish a signed production APK.
-- The documentation says the model weights are not bundled in the APK and Android does not yet connect to Windows-hosted Ollama.
+- The source `desktop/alecore-local.mjs` hard-codes Ollama to `http://127.0.0.1:11434`; this is a deliberate desktop loopback boundary.
+- The Android runtime smoke test explicitly requires the Android persona `ALECORE AI · MODE WEB` and a provider status that identifies desktop-only model availability. Therefore this PR does not make Android an independent local-model client or connect Android to a Windows Ollama host.
+- The workflow builds/verifies a debug APK for PRs. Signed artifact build is a separate manual workflow from `main` requiring four Android signing secrets; it is not equivalent to the PR debug APK.
 
 ### PR #251 — OpenCode Phase 2 migration
-- State: open, draft at last inspection.
-- Adds OpenCode agent/skill assets and a safe user-assets materializer.
-- Reconcile this PR with #274 before merging to avoid duplicate or conflicting copies of the same agent/skill assets.
+- State: open, draft; head `2c9a5588f032d48d8ca3402959186d3058a4fb3b`, based on current `main` SHA `741045aa5925dd27058499a1daadf16a606ad9aa`.
+- Adds 27 OpenCode agent definitions, 12 project skills, manifest/bundle, safe user-assets materializer, and regression tests.
+- Audit compared changed paths in #251 and #274: all 45 paths overlap exactly. The materializer and manifest contents are byte-identical on both heads.
+- The #251 test file is larger and includes additional policy assertions: shell/edit/external-directory permission boundaries for imported agents, unverified skill-inventory labeling, security-auditor permission documentation, and GitHub/MCP tool approval rules. Both versions include symlink-parent rejection and exclusive temporary-file creation tests.
+- #251 check runs on its inspected head: 7 succeeded and 2 were skipped (`Publish verified Windows release`, `Safe branch and Draft PR fallback`). This is successful CI evidence for the checks that ran, not evidence of a published signed Windows release.
+- Branch comparison shows #274 is 113 commits behind the #251 branch and has 6 unique commits since their merge base. Keep #251 as the canonical candidate for OpenCode assets, subject to final review; do not merge #274 alongside it. Preserve #274's unique commits until each is audited.
 
 ## Current blockers / acceptance criteria
 
-1. **Branch/PR reconciliation:** identify overlap between #251 and #274; determine the canonical OpenCode assets branch and preserve unique work before any merge.
+1. **Branch/PR reconciliation:** #251 and #274 have identical 45 changed paths. #251 has broader permission-policy test coverage and is based on current `main`; treat it as the canonical candidate. #274 is 113 commits behind with 6 unique commits from the merge base; do not merge both, and inspect/preserve those unique commits before retiring the duplicate.
 2. **OpenCode runtime proof:** validate OpenCode version, trusted project scope, configured agents/skills, MCP connectivity, and a real read-only task in the repository. Record logs/results without exposing tokens.
 3. **Copilot runtime proof:** validate CLI presence, authenticated status, and a real prompt. Treat installed/authenticated/responding as separate states.
 4. **Multi-AI integration:** run:
@@ -56,7 +61,7 @@ Do not merge all open PRs together. Review and integrate in dependency order, pr
 
 ## Recommended integration order
 
-1. Reconcile OpenCode migration assets (#251 and #274); select one canonical branch and close/retire duplicates only after unique changes are preserved.
+1. Keep #251 as the canonical OpenCode-assets candidate; audit the 6 unique commits on #274 and preserve any non-duplicate work before closing or retiring that PR.
 2. Validate and integrate AleCore Local (#262) after focused tests and Windows runtime smoke test.
 3. Validate and integrate Multi-AI collaboration (#272) after full test suite and consent/security review.
 4. Implement and test the authenticated Android bridge as a separate PR.
