@@ -24,6 +24,7 @@ on:
       - ".github/workflows/nara-cloud-verify.yml"
 
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "nara-cloud/**"
       - "desktop/**"
