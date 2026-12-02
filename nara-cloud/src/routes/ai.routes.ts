@@ -75,7 +75,10 @@ function createGateway(providers = [
 let gateway = createGateway();
 
 async function refreshGateway(): Promise<void> {
-  const secrets = await readManagedProviderSecrets();
+  const [secrets, states] = await Promise.all([readManagedProviderSecrets(), listManagedProviders()]);
+  const managedIds = new Set(states.filter(item => item.configured).map(item => item.id));
+  const defaults = [new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()]
+    .filter(provider => !managedIds.has(provider.id as ManagedProviderId));
   const managed = secrets.map(item => {
     if (item.id === "openai") return new OpenAiProvider({ apiKey: item.key, model: item.model });
     if (item.id === "gemini") return new GeminiProvider({ apiKey: item.key, model: item.model });
@@ -83,7 +86,7 @@ async function refreshGateway(): Promise<void> {
     if (item.id === "groq") return new OpenAiCompatibleProvider({ id: "groq", baseUrl: "https://api.groq.com/openai/v1", apiKey: item.key, model: item.model });
     return new OpenAiCompatibleProvider({ id: "openrouter", baseUrl: "https://openrouter.ai/api/v1", apiKey: item.key, model: item.model });
   });
-  gateway = createGateway([new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider(), ...managed]);
+  gateway = createGateway([...defaults, ...managed]);
 }
 void refreshGateway().catch(() => console.error("[AI CONFIG] Managed provider vault unavailable; environment providers remain active."));
 
