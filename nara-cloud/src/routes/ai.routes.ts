@@ -84,7 +84,7 @@ function invalidateManagedGateway(): void {
 }
 
 async function refreshGatewayAfterMutation(): Promise<void> {
-  await refreshGatewayAfterMutation();
+  await refreshGateway();
   managedRefreshFailures = 0;
   managedRefreshRetryAt = 0;
 }
