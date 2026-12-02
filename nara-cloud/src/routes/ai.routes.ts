@@ -77,14 +77,21 @@ function createGateway(
   return new AiGateway(activeProviders, [...new Set([...baseOrder, ...configuredIds])].join(","));
 }
 
-let gateway = createGateway();
+let activeGatewayProviders = [
+  new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()
+];
+let gateway = createGateway(activeGatewayProviders);
+let gatewayRevision = 0;
 
 let managedRefreshFailures = 0;
 let managedRefreshRetryAt = 0;
 let managedRefreshInFlight: Promise<void> | null = null;
 
 function invalidateManagedGateway(providerId: ManagedProviderId): void {
-  gateway = createGateway(undefined, [providerId]);
+  // Publish revocation immediately while retaining every unrelated working provider.
+  gatewayRevision += 1;
+  activeGatewayProviders = activeGatewayProviders.filter(provider => provider.id !== providerId);
+  gateway = createGateway(activeGatewayProviders);
 }
 
 async function refreshGatewayAfterMutation(): Promise<void> {
@@ -94,6 +101,7 @@ async function refreshGatewayAfterMutation(): Promise<void> {
 }
 
 async function refreshGateway(): Promise<void> {
+  const refreshRevision = gatewayRevision;
   const [secrets, states] = await Promise.all([readManagedProviderSecrets(), listManagedProviders()]);
   const managedIds = new Set(states.filter(item => item.configured).map(item => item.id));
   const defaults = [new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()]
@@ -105,11 +113,14 @@ async function refreshGateway(): Promise<void> {
     if (item.id === "groq") return new OpenAiCompatibleProvider({ id: "groq", baseUrl: "https://api.groq.com/openai/v1", apiKey: item.key, model: item.model });
     return new OpenAiCompatibleProvider({ id: "openrouter", baseUrl: "https://openrouter.ai/api/v1", apiKey: item.key, model: item.model });
   });
-  gateway = createGateway([...defaults, ...managed]);
+  // A snapshot started before a provider mutation may never restore a revoked key.
+  if (refreshRevision !== gatewayRevision) return;
+  activeGatewayProviders = [...defaults, ...managed];
+  gateway = createGateway(activeGatewayProviders);
 }
 async function recoverManagedGateway(): Promise<void> {
   if (managedRefreshInFlight) return managedRefreshInFlight;
-  if (managedRefreshFailures >= 5 || Date.now() < managedRefreshRetryAt) return;
+  if (Date.now() < managedRefreshRetryAt) return;
 
   managedRefreshInFlight = (async () => {
     try {
@@ -117,10 +128,10 @@ async function recoverManagedGateway(): Promise<void> {
       managedRefreshFailures = 0;
       managedRefreshRetryAt = 0;
     } catch {
-      managedRefreshFailures += 1;
+      managedRefreshFailures = Math.min(managedRefreshFailures + 1, 5);
       managedRefreshRetryAt = Date.now() + Math.min(1000 * (2 ** (managedRefreshFailures - 1)), 30000);
-      if (managedRefreshFailures >= 5) {
-        console.error("[AI CONFIG] Managed provider recovery stopped after five bounded attempts.");
+      if (managedRefreshFailures === 5) {
+        console.error("[AI CONFIG] Managed provider recovery remains unavailable; retrying at a 30-second maximum interval.");
       }
     } finally {
       managedRefreshInFlight = null;
