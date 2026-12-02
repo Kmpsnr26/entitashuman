@@ -130,7 +130,8 @@ function bootMobileConsole() {
         row.textContent = item.id + " · " + item.model + " — " + (item.configured ? (item.enabled ? "aktif" : "nonaktif") : "belum didaftarkan");
         list.append(row);
       }
-      element("provider-save").disabled = !data.vaultReady || !csrfToken;\n      const selected = data.providers.find((item: {id:string; configured:boolean; enabled:boolean}) => item.id === element<HTMLSelectElement>("managed-provider").value);\n      element<HTMLButtonElement>("provider-test").disabled = !selected?.configured || !selected?.enabled || !csrfToken;
+      element("provider-save").disabled = !data.vaultReady || !csrfToken;
+      const selected = data.providers.find((item: {id:string; configured:boolean; enabled:boolean}) => item.id === element<HTMLSelectElement>("managed-provider").value);\n      element<HTMLButtonElement>("provider-test").disabled = !selected?.configured || !selected?.enabled || !csrfToken;
     } catch {
       status.textContent = "Panel provider tidak dapat dimuat. Periksa sesi Owner dan database.";
       element("provider-save").disabled = true;
