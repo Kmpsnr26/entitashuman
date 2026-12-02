@@ -4,11 +4,20 @@ export const mobileConsoleHtml = `<!doctype html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><title>NARA · Live AI</title><link rel="stylesheet" href="/mobile-console.css"><script src="/mobile-console.js" defer></script></head>
 <body><main><header><div><p class="eyebrow">NARA / HUMANALE</p><h1>Live AI Console</h1><p id="owner">Memeriksa sesi Owner…</p></div><button id="logout" type="button" disabled>Keluar</button></header>
 <section class="connection" aria-label="Koneksi runtime"><strong id="connection" role="status">Belum terhubung</strong><p id="readiness">Memeriksa server dan konfigurasi provider…</p><div class="controls"><label for="provider">Provider AI</label><select id="provider" disabled><option value="auto">Otomatis</option></select><button id="refresh" type="button">Periksa koneksi</button></div><ul id="providers"></ul></section>
+<section class="connection" id="provider-settings" aria-label="Konfigurasi AI Provider">
+<h2>Pengaturan AI Provider</h2><p id="vault-status">Memeriksa penyimpanan rahasia…</p>
+<form id="provider-config"><label for="managed-provider">Provider</label><select id="managed-provider"><option value="openai">OpenAI</option><option value="gemini">Gemini</option><option value="anthropic">Anthropic</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option></select>
+<label for="managed-model">Nama model</label><input id="managed-model" maxlength="120" required autocomplete="off">
+<label for="managed-key">API key (tidak akan ditampilkan kembali)</label><input id="managed-key" type="password" minlength="16" maxlength="4096" autocomplete="new-password" required>
+<label><input id="managed-enabled" type="checkbox" checked> Aktifkan provider setelah disimpan</label>
+<button id="provider-save" type="submit" disabled>Simpan dan aktifkan</button></form>
+<ul id="managed-providers"></ul><p id="provider-message" role="status" aria-live="polite"></p>
+</section>
 <section id="transcript" aria-label="Percakapan"><p class="intro">Kirim pesan untuk menerima jawaban langsung dari AI Gateway. Percakapan hanya disimpan selama halaman ini terbuka. Kesiapan konfigurasi provider bukan bukti keberhasilan inferensi; hasil streaming akan mengonfirmasinya.</p></section>
 <p id="activity" role="status" aria-live="polite">Menunggu koneksi.</p><form id="chat"><label for="message">Pesan untuk NARA</label><textarea id="message" maxlength="12000" rows="3" placeholder="Apa yang ingin kita kerjakan?" required></textarea><div class="actions"><button id="send" type="submit" disabled>Kirim</button><button id="stop" type="button" disabled>Hentikan</button></div></form>
 <p class="footnote">Akses menggunakan sesi Owner yang sudah ada. Console ini menyediakan chat AI streaming; kontrol perangkat dan autopilot tidak dijalankan oleh halaman ini.</p></main></body></html>`;
 
-export const mobileConsoleCss = `:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#06131c;color:#e3f5fc}*{box-sizing:border-box}body{margin:0}main{max-width:840px;margin:auto;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}header{display:flex;justify-content:space-between;align-items:center;gap:16px}h1{font-size:clamp(1.5rem,5vw,2rem);margin:4px 0}.eyebrow{font-size:.72rem;letter-spacing:.2em;color:#70daec}p{line-height:1.6}.connection{background:#102633;border:1px solid #244450;border-radius:16px;padding:18px;margin:20px 0}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,select,textarea{font:inherit;color:inherit;border:1px solid #365461;border-radius:10px;padding:12px;background:#142d3b}button{cursor:pointer;min-height:44px}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #80eaff;outline-offset:3px}#send{background:#176478;border-color:#51cce9}#providers{padding-left:20px;font-size:.83rem;color:#a6cad7}#transcript{display:flex;flex-direction:column;gap:12px}.intro,.footnote{font-size:.85rem;color:#9bb9c5}.bubble{margin:0;padding:14px 16px;background:#102633;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{background:#173b4a;margin-left:24px}.bubble.assistant{margin-right:24px}.bubble small{display:block;color:#70daec;margin-bottom:8px}.bubble.incomplete{border:1px solid #a46a4f}#activity{color:#80eaff;font-size:.88rem;min-height:1.5em}form label{display:block;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:92px}.actions{display:flex;gap:10px;margin-top:10px}.footnote{margin-top:22px}`;
+export const mobileConsoleCss = `:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#06131c;color:#e3f5fc}*{box-sizing:border-box}body{margin:0}main{max-width:840px;margin:auto;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}header{display:flex;justify-content:space-between;align-items:center;gap:16px}h1{font-size:clamp(1.5rem,5vw,2rem);margin:4px 0}.eyebrow{font-size:.72rem;letter-spacing:.2em;color:#70daec}p{line-height:1.6}.connection{background:#102633;border:1px solid #244450;border-radius:16px;padding:18px;margin:20px 0}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,select,textarea,input{font:inherit;color:inherit;border:1px solid #365461;border-radius:10px;padding:12px;background:#142d3b}select{font:inherit;color:inherit;border:1px solid #365461;border-radius:10px;padding:12px;background:#142d3b}#provider-config{display:grid;gap:8px}#provider-config input:not([type=checkbox]){width:100%}#provider-settings h2{font-size:1.15rem}#managed-providers{font-size:.85rem;color:#a6cad7}button{cursor:pointer;min-height:44px}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #80eaff;outline-offset:3px}#send{background:#176478;border-color:#51cce9}#providers{padding-left:20px;font-size:.83rem;color:#a6cad7}#transcript{display:flex;flex-direction:column;gap:12px}.intro,.footnote{font-size:.85rem;color:#9bb9c5}.bubble{margin:0;padding:14px 16px;background:#102633;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{background:#173b4a;margin-left:24px}.bubble.assistant{margin-right:24px}.bubble small{display:block;color:#70daec;margin-bottom:8px}.bubble.incomplete{border:1px solid #a46a4f}#activity{color:#80eaff;font-size:.88rem;min-height:1.5em}form label{display:block;margin-bottom:8px}textarea{width:100%;resize:vertical;min-height:92px}.actions{display:flex;gap:10px;margin-top:10px}.footnote{margin-top:22px}`;
 
 function bootMobileConsole() {
   type Provider = { id: string; model: string; configured: boolean; health: { state: string; circuitState: string } };
@@ -71,6 +80,7 @@ function bootMobileConsole() {
       const providers: Provider[] = result.providers;
       if (providers.length > 20 || providers.some(p => !p || typeof p.id !== "string" || typeof p.model !== "string" || typeof p.configured !== "boolean" || !p.health || typeof p.health.state !== "string" || typeof p.health.circuitState !== "string")) throw new Error("STATUS_PROVIDER_TIDAK_VALID");
       csrfToken = me.csrfToken;
+      void loadProviderSettings();
       element("owner").textContent = "Owner: " + String(me.displayName ?? "");
       const selected = providerSelect.value;
       providerSelect.replaceChildren(new Option("Otomatis", "auto"));
@@ -105,6 +115,62 @@ function bootMobileConsole() {
       controls();
     }
   }
+
+  async function loadProviderSettings() {
+    const status = element("vault-status");
+    const list = element("managed-providers");
+    try {
+      const response = await fetch("/api/ai/providers/config", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error("PANEL_PROVIDER_TIDAK_TERSEDIA");
+      const data = await response.json();
+      status.textContent = data.vaultReady ? "Penyimpanan rahasia aktif · kunci hanya berada di server." : "Vault terkunci: server belum memiliki AI_PROVIDER_ENCRYPTION_KEY. Siapkan master key di environment server sebelum menyimpan API key.";
+      list.replaceChildren();
+      for (const item of data.providers) {
+        const row = document.createElement("li");
+        row.textContent = item.id + " · " + item.model + " — " + (item.configured ? (item.enabled ? "aktif" : "nonaktif") : "belum didaftarkan");
+        list.append(row);
+      }
+      element("provider-save").disabled = !data.vaultReady || !csrfToken;
+    } catch {
+      status.textContent = "Panel provider tidak dapat dimuat. Periksa sesi Owner dan database.";
+      element("provider-save").disabled = true;
+    }
+  }
+  const defaultModels: Record<string, string> = {
+    openai: "gpt-6-astra", gemini: "gemini-3.8-flash", anthropic: "claude-sonnet-4-6",
+    groq: "llama-3.3-70b-versatile", openrouter: "openai/gpt-oss-120b:free"
+  };
+  element<HTMLSelectElement>("managed-provider").addEventListener("change", () => {
+    element<HTMLInputElement>("managed-model").value = defaultModels[element<HTMLSelectElement>("managed-provider").value] ?? "";
+  });
+  element<HTMLInputElement>("managed-model").value = defaultModels.openai;
+  element<HTMLFormElement>("provider-config").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!csrfToken || signedOut) return;
+    const save = element<HTMLButtonElement>("provider-save");
+    save.disabled = true;
+    element("provider-message").textContent = "Menyimpan konfigurasi terenkripsi…";
+    try {
+      const response = await fetch("/api/ai/providers/config", {
+        method: "PUT", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({
+          id: element<HTMLSelectElement>("managed-provider").value,
+          model: element<HTMLInputElement>("managed-model").value.trim(),
+          apiKey: element<HTMLInputElement>("managed-key").value,
+          enabled: element<HTMLInputElement>("managed-enabled").checked
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "PROVIDER_SAVE_FAILED");
+      element<HTMLInputElement>("managed-key").value = "";
+      element("provider-message").textContent = "Provider berhasil disimpan. Kunci rahasia telah dibersihkan dari formulir.";
+      await loadProviderSettings();
+      await checkConnection();
+    } catch (error) {
+      element("provider-message").textContent = "Penyimpanan gagal: " + code(error) + ".";
+    } finally { save.disabled = !csrfToken || signedOut; }
+  });
 
   function bubble(role: "user" | "assistant", text: string) {
     const container = document.createElement("article");
@@ -200,7 +266,7 @@ function bootMobileConsole() {
       checkController = null;
       csrfToken = "";
       available = false;
-      history.length = 0;
+      history.length = 0;\n      element<HTMLInputElement>("managed-key").value = "";\n      element<HTMLFormElement>("provider-config").reset();\n      element<HTMLButtonElement>("provider-save").disabled = true;
       message.value = "";
       message.disabled = true;
       providerSelect.replaceChildren(new Option("Sesi ditutup", ""));
