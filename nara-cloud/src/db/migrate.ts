@@ -166,6 +166,17 @@ CREATE INDEX IF NOT EXISTS
 idx_messages_conversation_created
 ON messages(conversation_id, created_at ASC);
 
+CREATE TABLE IF NOT EXISTS ai_provider_secrets (
+  provider_id TEXT PRIMARY KEY CHECK (provider_id IN ('openai','gemini','anthropic','groq','openrouter')),
+  model TEXT NOT NULL CHECK (char_length(model) BETWEEN 1 AND 120),
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  encrypted_key BYTEA NOT NULL,
+  iv BYTEA NOT NULL CHECK (octet_length(iv) = 12),
+  auth_tag BYTEA NOT NULL CHECK (octet_length(auth_tag) = 16),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS ai_usage_logs (
   id BIGSERIAL PRIMARY KEY,
   request_id UUID NOT NULL,
