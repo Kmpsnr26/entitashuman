@@ -75,6 +75,20 @@ function createGateway(providers = [
 
 let gateway = createGateway();
 
+let managedRefreshFailures = 0;
+let managedRefreshRetryAt = 0;
+let managedRefreshInFlight: Promise<void> | null = null;
+
+function invalidateManagedGateway(): void {
+  gateway = createGateway();
+}
+
+async function refreshGatewayAfterMutation(): Promise<void> {
+  await refreshGatewayAfterMutation();
+  managedRefreshFailures = 0;
+  managedRefreshRetryAt = 0;
+}
+
 async function refreshGateway(): Promise<void> {
   const [secrets, states] = await Promise.all([readManagedProviderSecrets(), listManagedProviders()]);
   const managedIds = new Set(states.filter(item => item.configured).map(item => item.id));
@@ -89,7 +103,29 @@ async function refreshGateway(): Promise<void> {
   });
   gateway = createGateway([...defaults, ...managed]);
 }
-void refreshGateway().catch(() => console.error("[AI CONFIG] Managed provider vault unavailable; environment providers remain active."));
+async function recoverManagedGateway(): Promise<void> {
+  if (managedRefreshInFlight) return managedRefreshInFlight;
+  if (managedRefreshFailures >= 5 || Date.now() < managedRefreshRetryAt) return;
+
+  managedRefreshInFlight = (async () => {
+    try {
+      await refreshGateway();
+      managedRefreshFailures = 0;
+      managedRefreshRetryAt = 0;
+    } catch {
+      managedRefreshFailures += 1;
+      managedRefreshRetryAt = Date.now() + Math.min(1000 * (2 ** (managedRefreshFailures - 1)), 30000);
+      if (managedRefreshFailures >= 5) {
+        console.error("[AI CONFIG] Managed provider recovery stopped after five bounded attempts.");
+      }
+    } finally {
+      managedRefreshInFlight = null;
+    }
+  })();
+  return managedRefreshInFlight;
+}
+
+void recoverManagedGateway();
 
 const aiLimiter =
   rateLimit({
@@ -302,6 +338,11 @@ router.use(
   requireApiAuth
 );
 
+router.use(async (_req, _res, next) => {
+  await recoverManagedGateway();
+  next();
+});
+
 router.get("/providers/config", async (_req, res, next) => {
   noStore(res);
   try {
@@ -320,6 +361,7 @@ router.put("/providers/config", requireTrustedOrigin, requireJsonContentType, re
       return res.status(400).json({ error: "INVALID_PROVIDER_CONFIGURATION" });
     }
     await saveManagedProvider(id as ManagedProviderId, model, apiKey, enabled);
+    invalidateManagedGateway();
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_CONFIG_SAVED", request: req, metadata: { provider: id, enabled } });
     await refreshGateway();
     return res.status(200).json({ ok: true, message: "Provider tersimpan. Kunci tidak akan dikirim kembali." });
@@ -335,6 +377,7 @@ router.post("/providers/:id/enable", requireTrustedOrigin, requireJsonContentTyp
     const id = String(req.params.id).toLowerCase();
     if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
     await setManagedProviderEnabled(id as ManagedProviderId, req.body?.enabled === true);
+    invalidateManagedGateway();
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_TOGGLED", request: req, metadata: { provider: id, enabled: req.body?.enabled === true } });
     await refreshGateway();
     return res.json({ ok: true });
@@ -360,6 +403,7 @@ router.delete("/providers/:id", requireTrustedOrigin, requireCsrf, async (req, r
     const id = String(req.params.id).toLowerCase();
     if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
     await deleteManagedProvider(id as ManagedProviderId);
+    invalidateManagedGateway();
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_REMOVED", request: req, metadata: { provider: id } });
     await refreshGateway();
     return res.json({ ok: true });
