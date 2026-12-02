@@ -48,3 +48,30 @@ test("provider setup panel never persists credentials in browser storage", async
   assert.match(ui, /managed-key.*\.value = ""/);
   assert.doesNotMatch(ui, /localStorage|sessionStorage|OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY/);
 });
+
+
+test("provider vault binds ciphertext to provider identity and model with backward-compatible key versions", async () => {
+  const source = await readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8");
+  const migration = await readFile(new URL("src/db/migrate.ts", root), "utf8");
+  assert.match(source, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
+  assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
+  assert.match(source, /row\.key_version === 0/);
+  assert.match(source, /keyVersion: 1/);
+  assert.match(migration, /key_version SMALLINT NOT NULL DEFAULT 0/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS key_version SMALLINT NOT NULL DEFAULT 0/);
+});
+
+test("provider disable and delete invalidate the live gateway before audit or refresh", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /function invalidateManagedGateway\(\): void\s*\{\s*gateway = createGateway\(\);/);
+});
+
+test("managed-provider startup recovery is single-flight, backoff-limited and bounded", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /managedRefreshInFlight: Promise<void> \| null/);
+  assert.match(routes, /managedRefreshFailures >= 5/);
+  assert.match(routes, /Math\.min\(1000 \* \(2 \*\* \(managedRefreshFailures - 1\)\), 30000\)/);
+  assert.match(routes, /await recoverManagedGateway\(\)/);
+});
