@@ -361,6 +361,8 @@ The panel stores provider keys in PostgreSQL using AES-256-GCM authenticated enc
 
 The **Uji koneksi** action sends a short test prompt to the selected provider and may consume provider quota or incur charges. It must be triggered deliberately. A successful save is not proof of a successful upstream inference; use the test action to verify the provider.
 
+HumanALE Desktop exposes this same-origin console through **Pengaturan → Login NARA Cloud**. After Owner SSO, the sandboxed Electron window stays open as the NARA Cloud console so the Owner can use **Pengaturan AI Provider** without copying credentials into the desktop renderer. The Android HumanALE Live viewer opens the same Cloud console when connected to the configured NARA application origin.
+
 Provider credentials remain on the NARA server. The existing root AlePrinting website and DNS records are not changed by this feature. The panel does not create provider accounts or provision cloud infrastructure.
 
 
