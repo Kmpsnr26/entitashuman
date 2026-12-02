@@ -381,7 +381,7 @@ router.post("/providers/:id/enable", requireTrustedOrigin, requireJsonContentTyp
     const id = String(req.params.id).toLowerCase();
     if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
     await setManagedProviderEnabled(id as ManagedProviderId, req.body?.enabled === true);
-    invalidateManagedGateway();
+    invalidateManagedGateway(id as ManagedProviderId);
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_TOGGLED", request: req, metadata: { provider: id, enabled: req.body?.enabled === true } });
     await refreshGatewayAfterMutation();
     return res.json({ ok: true });
@@ -407,7 +407,7 @@ router.delete("/providers/:id", requireTrustedOrigin, requireCsrf, async (req, r
     const id = String(req.params.id).toLowerCase();
     if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
     await deleteManagedProvider(id as ManagedProviderId);
-    invalidateManagedGateway();
+    invalidateManagedGateway(id as ManagedProviderId);
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_REMOVED", request: req, metadata: { provider: id } });
     await refreshGatewayAfterMutation();
     return res.json({ ok: true });
