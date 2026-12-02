@@ -319,7 +319,8 @@ function bootMobileConsole() {
       csrfToken = "";
       available = false;
       history.length = 0;
-      element<HTMLInputElement>("managed-key").value = "";\n      element<HTMLButtonElement>("provider-save").disabled = true;
+      element<HTMLInputElement>("managed-key").value = "";
+      element<HTMLButtonElement>("provider-save").disabled = true;
       message.value = "";
       message.disabled = true;
       providerSelect.replaceChildren(new Option("Sesi ditutup", ""));
