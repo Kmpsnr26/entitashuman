@@ -65,12 +65,16 @@ import {
 const router =
   express.Router();
 
-function createGateway(providers = [
-  new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()
-]): AiGateway {
-  const configuredIds = providers.filter(provider => provider.configured()).map(provider => provider.id);
+function createGateway(
+  providers = [
+    new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()
+  ],
+  excludedProviderIds: string[] = []
+): AiGateway {
+  const activeProviders = providers.filter(provider => !excludedProviderIds.includes(provider.id));
+  const configuredIds = activeProviders.filter(provider => provider.configured()).map(provider => provider.id);
   const baseOrder = env.AI_PROVIDER_ORDER.split(",").map(value => value.trim()).filter(Boolean);
-  return new AiGateway(providers, [...new Set([...baseOrder, ...configuredIds])].join(","));
+  return new AiGateway(activeProviders, [...new Set([...baseOrder, ...configuredIds])].join(","));
 }
 
 let gateway = createGateway();
@@ -79,8 +83,8 @@ let managedRefreshFailures = 0;
 let managedRefreshRetryAt = 0;
 let managedRefreshInFlight: Promise<void> | null = null;
 
-function invalidateManagedGateway(): void {
-  gateway = createGateway();
+function invalidateManagedGateway(providerId: ManagedProviderId): void {
+  gateway = createGateway(undefined, [providerId]);
 }
 
 async function refreshGatewayAfterMutation(): Promise<void> {
@@ -361,7 +365,7 @@ router.put("/providers/config", requireTrustedOrigin, requireJsonContentType, re
       return res.status(400).json({ error: "INVALID_PROVIDER_CONFIGURATION" });
     }
     await saveManagedProvider(id as ManagedProviderId, model, apiKey, enabled);
-    invalidateManagedGateway();
+    invalidateManagedGateway(id as ManagedProviderId);
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_CONFIG_SAVED", request: req, metadata: { provider: id, enabled } });
     await refreshGatewayAfterMutation();
     return res.status(200).json({ ok: true, message: "Provider tersimpan. Kunci tidak akan dikirim kembali." });
