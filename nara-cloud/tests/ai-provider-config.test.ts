@@ -33,6 +33,14 @@ test("provider vault schema constrains IDs and stores authenticated ciphertext m
   assert.match(migration, /octet_length\(auth_tag\) = 16/);
 });
 
+test("provider setup defaults use documented current model IDs", async () => {
+  const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
+  assert.match(ui, /openai: "gpt-6\\.2-astra"/);
+  assert.match(ui, /gemini: "gemini-3\\.8-flash"/);
+  assert.match(ui, /anthropic: "claude-sonnet-5-5"/);
+  assert.match(ui, /groq: "llama-3\\.3-70b-versatile"/);
+});
+
 test("provider setup panel never persists credentials in browser storage", async () => {
   const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
   assert.match(ui, /provider-config/);
