@@ -31,6 +31,10 @@ function decrypt(row: StoredRow): string {
   decipher.setAuthTag(row.auth_tag);
   return Buffer.concat([decipher.update(row.encrypted_key), decipher.final()]).toString("utf8");
 }
+export function isProviderVaultReady(): boolean {
+  try { return Boolean(env.AI_PROVIDER_ENCRYPTION_KEY) && Buffer.from(env.AI_PROVIDER_ENCRYPTION_KEY!, "base64").length === 32; }
+  catch { return false; }
+}
 export function providerDefaults(id: ManagedProviderId): { model: string; endpoint: string } {
   const values = {
     openai: { model: env.OPENAI_MODEL, endpoint: "https://api.openai.com/v1/responses" },
