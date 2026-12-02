@@ -162,13 +162,13 @@ function bootMobileConsole() {
         }
         list.append(row);
       }
-      element("provider-save").disabled = !data.vaultReady || !csrfToken;
+      element<HTMLButtonElement>("provider-save").disabled = !data.vaultReady || !csrfToken;
       const selected = data.providers.find((item: {id:string; configured:boolean; enabled:boolean}) => item.id === element<HTMLSelectElement>("managed-provider").value);
       element<HTMLButtonElement>("provider-test").disabled = !selected?.configured || !selected?.enabled || !csrfToken;
     } catch {
       status.textContent = "Panel provider tidak dapat dimuat. Periksa sesi Owner dan database.";
-      element("provider-save").disabled = true;
-      element("provider-test").disabled = true;
+      element<HTMLButtonElement>("provider-save").disabled = true;
+      element<HTMLButtonElement>("provider-test").disabled = true;
     }
   }
   const defaultModels: Record<string, string> = {
@@ -178,7 +178,7 @@ function bootMobileConsole() {
   element<HTMLSelectElement>("managed-provider").addEventListener("change", () => {
     element<HTMLInputElement>("managed-model").value = defaultModels[element<HTMLSelectElement>("managed-provider").value] ?? "";
   });
-  element<HTMLInputElement>("managed-model").value = defaultModels.openai;
+  element<HTMLInputElement>("managed-model").value = defaultModels.openai ?? "";
   element<HTMLFormElement>("provider-config").addEventListener("submit", async event => {
     event.preventDefault();
     if (!csrfToken || signedOut) return;
