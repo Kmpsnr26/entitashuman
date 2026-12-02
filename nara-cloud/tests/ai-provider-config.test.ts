@@ -11,6 +11,9 @@ test("AI provider vault encrypts secrets with authenticated AES-256-GCM and rand
   assert.match(source, /randomBytes\(12\)/);
   assert.match(source, /cipher\.getAuthTag\(\)/);
   assert.match(source, /decipher\.setAuthTag\(row\.auth_tag\)/);
+  assert.match(source, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
+  assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
+  assert.match(source, /row\.key_version === 0/);
   assert.match(source, /AI_PROVIDER_ENCRYPTION_KEY/);
   assert.doesNotMatch(source, /console\.(log|info|debug).*secret/i);
 });
@@ -69,6 +72,22 @@ test("provider disable and delete invalidate the live gateway before audit or re
 });
 
 test("managed-provider startup recovery is single-flight, backoff-limited and bounded", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /managedRefreshInFlight: Promise<void> \| null/);
+  assert.match(routes, /managedRefreshFailures >= 5/);
+  assert.match(routes, /Math\.min\(1000 \* \(2 \*\* \(managedRefreshFailures - 1\)\), 30000\)/);
+  assert.match(routes, /await recoverManagedGateway\(\)/);
+});
+
+
+test("provider mutation invalidates cached credentials before audit and gateway refresh", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /await saveManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+});
+
+test("managed provider startup recovery uses single-flight bounded backoff", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
   assert.match(routes, /managedRefreshInFlight: Promise<void> \| null/);
   assert.match(routes, /managedRefreshFailures >= 5/);
