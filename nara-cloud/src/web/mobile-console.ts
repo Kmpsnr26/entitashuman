@@ -163,7 +163,8 @@ function bootMobileConsole() {
         list.append(row);
       }
       element("provider-save").disabled = !data.vaultReady || !csrfToken;
-      const selected = data.providers.find((item: {id:string; configured:boolean; enabled:boolean}) => item.id === element<HTMLSelectElement>("managed-provider").value);\n      element<HTMLButtonElement>("provider-test").disabled = !selected?.configured || !selected?.enabled || !csrfToken;
+      const selected = data.providers.find((item: {id:string; configured:boolean; enabled:boolean}) => item.id === element<HTMLSelectElement>("managed-provider").value);
+      element<HTMLButtonElement>("provider-test").disabled = !selected?.configured || !selected?.enabled || !csrfToken;
     } catch {
       status.textContent = "Panel provider tidak dapat dimuat. Periksa sesi Owner dan database.";
       element("provider-save").disabled = true;
@@ -317,7 +318,8 @@ function bootMobileConsole() {
       checkController = null;
       csrfToken = "";
       available = false;
-      history.length = 0;\n      element<HTMLInputElement>("managed-key").value = "";\n      element<HTMLInputElement>("managed-key").value = "";\n      element<HTMLButtonElement>("provider-save").disabled = true;
+      history.length = 0;
+      element<HTMLInputElement>("managed-key").value = "";\n      element<HTMLButtonElement>("provider-save").disabled = true;
       message.value = "";
       message.disabled = true;
       providerSelect.replaceChildren(new Option("Sesi ditutup", ""));
