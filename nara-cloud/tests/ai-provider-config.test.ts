@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+
+test("AI provider vault encrypts secrets with authenticated AES-256-GCM and random IV", async () => {
+  const source = await readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8");
+  assert.match(source, /createCipheriv\("aes-256-gcm"/);
+  assert.match(source, /createDecipheriv\("aes-256-gcm"/);
+  assert.match(source, /randomBytes\(12\)/);
+  assert.match(source, /cipher\.getAuthTag\(\)/);
+  assert.match(source, /decipher\.setAuthTag\(row\.auth_tag\)/);
+  assert.match(source, /AI_PROVIDER_ENCRYPTION_KEY/);
+  assert.doesNotMatch(source, /console\.(log|info|debug).*secret/i);
+});
+
+test("provider configuration API is Owner-authenticated, CSRF-protected and never returns secrets", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /router\.use\(\s*requireApiAuth\s*\)/);
+  assert.match(routes, /router\.put\("\/providers\/config"[\s\S]*?requireTrustedOrigin[\s\S]*?requireJsonContentType[\s\S]*?requireCsrf/);
+  assert.match(routes, /router\.post\("\/providers\/:[^"]+\/test"[\s\S]*?requireTrustedOrigin[\s\S]*?requireJsonContentType[\s\S]*?requireCsrf/);
+  assert.match(routes, /router\.delete\("\/providers\/:id"[\s\S]*?requireTrustedOrigin[\s\S]*?requireCsrf/);
+  assert.doesNotMatch(routes, /res\.json\([^\n]*(?:apiKey|encrypted_key|auth_tag)/i);
+});
+
+test("provider vault schema constrains IDs and stores authenticated ciphertext metadata", async () => {
+  const migration = await readFile(new URL("src/db/migrate.ts", root), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS ai_provider_secrets/);
+  assert.match(migration, /provider_id TEXT PRIMARY KEY CHECK/);
+  assert.match(migration, /encrypted_key BYTEA NOT NULL/);
+  assert.match(migration, /octet_length\(iv\) = 12/);
+  assert.match(migration, /octet_length\(auth_tag\) = 16/);
+});
+
+test("provider setup panel never persists credentials in browser storage", async () => {
+  const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
+  assert.match(ui, /provider-config/);
+  assert.match(ui, /managed-key/);
+  assert.match(ui, /X-CSRF-Token/);
+  assert.match(ui, /managed-key.*\.value = ""/);
+  assert.doesNotMatch(ui, /localStorage|sessionStorage|OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY/);
+});
