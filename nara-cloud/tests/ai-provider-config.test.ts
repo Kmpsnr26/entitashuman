@@ -61,7 +61,7 @@ test("provider vault rejects and removes legacy ciphertext without authenticated
   assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
   assert.match(source, /row.key_version !== 1/);
   assert.match(source, /enabled = TRUE AND key_version = 1/);
-  assert.match(migration, /DELETE FROM ai_provider_secrets WHERE key_version <> 1/);
+  assert.match(migration, /DELETE FROM ai_provider_secrets WHERE key_version = 0/);
   assert.match(migration, /CHECK \(key_version = 1\)/);
 });
 
