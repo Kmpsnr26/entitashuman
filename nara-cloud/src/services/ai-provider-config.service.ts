@@ -31,9 +31,9 @@ function encrypt(providerId: ManagedProviderId, model: string, secret: string) {
   return { encrypted, iv, tag: cipher.getAuthTag(), keyVersion: 1 };
 }
 function decrypt(row: StoredRow): string {
-  if (row.key_version !== 0 && row.key_version !== 1) throw new Error("AI_PROVIDER_VAULT_VERSION_UNSUPPORTED");
+  if (row.key_version !== 1) throw new Error("AI_PROVIDER_VAULT_VERSION_UNSUPPORTED");
   const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), row.iv);
-  if (row.key_version === 1) decipher.setAAD(providerAad(row.provider_id, row.model));
+  decipher.setAAD(providerAad(row.provider_id, row.model));
   decipher.setAuthTag(row.auth_tag);
   return Buffer.concat([decipher.update(row.encrypted_key), decipher.final()]).toString("utf8");
 }
@@ -52,16 +52,17 @@ export function providerDefaults(id: ManagedProviderId): { model: string; endpoi
   return values[id];
 }
 export async function listManagedProviders(): Promise<ManagedProviderConfig[]> {
-  const result = await pool.query<Pick<StoredRow, "provider_id" | "model" | "enabled" | "updated_at">>(
-    "SELECT provider_id, model, enabled, updated_at FROM ai_provider_secrets ORDER BY provider_id"
+  const result = await pool.query<Pick<StoredRow, "provider_id" | "model" | "enabled" | "updated_at" | "key_version">>(
+    "SELECT provider_id, model, enabled, updated_at, key_version FROM ai_provider_secrets ORDER BY provider_id"
   );
   return MANAGED_PROVIDER_IDS.map(id => {
     const row = result.rows.find(item => item.provider_id === id);
-    return { id, model: row?.model ?? providerDefaults(id).model, enabled: row?.enabled ?? false, configured: Boolean(row), updatedAt: row?.updated_at?.toISOString() ?? null };
+    const configured = row?.key_version === 1;
+    return { id, model: row?.model ?? providerDefaults(id).model, enabled: configured && row.enabled, configured, updatedAt: row?.updated_at?.toISOString() ?? null };
   });
 }
 export async function readManagedProviderSecrets(): Promise<Array<{ id: ManagedProviderId; model: string; key: string; enabled: boolean }>> {
-  const result = await pool.query<StoredRow>("SELECT provider_id, model, enabled, encrypted_key, iv, auth_tag, key_version, updated_at FROM ai_provider_secrets WHERE enabled = TRUE");
+  const result = await pool.query<StoredRow>("SELECT provider_id, model, enabled, encrypted_key, iv, auth_tag, key_version, updated_at FROM ai_provider_secrets WHERE enabled = TRUE AND key_version = 1");
   return result.rows.map(row => ({ id: row.provider_id, model: row.model, key: decrypt(row), enabled: row.enabled }));
 }
 export async function saveManagedProvider(id: ManagedProviderId, model: string, key: string, enabled: boolean): Promise<void> {
