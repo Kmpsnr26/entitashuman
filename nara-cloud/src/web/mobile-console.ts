@@ -168,6 +168,7 @@ function bootMobileConsole() {
     } catch {
       status.textContent = "Panel provider tidak dapat dimuat. Periksa sesi Owner dan database.";
       element("provider-save").disabled = true;
+      element("provider-test").disabled = true;
     }
   }
   const defaultModels: Record<string, string> = {
@@ -321,6 +322,11 @@ function bootMobileConsole() {
       history.length = 0;
       element<HTMLInputElement>("managed-key").value = "";
       element<HTMLButtonElement>("provider-save").disabled = true;
+      element<HTMLButtonElement>("provider-test").disabled = true;
+      element<HTMLSelectElement>("managed-provider").disabled = true;
+      element<HTMLInputElement>("managed-model").disabled = true;
+      element<HTMLInputElement>("managed-key").disabled = true;
+      element<HTMLInputElement>("managed-enabled").disabled = true;
       message.value = "";
       message.disabled = true;
       providerSelect.replaceChildren(new Option("Sesi ditutup", ""));
