@@ -276,7 +276,10 @@ function updateDesktopMemoryContextUi(){
  status.textContent='Memory context · '+modeLabel+' · sumber '+sourceLabel+' · '+memoryState.count+' memori lokal tersedia.';
  if(cloudActions)cloudActions.hidden=!cloudMemoryChecked||!cloudMemoryState.configured;
  if(cloudStatus)cloudStatus.hidden=!cloudMemoryChecked||!cloudMemoryState.configured;
- if(cloudLogin)cloudLogin.hidden=!cloudMemoryState.configured||cloudMemoryState.authenticated;
+ if(cloudLogin){
+  cloudLogin.hidden=!cloudMemoryState.configured;
+  cloudLogin.textContent=cloudMemoryState.authenticated?'Buka Konsol NARA Cloud':'Login NARA Cloud';
+ }
  if(cloudStatus&&!cloudStatus.hidden){
   cloudStatus.textContent=cloudMemoryState.available
    ?'NARA Cloud terhubung'+(cloudMemoryState.displayName?' · '+cloudMemoryState.displayName:'')+'.'
@@ -1255,7 +1258,9 @@ $('#memoryContextSource')?.addEventListener('change',async()=>{
 $('#cloudMemoryLogin')?.addEventListener('click',async()=>{
  const result=await desktop?.cloudLogin?.();
  if(result?.error){toast('NARA Cloud: '+result.error);return;}
- toast('Window login NARA Cloud dibuka.');
+ toast(cloudMemoryState.authenticated
+  ?'Konsol NARA Cloud dibuka. Panel Pengaturan AI Provider tersedia di sana.'
+  :'Window NARA Cloud dibuka. Setelah login Owner, panel Pengaturan AI Provider tersedia di sana.');
 });
 $('#cloudMemoryRefresh')?.addEventListener('click',async()=>{
  await refreshCloudMemoryStatus();
