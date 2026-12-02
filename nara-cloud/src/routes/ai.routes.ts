@@ -58,7 +58,7 @@ import { env } from "../config/env.js";
 import {
   MANAGED_PROVIDER_IDS, listManagedProviders, readManagedProviderSecrets,
   saveManagedProvider, setManagedProviderEnabled, deleteManagedProvider,
-  type ManagedProviderId
+  type ManagedProviderId, isProviderVaultReady
 } from "../services/ai-provider-config.service.js";
 
 const router =
@@ -304,7 +304,7 @@ router.use(
 router.get("/providers/config", async (_req, res, next) => {
   noStore(res);
   try {
-    return res.json({ providers: await listManagedProviders(), vaultReady: Boolean(env.AI_PROVIDER_ENCRYPTION_KEY) });
+    return res.json({ providers: await listManagedProviders(), vaultReady: isProviderVaultReady() });
   } catch (error) { return next(error); }
 });
 
