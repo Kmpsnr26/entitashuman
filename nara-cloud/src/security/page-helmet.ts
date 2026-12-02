@@ -6,7 +6,7 @@ export function pageHelmet(production: boolean) {
     contentSecurityPolicy: {
       directives: {
         "upgrade-insecure-requests": production ? [] : null,
-        "form-action": ["'self'", ...(ssoReturnOrigin ? [ssoReturnOrigin] : [])]
+        "form-action": ["'self'"]
       }
     }
   });
