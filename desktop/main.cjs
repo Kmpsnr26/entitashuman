@@ -585,7 +585,10 @@ else{
     webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}
    });
    cloudLoginWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-   cloudLoginWin.webContents.on('will-navigate',(event,url)=>{if(!safeCloudNavigation(url))event.preventDefault();});
+   const guardCloudNavigation=(event,url)=>{if(!safeCloudNavigation(url))event.preventDefault();};
+   cloudLoginWin.webContents.on('will-navigate',guardCloudNavigation);
+   cloudLoginWin.webContents.on('will-frame-navigate',guardCloudNavigation);
+   cloudLoginWin.webContents.on('will-redirect',guardCloudNavigation);
    cloudLoginWin.on('closed',()=>{cloudLoginWin=null;});
    cloudLoginWin.loadURL(loginUrl).then(()=>{cloudLoginWin?.show();cloudLoginWin?.focus();}).catch(error=>{
     console.error('[NARA CLOUD LOGIN]',error.message);
