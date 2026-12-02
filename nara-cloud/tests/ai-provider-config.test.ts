@@ -13,7 +13,7 @@ test("AI provider vault encrypts secrets with authenticated AES-256-GCM and rand
   assert.match(source, /decipher\.setAuthTag\(row\.auth_tag\)/);
   assert.match(source, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
   assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
-  assert.match(source, /row.key_version !== 0/);
+  assert.match(source, /row.key_version !== 1/);
   assert.match(source, /AI_PROVIDER_ENCRYPTION_KEY/);
   assert.match(source, /key\.toString\("base64"\) !== raw/);
   assert.doesNotMatch(source, /console\.(log|info|debug).*secret/i);
