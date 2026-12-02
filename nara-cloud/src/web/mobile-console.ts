@@ -128,6 +128,38 @@ function bootMobileConsole() {
       for (const item of data.providers) {
         const row = document.createElement("li");
         row.textContent = item.id + " · " + item.model + " — " + (item.configured ? (item.enabled ? "aktif" : "nonaktif") : "belum didaftarkan");
+        if (item.configured) {
+          const toggle = document.createElement("button");
+          toggle.textContent = item.enabled ? "Nonaktifkan" : "Aktifkan";
+          toggle.addEventListener("click", async () => {
+            toggle.disabled = true;
+            try {
+              const response = await fetch("/api/ai/providers/" + encodeURIComponent(item.id) + "/enable", {
+                method: "POST", credentials: "same-origin", cache: "no-store",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+                body: JSON.stringify({ enabled: !item.enabled })
+              });
+              if (!response.ok) throw new Error("PROVIDER_UPDATE_FAILED");
+              await loadProviderSettings();
+              await checkConnection();
+            } catch (error) { element("provider-message").textContent = "Perubahan gagal: " + code(error) + "."; }
+          });
+          const remove = document.createElement("button");
+          remove.textContent = "Hapus";
+          remove.addEventListener("click", async () => {
+            remove.disabled = true;
+            try {
+              const response = await fetch("/api/ai/providers/" + encodeURIComponent(item.id), {
+                method: "DELETE", credentials: "same-origin", cache: "no-store",
+                headers: { "X-CSRF-Token": csrfToken }
+              });
+              if (!response.ok) throw new Error("PROVIDER_DELETE_FAILED");
+              await loadProviderSettings();
+              await checkConnection();
+            } catch (error) { element("provider-message").textContent = "Penghapusan gagal: " + code(error) + "."; }
+          });
+          row.append(toggle, remove);
+        }
         list.append(row);
       }
       element("provider-save").disabled = !data.vaultReady || !csrfToken;
