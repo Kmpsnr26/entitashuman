@@ -54,15 +54,15 @@ test("provider setup panel never persists credentials in browser storage", async
 });
 
 
-test("provider vault binds ciphertext to provider identity and model with backward-compatible key versions", async () => {
+test("provider vault rejects and removes legacy ciphertext without authenticated row binding", async () => {
   const source = await readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8");
   const migration = await readFile(new URL("src/db/migrate.ts", root), "utf8");
   assert.match(source, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
   assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
-  assert.match(source, /row.key_version !== 0/);
-  assert.match(source, /keyVersion: 1/);
-  assert.match(migration, /key_version SMALLINT NOT NULL DEFAULT 0/);
-  assert.match(migration, /ADD COLUMN IF NOT EXISTS key_version SMALLINT NOT NULL DEFAULT 0/);
+  assert.match(source, /row.key_version !== 1/);
+  assert.match(source, /enabled = TRUE AND key_version = 1/);
+  assert.match(migration, /DELETE FROM ai_provider_secrets WHERE key_version <> 1/);
+  assert.match(migration, /CHECK \(key_version = 1\)/);
 });
 
 test("provider disable and delete invalidate the live gateway before audit or refresh", async () => {
@@ -71,11 +71,12 @@ test("provider disable and delete invalidate the live gateway before audit or re
   assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(id as ManagedProviderId\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
   });
 
-test("managed-provider startup recovery is single-flight, backoff-limited and bounded", async () => {
+test("managed-provider recovery keeps single-flight capped backoff retryable after repeated failures", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
   assert.match(routes, /managedRefreshInFlight: Promise<void> \| null/);
-  assert.match(routes, /managedRefreshFailures >= 5/);
+  assert.match(routes, /managedRefreshFailures = Math\.min\(managedRefreshFailures \+ 1, 5\)/);
   assert.match(routes, /Math\.min\(1000 \* \(2 \*\* \(managedRefreshFailures - 1\)\), 30000\)/);
+  assert.doesNotMatch(routes, /managedRefreshFailures >= 5 \|\|/);
   assert.match(routes, /await recoverManagedGateway\(\)/);
 });
 
@@ -95,8 +96,10 @@ test("managed provider startup recovery uses single-flight bounded backoff", asy
   assert.match(routes, /await recoverManagedGateway\(\)/);
 });
 
-test("provider invalidation excludes the mutated provider ID from fallback routing", async () => {
+test("provider invalidation preserves unrelated providers and stale refreshes cannot restore revoked keys", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
-  assert.match(routes, /function invalidateManagedGateway\(providerId: ManagedProviderId\): void\s*\{\s*gateway = createGateway\(undefined, \[providerId\]\);/);
-  assert.match(routes, /const activeProviders = providers\.filter\(provider => !excludedProviderIds\.includes\(provider\.id\)\)/);
+  assert.match(routes, /gatewayRevision \+= 1;\s*activeGatewayProviders = activeGatewayProviders\.filter\(provider => provider\.id !== providerId\);\s*gateway = createGateway\(activeGatewayProviders\)/);
+  assert.match(routes, /const refreshRevision = gatewayRevision/);
+  assert.match(routes, /if \(refreshRevision !== gatewayRevision\) return/);
+  assert.match(routes, /activeGatewayProviders = \[\.\.\.defaults, \.\.\.managed\]/);
 });
