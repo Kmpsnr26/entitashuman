@@ -1,6 +1,6 @@
 # NARA Cloud
 
-Server-side identity, SSO session, one-time ticket, PostgreSQL and future AI/Memory backend for HumanALE/NARA.
+Server-side identity, SSO sessions, one-time tickets, PostgreSQL, AI Gateway, and cloud API foundation for HumanALE/NARA.
 
 ## Security boundary
 
@@ -12,7 +12,7 @@ NARA identity is independent from ChatGPT/OpenAI login.
 - NARA app session: separate PostgreSQL-backed cookie session
 - SSO handoff: HMAC-hashed one-time ticket, 90-second lifetime
 - Database: PostgreSQL
-- OpenAI and other model providers: future NARA AI Gateway only
+- OpenAI and other model providers: NARA AI Gateway only, from the server
 - API keys: server-side environment/secret manager only
 - Browser/renderer never receives provider API keys
 
@@ -30,18 +30,20 @@ Production should place an HTTPS reverse proxy/tunnel in front of 4100/4200. Do 
 
 Copy `.env.example` to `.env` outside source control and replace every placeholder secret.
 
-Production target origins:
+Production target origins (planned; configure only after the VPS and DNS are ready):
 
 ```text
-PUBLIC_AUTH_ORIGIN=https://aleprinting.my.id
+PUBLIC_AUTH_ORIGIN=https://auth.aleprinting.my.id
 PUBLIC_NARA_ORIGIN=https://nara.aleprinting.my.id
 ```
 
-The Owner login route is:
+The Owner login route will be:
 
 ```text
-https://aleprinting.my.id/ownernara/login
+https://auth.aleprinting.my.id/ownernara/login
 ```
+
+Keep the existing `https://aleprinting.my.id/` AlePrinting website on its current hosting. Do not repoint the root domain or change its nameservers for this NARA deployment. The two NARA subdomains should be pointed to the VPS only after its actual public IP is known.
 
 ## Development commands
 
@@ -83,7 +85,6 @@ Implemented:
 Not yet implemented:
 
 - public production deployment
-- AI Gateway
 - cloud Memory API
 - Google Drive OAuth/backup
 - encrypted USB backup

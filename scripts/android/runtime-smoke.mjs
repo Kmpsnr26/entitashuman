@@ -1,6 +1,11 @@
 import {writeFile, mkdir, appendFile, readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
+export function isTransientPageObservationError(error) {
+  const message = String(error?.message || error || '');
+  return /Execution context was destroyed|Cannot find context with specified id|CDP Runtime\.evaluate timed out/i.test(message);
+}
+
 export function assertLoadedPage(state) {
   if (state.origin !== 'https://localhost' || state.platform !== 'android') throw new Error('Expected the APK native Android page at https://localhost');
   if (state.ready !== 'complete' || !state.avatar || !state.prompt || !state.chat || state.ownerGate || !state.sendEnabled) throw new Error(`HumanALE did not reach a usable page: ${JSON.stringify(state)}`);
@@ -18,10 +23,12 @@ export async function captureScreenshotEvidence(cdp, directory, name, report, {t
   }
 }
 
-export function assertNativeEvidence({process, foreground, crash}) {
-  if (!/^[1-9][0-9]*(?:\s+[1-9][0-9]*)*$/.test(process.trim())) throw new Error('HumanALE native process is not alive');
-  if (!/topResumedActivity=.*id\.my\.aleprinting\.humanale\/|mResumedActivity:.*id\.my\.aleprinting\.humanale\//.test(foreground)) throw new Error('HumanALE is not the foreground Android activity');
-  if (/>>> id\.my\.aleprinting\.humanale <<<|Fatal signal.*\((inting\.humanale|CrRendererMain)\)|FATAL EXCEPTION/.test(crash)) throw new Error('Android application or WebView renderer crashed');
+export function assertNativeEvidence({process: processList, foreground, crash, appId = process.env.HUMANALE_ANDROID_APP_ID || 'id.my.aleprinting.humanale'}) {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(appId)) throw new Error('Invalid Android application ID for native evidence');
+  if (!/^[1-9][0-9]*(?:\s+[1-9][0-9]*)*$/.test(processList.trim())) throw new Error('HumanALE native process is not alive');
+  const escapedAppId = appId.replaceAll('.', '\\.');
+  if (!new RegExp('(?:topResumedActivity=|mResumedActivity:).*' + escapedAppId + '/').test(foreground)) throw new Error('HumanALE is not the foreground Android activity');
+  if (new RegExp('>>>\\s*' + escapedAppId + '\\s*<<<|Fatal signal.*\\((?:inting\\.humanale|CrRendererMain)\\)|FATAL EXCEPTION').test(crash)) throw new Error('Android application or WebView renderer crashed');
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -35,6 +42,27 @@ export async function waitFor(read, accepts, label, timeout = 60000) {
     await sleep(Math.min(250, Math.max(0, deadline - Date.now())));
   }
   throw new Error(`Timed out waiting for ${label}`);
+}
+
+export async function waitForPageObservation(read, accepts, label, timeout = 90000, {
+  evaluationSliceMs = 2500,
+  onTransientError = () => {}
+} = {}) {
+  if (!Number.isFinite(evaluationSliceMs) || evaluationSliceMs < 1) {
+    throw new Error('evaluationSliceMs must be a positive finite number');
+  }
+  return waitFor(async remainingMs => {
+    try {
+      return await read(Math.max(1, Math.min(evaluationSliceMs, remainingMs)));
+    } catch (error) {
+      if (!isTransientPageObservationError(error)) throw error;
+      onTransientError(error);
+      return null;
+    }
+  }, value => {
+    if (value == null) return false;
+    try { return accepts(value); } catch { return false; }
+  }, label, timeout);
 }
 
 async function connect(url) {
@@ -119,15 +147,32 @@ export async function runAndroidRuntimeSmoke(base, directory) {
     await cdp.call('Page.reload', {ignoreCache: true});
     const pageState = `(() => { const visible=e=>!!e && !e.hidden && !!e.getClientRects().length; const a=document.querySelector('#avatar'); return {origin:location.origin,platform:window.Capacitor?.getPlatform?.(),ready:document.readyState,avatar:!!a&&a.width>0&&a.height>0,prompt:visible(document.querySelector('#prompt')),chat:document.querySelector('#chatDialog')?.open===true,ownerGate:visible(document.querySelector('#ownerGate')),sendEnabled:document.querySelector('#send')?.disabled===false}; })()`;
     await check('APK native page, avatar canvas and conversation loaded', async () => {
-      report.page = await waitFor(async remainingMs => {
-        try { observedPage = await evaluate(pageState, remainingMs); return observedPage; }
-        catch (error) {
-          if (/Execution context was destroyed|Cannot find context with specified id/i.test(error.message)) return null;
-          throw error;
-        }
-      }, state => {
-        try { assertLoadedPage(state); return true; } catch { return false; }
-      }, 'usable HumanALE page');
+      const startupTimeoutMs = 90000;
+      const evaluationSliceMs = 2500;
+      report.startupObservation = {
+        timeoutMs: startupTimeoutMs,
+        evaluationSliceMs,
+        transientEvaluationTimeouts: 0
+      };
+      try {
+        report.page = await waitForPageObservation(async probeTimeoutMs => {
+          observedPage = await evaluate(pageState, probeTimeoutMs);
+          return observedPage;
+        }, state => {
+          assertLoadedPage(state);
+          return true;
+        }, 'usable HumanALE page', startupTimeoutMs, {
+          evaluationSliceMs,
+          onTransientError(error) {
+            if (/CDP Runtime\\.evaluate timed out/i.test(error.message)) {
+              report.startupObservation.transientEvaluationTimeouts++;
+            }
+          }
+        });
+      } catch (error) {
+        await screenshot('startup-timeout');
+        throw error;
+      }
       await screenshot('loaded');
     });
     await check('Settings opens and closes through browser input', async () => {

@@ -20,8 +20,8 @@ on:
         type: boolean
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    # Dependent release-validation PRs and Neon integration need the native Windows gates.
-    branches: [main, "codex/neon-cloud-integration", "codex/release-followup-*"]
+    # Dependent release-validation PRs and Neon integration need the native gates.
+    branches: [main, "codex/neon-cloud-integration", "codex/neon-opencode-integration-20261202", "codex/release-followup-*"]
   push:
     branches: [main]
 
@@ -130,15 +130,59 @@ jobs:
           CSC_LINK: ${{ runner.temp }}/humanale-signing.pfx
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
         run: npm run package:installer
-      - name: Smoke installer Windows terminal in packaged Electron
+      - name: Install NSIS package and smoke installed Windows runtime
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem 'release' -Filter 'HumanALE-God-Engine-Setup-*-x64.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'HumanALE Windows installer is missing.' }
+
+          $installRoot = Join-Path $env:RUNNER_TEMP ("HumanALE-Installed-" + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installRoot") -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "NSIS installation failed with exit code $($install.ExitCode)." }
+
+          $appExe = Join-Path $installRoot 'HumanALE god egine.exe'
+          if (-not (Test-Path $appExe)) {
+            $appExe = Get-ChildItem $installRoot -Filter '*.exe' -File -Recurse |
+              Where-Object { $_.Name -notlike '*unins*' -and $_.Name -notlike '*crashpad*' } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $appExe -or -not (Test-Path $appExe)) { throw "Installed HumanALE executable was not found under $installRoot." }
+
+          $stdout = Join-Path $env:RUNNER_TEMP 'humanale-installed-smoke.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'humanale-installed-smoke.stderr.log'
+          Remove-Item $stdout,$stderr -Force -ErrorAction SilentlyContinue
+          $smoke = Start-Process -FilePath $appExe -ArgumentList @('--ci-smoke') -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden
+          if (-not $smoke.WaitForExit(150000)) {
+            Stop-Process -Id $smoke.Id -Force -ErrorAction SilentlyContinue
+            throw "Installed HumanALE runtime smoke timed out. stdout: $stdout; stderr: $stderr"
+          }
+          $smoke.Refresh()
+          if ($smoke.ExitCode -ne 0) {
+            $outText = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { '' }
+            $errText = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { '' }
+            throw "Installed HumanALE runtime smoke failed with exit code $($smoke.ExitCode). stdout: $outText stderr: $errText"
+          }
+          Write-Host "Installed NSIS app runtime smoke passed: $appExe"
+
+      - name: Smoke terminal PTY from installed Windows package
         timeout-minutes: 2
         shell: pwsh
         env:
           ELECTRON_RUN_AS_NODE: "1"
         run: |
-          $exe = Get-ChildItem 'release\win-unpacked' -Filter '*.exe' | Where-Object { $_.Name -notlike '*crashpad*' } | Select-Object -First 1
-          if (-not $exe) { throw 'Installer runtime executable is missing.' }
-          ./scripts/terminal-package-smoke.ps1 -Executable $exe.FullName -ManagerPath './release/win-unpacked/resources/app/desktop/terminal-manager.mjs'
+          $installRoot = Get-ChildItem $env:RUNNER_TEMP -Directory -Filter 'HumanALE-Installed-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $installRoot) { throw 'Installed HumanALE directory is missing.' }
+          $appExe = Join-Path $installRoot.FullName 'HumanALE god egine.exe'
+          if (-not (Test-Path $appExe)) {
+            $appExe = Get-ChildItem $installRoot.FullName -Filter '*.exe' -File -Recurse |
+              Where-Object { $_.Name -notlike '*unins*' -and $_.Name -notlike '*crashpad*' } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          $manager = Join-Path $installRoot.FullName 'resources\app\desktop\terminal-manager.mjs'
+          if (-not (Test-Path $appExe) -or -not (Test-Path $manager)) { throw 'Installed runtime files are incomplete.' }
+          ./scripts/terminal-package-smoke.ps1 -Executable $appExe -ManagerPath $manager
       - name: Prepare and validate release files
         shell: pwsh
         run: |
@@ -185,7 +229,7 @@ jobs:
         shell: pwsh
         run: Remove-Item (Join-Path $env:RUNNER_TEMP "humanale-signing.pfx") -Force -ErrorAction SilentlyContinue
       - name: Upload verified Windows artifacts
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.build_signed_artifact || inputs.upload_test_artifact) }}
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 294) || (github.event_name == 'workflow_dispatch' && (inputs.build_signed_artifact || inputs.upload_test_artifact)) }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: HumanALE-Windows-${{ github.sha }}
