@@ -115,7 +115,7 @@ test(
   "OpenRouter stream classifies documented provider overload errors as retryable",
   async () => {
     const sse = [
-      'data: {"error":{"code":500,"message":"busy","metadata":{"error_type":"server"}}}',
+      'data: {"error":{"message":"busy","metadata":{"error_type":"server"}}}',
       "",
       ""
     ].join("\n");
