@@ -35,10 +35,9 @@ test("provider vault schema constrains IDs and stores authenticated ciphertext m
 
 test("provider setup defaults use documented current model IDs", async () => {
   const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
-  assert.match(ui, /openai: "gpt-6[.]2-astra"/);
-  assert.match(ui, /gemini: "gemini-3[.]8-flash"/);
-  assert.match(ui, /anthropic: "claude-sonnet-5-5"/);
-  assert.match(ui, /groq: "llama-3[.]3-70b-versatile"/);
+  assert.match(ui, /openai: "", gemini: "", anthropic: ""/);
+  assert.match(ui, /groq: "openai\/gpt-oss-120b", openrouter: ""/);
+  assert.doesNotMatch(ui, /gpt-6[.]2-astra|gemini-3[.]8-flash|claude-sonnet-5-5|llama-3[.]3-70b-versatile/);
 });
 
 test("provider setup panel never persists credentials in browser storage", async () => {
