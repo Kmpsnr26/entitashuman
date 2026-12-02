@@ -11,6 +11,9 @@ test('HumanALE Desktop keeps the sandboxed NARA Cloud console open after Owner S
   const preload = await readFile(new URL('desktop/preload.cjs', root), 'utf8');
 
   assert.match(main, /nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false/);
+  assert.match(main, /will-navigate',guardCloudNavigation/);
+  assert.match(main, /will-frame-navigate',guardCloudNavigation/);
+  assert.match(main, /will-redirect',guardCloudNavigation/);
   assert.match(main, /if\(status\?\.authenticated&&status\?\.available\)cloudLoginWin\?\.setTitle\('NARA Cloud · Live AI & Pengaturan AI Provider'\)/);
   assert.doesNotMatch(main, /if\(status\?\.authenticated&&status\?\.available\)cloudLoginWin\?\.close\(\)/);
   assert.match(renderer, /cloudLogin\.hidden=!cloudMemoryState\.configured/);
