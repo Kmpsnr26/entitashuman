@@ -337,3 +337,28 @@ Streaming keeps the B2 no-mix invariant: after any text delta is emitted, NARA w
 If a half-open probe is cancelled or abandoned by the client, NARA only releases the single-probe lease. The circuit remains half-open so a later request can perform a real provider-health probe without extending the cooldown because of client behavior.
 
 Each half-open probe receives an internal lease ID. Only the currently active probe lease may close or re-open the half-open circuit. A normal request that started before the circuit opened, or an older released probe that completes late, is still counted in bounded telemetry but cannot override the newer breaker state.
+
+
+## Owner AI Provider Setup Panel
+
+After applying database migrations and signing in to the NARA Owner console, the **Pengaturan AI Provider** panel is available on the NARA home page.
+
+Before saving provider credentials, configure a dedicated 32-byte base64 master key in the NARA server environment:
+
+```bash
+openssl rand -base64 32
+```
+
+Set the resulting value as `AI_PROVIDER_ENCRYPTION_KEY` in the server environment. Never commit the value, put it in the Android app, or paste it into a public issue or chat. Keep a secure backup: changing or losing this key makes previously stored provider credentials undecryptable.
+
+Apply the schema with:
+
+```bash
+npm run db:migrate
+```
+
+The panel stores provider keys in PostgreSQL using AES-256-GCM authenticated encryption, random 96-bit IVs, and authentication tags. API keys are write-only: list/status responses return provider IDs, model names, activation state and timestamps, never the key or ciphertext. Owner API routes require the existing authenticated session, trusted origin and CSRF token. The panel supports OpenAI, Gemini, Anthropic, Groq and OpenRouter. Groq and OpenRouter use fixed HTTPS OpenAI-compatible endpoints; the browser cannot supply arbitrary upstream URLs.
+
+The **Uji koneksi** action sends a short test prompt to the selected provider and may consume provider quota or incur charges. It must be triggered deliberately. A successful save is not proof of a successful upstream inference; use the test action to verify the provider.
+
+Provider credentials remain on the NARA server. The existing root AlePrinting website and DNS records are not changed by this feature. The panel does not create provider accounts or provision cloud infrastructure.
