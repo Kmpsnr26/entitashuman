@@ -335,6 +335,19 @@ router.post("/providers/:id/enable", requireTrustedOrigin, requireJsonContentTyp
   } catch (error) { return next(error); }
 });
 
+router.post("/providers/:id/test", aiLimiter, requireTrustedOrigin, requireJsonContentType, requireCsrf, async (req, res) => {
+  noStore(res);
+  const id = String(req.params.id).toLowerCase();
+  if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
+  try {
+    const result = await gateway.generate({ message: "Reply with exactly: NARA_PROVIDER_TEST_OK", history: [] }, { provider: id });
+    return res.json({ ok: true, provider: result.provider, model: result.model, responseReceived: Boolean(result.text.trim()) });
+  } catch (error) {
+    const failure = publicError(error);
+    return res.status(failure.status).json({ error: failure.code });
+  }
+});
+
 router.delete("/providers/:id", requireTrustedOrigin, requireCsrf, async (req, res, next) => {
   noStore(res);
   try {
