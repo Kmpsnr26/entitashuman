@@ -362,3 +362,12 @@ The panel stores provider keys in PostgreSQL using AES-256-GCM authenticated enc
 The **Uji koneksi** action sends a short test prompt to the selected provider and may consume provider quota or incur charges. It must be triggered deliberately. A successful save is not proof of a successful upstream inference; use the test action to verify the provider.
 
 Provider credentials remain on the NARA server. The existing root AlePrinting website and DNS records are not changed by this feature. The panel does not create provider accounts or provision cloud infrastructure.
+
+
+### Provider vault key lifecycle and recovery
+
+The vault uses versioned AES-256-GCM records. New records authenticate both the provider ID and model as GCM additional authenticated data; legacy rows created before the key_version column existed are read as version 0 without AAD and remain decryptable with the original master key. Do not change or remove AI_PROVIDER_ENCRYPTION_KEY while legacy or managed-provider rows remain.
+
+This release does not perform an in-place master-key rotation. If the original key is still available, keep it unchanged, export a secure backup of the database and key, then re-save each provider through the Owner panel after a separately tested rotation mechanism is introduced. If the original key is permanently lost, the encrypted provider credentials cannot be recovered: stop NARA Cloud, take a database backup for audit, remove only the rows in ai_provider_secrets, configure a new dedicated 32-byte base64 key, restart, and re-enter provider credentials through the Owner panel. Do not delete other tables or reuse a session/ticket secret as the vault key.
+
+The application validates the vault key as exactly 32 decoded bytes. Provider credentials are never returned by status APIs. A failed provider mutation first replaces the live gateway with the environment-only provider set; a failed vault refresh therefore cannot keep a disabled/deleted managed key available for new requests. Startup recovery retries are single-flight, exponentially delayed, and stop after five attempts; a later restart or explicit Owner mutation can trigger a fresh recovery cycle.
