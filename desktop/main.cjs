@@ -585,7 +585,7 @@ else{
     webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}
    });
    cloudLoginWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-   const guardCloudNavigation=(event,url)=>{if(!safeCloudNavigation(url))event.preventDefault();};
+   const guardCloudNavigation=(event,navigation)=>{const url=typeof navigation==='string'?navigation:navigation?.url;if(!safeCloudNavigation(url))event.preventDefault();};
    cloudLoginWin.webContents.on('will-navigate',guardCloudNavigation);
    cloudLoginWin.webContents.on('will-frame-navigate',guardCloudNavigation);
    cloudLoginWin.webContents.on('will-redirect',guardCloudNavigation);
