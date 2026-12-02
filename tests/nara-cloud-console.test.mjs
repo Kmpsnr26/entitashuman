@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+
+test('HumanALE Desktop keeps the sandboxed NARA Cloud console open after Owner SSO', async () => {
+  const main = await readFile(new URL('desktop/main.cjs', root), 'utf8');
+  const renderer = await readFile(new URL('public/app.js', root), 'utf8');
+  const html = await readFile(new URL('public/index.html', root), 'utf8');
+  const preload = await readFile(new URL('desktop/preload.cjs', root), 'utf8');
+
+  assert.match(main, /nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false/);
+  assert.match(main, /if\(status\?\.authenticated&&status\?\.available\)cloudLoginWin\?\.setTitle\('NARA Cloud · Live AI & Pengaturan AI Provider'\)/);
+  assert.doesNotMatch(main, /if\(status\?\.authenticated&&status\?\.available\)cloudLoginWin\?\.close\(\)/);
+  assert.match(renderer, /cloudLogin\.hidden=!cloudMemoryState\.configured/);
+  assert.match(renderer, /cloudMemoryState\.authenticated\?'Buka Konsol NARA Cloud':'Login NARA Cloud'/);
+  assert.match(html, /id="cloudMemoryLogin"/);
+  assert.match(preload, /cloudLogin:\(\)=>ipcRenderer\.invoke\('dudidam:cloud-login'\)/);
+});
