@@ -103,3 +103,12 @@ test("provider invalidation preserves unrelated providers and stale refreshes ca
   assert.match(routes, /if \(refreshRevision !== gatewayRevision\) return/);
   assert.match(routes, /activeGatewayProviders = \[\.\.\.defaults, \.\.\.managed\]/);
 });
+
+
+test("successful managed-provider refreshes are throttled and mutations bypass the cooldown", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /const MANAGED_REFRESH_SUCCESS_TTL_MS = 30_000/);
+  assert.match(routes, /managedRefreshRetryAt = Date\.now\(\) \+ MANAGED_REFRESH_SUCCESS_TTL_MS/);
+  assert.match(routes, /async function refreshGatewayAfterMutation\(\): Promise<void>/);
+  assert.match(routes, /if \(Date\.now\(\) < managedRefreshRetryAt\) return/);
+});
