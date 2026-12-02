@@ -55,6 +55,7 @@ import {
 } from "../services/ai-usage.service.js";
 
 import { env } from "../config/env.js";
+import { audit } from "../services/audit.service.js";
 import {
   MANAGED_PROVIDER_IDS, listManagedProviders, readManagedProviderSecrets,
   saveManagedProvider, setManagedProviderEnabled, deleteManagedProvider,
@@ -319,6 +320,7 @@ router.put("/providers/config", requireTrustedOrigin, requireJsonContentType, re
       return res.status(400).json({ error: "INVALID_PROVIDER_CONFIGURATION" });
     }
     await saveManagedProvider(id as ManagedProviderId, model, apiKey, enabled);
+    await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_CONFIG_SAVED", request: req, metadata: { provider: id, enabled } });
     await refreshGateway();
     return res.status(200).json({ ok: true, message: "Provider tersimpan. Kunci tidak akan dikirim kembali." });
   } catch (error) {
@@ -333,6 +335,7 @@ router.post("/providers/:id/enable", requireTrustedOrigin, requireJsonContentTyp
     const id = String(req.params.id).toLowerCase();
     if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
     await setManagedProviderEnabled(id as ManagedProviderId, req.body?.enabled === true);
+    await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_TOGGLED", request: req, metadata: { provider: id, enabled: req.body?.enabled === true } });
     await refreshGateway();
     return res.json({ ok: true });
   } catch (error) { return next(error); }
@@ -357,6 +360,7 @@ router.delete("/providers/:id", requireTrustedOrigin, requireCsrf, async (req, r
     const id = String(req.params.id).toLowerCase();
     if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
     await deleteManagedProvider(id as ManagedProviderId);
+    await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_REMOVED", request: req, metadata: { provider: id } });
     await refreshGateway();
     return res.json({ ok: true });
   } catch (error) { return next(error); }
