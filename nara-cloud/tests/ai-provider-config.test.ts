@@ -15,6 +15,7 @@ test("AI provider vault encrypts secrets with authenticated AES-256-GCM and rand
   assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
   assert.match(source, /row.key_version !== 0/);
   assert.match(source, /AI_PROVIDER_ENCRYPTION_KEY/);
+  assert.match(source, /key\.toString\("base64"\) !== raw/);
   assert.doesNotMatch(source, /console\.(log|info|debug).*secret/i);
 });
 
@@ -68,8 +69,7 @@ test("provider disable and delete invalidate the live gateway before audit or re
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
   assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
   assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
-  assert.match(routes, /function invalidateManagedGateway\(\): void\s*\{\s*gateway = createGateway\(\);/);
-});
+  });
 
 test("managed-provider startup recovery is single-flight, backoff-limited and bounded", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
@@ -93,4 +93,10 @@ test("managed provider startup recovery uses single-flight bounded backoff", asy
   assert.match(routes, /managedRefreshFailures >= 5/);
   assert.match(routes, /Math\.min\(1000 \* \(2 \*\* \(managedRefreshFailures - 1\)\), 30000\)/);
   assert.match(routes, /await recoverManagedGateway\(\)/);
+});
+
+test("provider invalidation excludes the mutated provider ID from fallback routing", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  assert.match(routes, /function invalidateManagedGateway\(providerId: ManagedProviderId\): void\s*\{\s*gateway = createGateway\(undefined, \[providerId\]\);/);
+  assert.match(routes, /const activeProviders = providers\.filter\(provider => !excludedProviderIds\.includes\(provider\.id\)\)/);
 });
