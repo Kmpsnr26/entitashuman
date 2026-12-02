@@ -183,7 +183,7 @@ ALTER TABLE ai_provider_secrets
 
 -- Legacy version-0 ciphertext has no authenticated provider binding. It must
 -- never be routed under a mutable provider_id; require owners to re-enter it.
-DELETE FROM ai_provider_secrets WHERE key_version <> 1;
+DELETE FROM ai_provider_secrets WHERE key_version = 0;
 ALTER TABLE ai_provider_secrets ALTER COLUMN key_version SET DEFAULT 1;
 ALTER TABLE ai_provider_secrets
   DROP CONSTRAINT IF EXISTS ai_provider_secrets_key_version_check;
