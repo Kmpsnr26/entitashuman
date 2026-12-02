@@ -173,9 +173,13 @@ CREATE TABLE IF NOT EXISTS ai_provider_secrets (
   encrypted_key BYTEA NOT NULL,
   iv BYTEA NOT NULL CHECK (octet_length(iv) = 12),
   auth_tag BYTEA NOT NULL CHECK (octet_length(auth_tag) = 16),
+  key_version SMALLINT NOT NULL DEFAULT 0 CHECK (key_version IN (0,1)),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE ai_provider_secrets
+  ADD COLUMN IF NOT EXISTS key_version SMALLINT NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS ai_usage_logs (
   id BIGSERIAL PRIMARY KEY,
