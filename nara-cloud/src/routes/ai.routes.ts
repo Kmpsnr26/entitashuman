@@ -54,16 +54,38 @@ import {
   recordAiUsage
 } from "../services/ai-usage.service.js";
 
+import { env } from "../config/env.js";
+import {
+  MANAGED_PROVIDER_IDS, listManagedProviders, readManagedProviderSecrets,
+  saveManagedProvider, setManagedProviderEnabled, deleteManagedProvider,
+  type ManagedProviderId
+} from "../services/ai-provider-config.service.js";
+
 const router =
   express.Router();
 
-const gateway =
-  new AiGateway([
-    new OpenAiProvider(),
-    new GeminiProvider(),
-    new AnthropicProvider(),
-    new OpenAiCompatibleProvider()
-  ]);
+function createGateway(providers = [
+  new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()
+]): AiGateway {
+  const configuredIds = providers.filter(provider => provider.configured()).map(provider => provider.id);
+  const baseOrder = env.AI_PROVIDER_ORDER.split(",").map(value => value.trim()).filter(Boolean);
+  return new AiGateway(providers, [...new Set([...baseOrder, ...configuredIds])].join(","));
+}
+
+let gateway = createGateway();
+
+async function refreshGateway(): Promise<void> {
+  const secrets = await readManagedProviderSecrets();
+  const managed = secrets.map(item => {
+    if (item.id === "openai") return new OpenAiProvider({ apiKey: item.key, model: item.model });
+    if (item.id === "gemini") return new GeminiProvider({ apiKey: item.key, model: item.model });
+    if (item.id === "anthropic") return new AnthropicProvider({ apiKey: item.key, model: item.model });
+    if (item.id === "groq") return new OpenAiCompatibleProvider({ id: "groq", baseUrl: "https://api.groq.com/openai/v1", apiKey: item.key, model: item.model });
+    return new OpenAiCompatibleProvider({ id: "openrouter", baseUrl: "https://openrouter.ai/api/v1", apiKey: item.key, model: item.model });
+  });
+  gateway = createGateway([new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider(), ...managed]);
+}
+void refreshGateway().catch(() => console.error("[AI CONFIG] Managed provider vault unavailable; environment providers remain active."));
 
 const aiLimiter =
   rateLimit({
@@ -275,6 +297,54 @@ function writeSse(
 router.use(
   requireApiAuth
 );
+
+router.get("/providers/config", async (_req, res, next) => {
+  noStore(res);
+  try {
+    return res.json({ providers: await listManagedProviders(), vaultReady: Boolean(env.AI_PROVIDER_ENCRYPTION_KEY) });
+  } catch (error) { return next(error); }
+});
+
+router.put("/providers/config", requireTrustedOrigin, requireJsonContentType, requireCsrf, async (req, res, next) => {
+  noStore(res);
+  try {
+    const id = String(req.body?.id ?? "").toLowerCase();
+    const model = String(req.body?.model ?? "").trim();
+    const apiKey = String(req.body?.apiKey ?? "");
+    const enabled = req.body?.enabled !== false;
+    if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId) || !apiKey || model.length < 1 || model.length > 120) {
+      return res.status(400).json({ error: "INVALID_PROVIDER_CONFIGURATION" });
+    }
+    await saveManagedProvider(id as ManagedProviderId, model, apiKey, enabled);
+    await refreshGateway();
+    return res.status(200).json({ ok: true, message: "Provider tersimpan. Kunci tidak akan dikirim kembali." });
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("AI_PROVIDER_")) return res.status(400).json({ error: error.message });
+    return next(error);
+  }
+});
+
+router.post("/providers/:id/enable", requireTrustedOrigin, requireJsonContentType, requireCsrf, async (req, res, next) => {
+  noStore(res);
+  try {
+    const id = String(req.params.id).toLowerCase();
+    if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
+    await setManagedProviderEnabled(id as ManagedProviderId, req.body?.enabled === true);
+    await refreshGateway();
+    return res.json({ ok: true });
+  } catch (error) { return next(error); }
+});
+
+router.delete("/providers/:id", requireTrustedOrigin, requireCsrf, async (req, res, next) => {
+  noStore(res);
+  try {
+    const id = String(req.params.id).toLowerCase();
+    if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
+    await deleteManagedProvider(id as ManagedProviderId);
+    await refreshGateway();
+    return res.json({ ok: true });
+  } catch (error) { return next(error); }
+});
 
 router.get(
   "/providers",
