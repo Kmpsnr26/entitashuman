@@ -17,7 +17,7 @@ function encryptionKey(): Buffer {
   const raw = env.AI_PROVIDER_ENCRYPTION_KEY;
   if (!raw) throw new Error("AI_PROVIDER_VAULT_LOCKED");
   const key = Buffer.from(raw, "base64");
-  if (key.length !== 32) throw new Error("AI_PROVIDER_VAULT_KEY_INVALID");
+  if (key.length !== 32 || key.toString("base64") !== raw) throw new Error("AI_PROVIDER_VAULT_KEY_INVALID");
   return key;
 }
 function providerAad(providerId: ManagedProviderId, model: string): Buffer {
@@ -38,7 +38,7 @@ function decrypt(row: StoredRow): string {
   return Buffer.concat([decipher.update(row.encrypted_key), decipher.final()]).toString("utf8");
 }
 export function isProviderVaultReady(): boolean {
-  try { return Boolean(env.AI_PROVIDER_ENCRYPTION_KEY) && Buffer.from(env.AI_PROVIDER_ENCRYPTION_KEY!, "base64").length === 32; }
+  try { encryptionKey(); return true; }
   catch { return false; }
 }
 export function providerDefaults(id: ManagedProviderId): { model: string; endpoint: string } {
