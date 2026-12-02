@@ -363,7 +363,7 @@ router.put("/providers/config", requireTrustedOrigin, requireJsonContentType, re
     await saveManagedProvider(id as ManagedProviderId, model, apiKey, enabled);
     invalidateManagedGateway();
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_CONFIG_SAVED", request: req, metadata: { provider: id, enabled } });
-    await refreshGateway();
+    await refreshGatewayAfterMutation();
     return res.status(200).json({ ok: true, message: "Provider tersimpan. Kunci tidak akan dikirim kembali." });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("AI_PROVIDER_")) return res.status(400).json({ error: error.message });
@@ -379,7 +379,7 @@ router.post("/providers/:id/enable", requireTrustedOrigin, requireJsonContentTyp
     await setManagedProviderEnabled(id as ManagedProviderId, req.body?.enabled === true);
     invalidateManagedGateway();
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_TOGGLED", request: req, metadata: { provider: id, enabled: req.body?.enabled === true } });
-    await refreshGateway();
+    await refreshGatewayAfterMutation();
     return res.json({ ok: true });
   } catch (error) { return next(error); }
 });
@@ -405,7 +405,7 @@ router.delete("/providers/:id", requireTrustedOrigin, requireCsrf, async (req, r
     await deleteManagedProvider(id as ManagedProviderId);
     invalidateManagedGateway();
     await audit({ userId: req.session.userId, eventType: "AI_PROVIDER_REMOVED", request: req, metadata: { provider: id } });
-    await refreshGateway();
+    await refreshGatewayAfterMutation();
     return res.json({ ok: true });
   } catch (error) { return next(error); }
 });
