@@ -41,7 +41,7 @@ export function providerDefaults(id: ManagedProviderId): { model: string; endpoi
     gemini: { model: env.GEMINI_MODEL, endpoint: "https://generativelanguage.googleapis.com" },
     anthropic: { model: env.ANTHROPIC_MODEL, endpoint: "https://api.anthropic.com" },
     groq: { model: "llama-3.3-70b-versatile", endpoint: "https://api.groq.com/openai/v1" },
-    openrouter: { model: "openai/gpt-oss-120b:free", endpoint: "https://openrouter.ai/api/v1" }
+    openrouter: { model: "", endpoint: "https://openrouter.ai/api/v1" }
   };
   return values[id];
 }
