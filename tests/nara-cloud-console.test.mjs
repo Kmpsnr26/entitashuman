@@ -20,4 +20,10 @@ test('HumanALE Desktop keeps the sandboxed NARA Cloud console open after Owner S
   assert.match(renderer, /cloudMemoryState\.authenticated\?'Buka Konsol NARA Cloud':'Login NARA Cloud'/);
   assert.match(html, /id="cloudMemoryLogin"/);
   assert.match(preload, /cloudLogin:\(\)=>ipcRenderer\.invoke\('dudidam:cloud-login'\)/);
+  assert.match(main, /function safeCloudNavigation\(value\)\{\s*try\{return cloudAllowedOrigins\.has\(new URL\(value\)\.origin\);\}/);
+  assert.match(main, /cloudAllowedOrigins=new Set\(\[cloudOrigin,authOrigin\]\.filter\(Boolean\)\)/);
+  assert.match(main, /ipcMain\.handle\('dudidam:cloud-status',[\s\S]*?if\(!ownerTrusted\(e\)\)/);
+  assert.match(main, /ipcMain\.handle\('dudidam:cloud-login',[\s\S]*?if\(!ownerTrusted\(e\)\)/);
+  assert.match(main, /ipcMain\.handle\('dudidam:cloud-context',[\s\S]*?if\(!ownerTrusted\(e\)\)/);
+  assert.doesNotMatch(preload, /cloud-provider|api-key|provider-secret/i);
 });
