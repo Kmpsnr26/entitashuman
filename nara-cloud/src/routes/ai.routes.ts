@@ -86,6 +86,7 @@ let gatewayRevision = 0;
 let managedRefreshFailures = 0;
 let managedRefreshRetryAt = 0;
 let managedRefreshInFlight: Promise<void> | null = null;
+const MANAGED_REFRESH_SUCCESS_TTL_MS = 30_000;
 
 function invalidateManagedGateway(providerId: ManagedProviderId): void {
   // Publish revocation immediately while retaining every unrelated working provider.
@@ -97,7 +98,7 @@ function invalidateManagedGateway(providerId: ManagedProviderId): void {
 async function refreshGatewayAfterMutation(): Promise<void> {
   await refreshGateway();
   managedRefreshFailures = 0;
-  managedRefreshRetryAt = 0;
+  managedRefreshRetryAt = Date.now() + MANAGED_REFRESH_SUCCESS_TTL_MS;
 }
 
 async function refreshGateway(): Promise<void> {
@@ -126,7 +127,9 @@ async function recoverManagedGateway(): Promise<void> {
     try {
       await refreshGateway();
       managedRefreshFailures = 0;
-      managedRefreshRetryAt = 0;
+      // Keep the successful provider snapshot stable between requests. Mutations
+      // bypass this cooldown through refreshGatewayAfterMutation().
+      managedRefreshRetryAt = Date.now() + MANAGED_REFRESH_SUCCESS_TTL_MS;
     } catch {
       managedRefreshFailures = Math.min(managedRefreshFailures + 1, 5);
       managedRefreshRetryAt = Date.now() + Math.min(1000 * (2 ** (managedRefreshFailures - 1)), 30000);
