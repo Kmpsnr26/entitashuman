@@ -172,8 +172,8 @@ function bootMobileConsole() {
     }
   }
   const defaultModels: Record<string, string> = {
-    openai: "gpt-6.2-astra", gemini: "gemini-3.8-flash", anthropic: "claude-sonnet-5-5",
-    groq: "llama-3.3-70b-versatile", openrouter: "openai/gpt-oss-120b:free"
+    openai: "", gemini: "", anthropic: "",
+    groq: "openai/gpt-oss-120b", openrouter: ""
   };
   element<HTMLSelectElement>("managed-provider").addEventListener("change", () => {
     element<HTMLInputElement>("managed-model").value = defaultModels[element<HTMLSelectElement>("managed-provider").value] ?? "";
