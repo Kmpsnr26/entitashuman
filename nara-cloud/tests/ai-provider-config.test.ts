@@ -67,8 +67,8 @@ test("provider vault binds ciphertext to provider identity and model with backwa
 
 test("provider disable and delete invalidate the live gateway before audit or refresh", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
-  assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\\(id as ManagedProviderId\\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
-  assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\\(id as ManagedProviderId\\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\(id as ManagedProviderId\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(id as ManagedProviderId\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
   });
 
 test("managed-provider startup recovery is single-flight, backoff-limited and bounded", async () => {
@@ -82,9 +82,9 @@ test("managed-provider startup recovery is single-flight, backoff-limited and bo
 
 test("provider mutation invalidates cached credentials before audit and gateway refresh", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
-  assert.match(routes, /await saveManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\\(id as ManagedProviderId\\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
-  assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\\(id as ManagedProviderId\\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
-  assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\\(id as ManagedProviderId\\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await saveManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(id as ManagedProviderId\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await setManagedProviderEnabled\([\s\S]*?\);\s*invalidateManagedGateway\(id as ManagedProviderId\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
+  assert.match(routes, /await deleteManagedProvider\([\s\S]*?\);\s*invalidateManagedGateway\(id as ManagedProviderId\);\s*await audit\([\s\S]*?\);\s*await refreshGatewayAfterMutation\(\);/);
 });
 
 test("managed provider startup recovery uses single-flight bounded backoff", async () => {
