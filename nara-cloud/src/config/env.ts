@@ -34,7 +34,9 @@ const BaseEnvSchema = z.object({
   NARA_SESSION_SECRET: z.string().min(32),
   TICKET_PEPPER: z.string().min(32),
 
-  AI_PROVIDER_ENCRYPTION_KEY: z.string().optional(),\n\n  OPENAI_API_KEY: z
+  AI_PROVIDER_ENCRYPTION_KEY: z.string().optional(),
+
+  OPENAI_API_KEY: z
     .string()
     .min(20)
     .optional(),
