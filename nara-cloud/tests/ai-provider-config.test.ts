@@ -91,7 +91,7 @@ test("provider mutation invalidates cached credentials before audit and gateway 
 test("managed provider startup recovery uses single-flight bounded backoff", async () => {
   const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
   assert.match(routes, /managedRefreshInFlight: Promise<void> \| null/);
-  assert.match(routes, /managedRefreshFailures = Math\\.min\\(managedRefreshFailures \\+ 1, 5\\)/);
+  assert.match(routes, /managedRefreshFailures = Math\.min\(managedRefreshFailures \+ 1, 5\)/);
   assert.match(routes, /Math\.min\(1000 \* \(2 \*\* \(managedRefreshFailures - 1\)\), 30000\)/);
   assert.match(routes, /await recoverManagedGateway\(\)/);
 });
