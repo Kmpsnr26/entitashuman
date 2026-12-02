@@ -10,7 +10,7 @@ export const mobileConsoleHtml = `<!doctype html>
 <label for="managed-model">Nama model</label><input id="managed-model" maxlength="120" required autocomplete="off">
 <label for="managed-key">API key (tidak akan ditampilkan kembali)</label><input id="managed-key" type="password" minlength="16" maxlength="4096" autocomplete="new-password" required>
 <label><input id="managed-enabled" type="checkbox" checked> Aktifkan provider setelah disimpan</label>
-<button id="provider-save" type="submit" disabled>Simpan dan aktifkan</button></form>
+<div class="actions"><button id="provider-save" type="submit" disabled>Simpan dan aktifkan</button><button id="provider-test" type="button" disabled>Uji koneksi</button></div></form>
 <ul id="managed-providers"></ul><p id="provider-message" role="status" aria-live="polite"></p>
 </section>
 <section id="transcript" aria-label="Percakapan"><p class="intro">Kirim pesan untuk menerima jawaban langsung dari AI Gateway. Percakapan hanya disimpan selama halaman ini terbuka. Kesiapan konfigurasi provider bukan bukti keberhasilan inferensi; hasil streaming akan mengonfirmasinya.</p></section>
@@ -130,7 +130,7 @@ function bootMobileConsole() {
         row.textContent = item.id + " · " + item.model + " — " + (item.configured ? (item.enabled ? "aktif" : "nonaktif") : "belum didaftarkan");
         list.append(row);
       }
-      element("provider-save").disabled = !data.vaultReady || !csrfToken;
+      element("provider-save").disabled = !data.vaultReady || !csrfToken;\n      const selected = data.providers.find((item: {id:string; configured:boolean; enabled:boolean}) => item.id === element<HTMLSelectElement>("managed-provider").value);\n      element<HTMLButtonElement>("provider-test").disabled = !selected?.configured || !selected?.enabled || !csrfToken;
     } catch {
       status.textContent = "Panel provider tidak dapat dimuat. Periksa sesi Owner dan database.";
       element("provider-save").disabled = true;
@@ -170,6 +170,24 @@ function bootMobileConsole() {
     } catch (error) {
       element("provider-message").textContent = "Penyimpanan gagal: " + code(error) + ".";
     } finally { save.disabled = !csrfToken || signedOut; }
+  });
+
+  element<HTMLButtonElement>("provider-test").addEventListener("click", async () => {
+    const id = element<HTMLSelectElement>("managed-provider").value;
+    const button = element<HTMLButtonElement>("provider-test");
+    button.disabled = true;
+    element("provider-message").textContent = "Mengirim permintaan uji singkat ke provider (dapat memakai kuota API)…";
+    try {
+      const response = await fetch("/api/ai/providers/" + encodeURIComponent(id) + "/test", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken }, body: "{}"
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok !== true) throw new Error(result.error || "PROVIDER_TEST_FAILED");
+      element("provider-message").textContent = "UJI BERHASIL · " + result.provider + " · " + result.model;
+    } catch (error) {
+      element("provider-message").textContent = "Uji gagal: " + code(error) + ".";
+    } finally { button.disabled = signedOut || !csrfToken; }
   });
 
   function bubble(role: "user" | "assistant", text: string) {
