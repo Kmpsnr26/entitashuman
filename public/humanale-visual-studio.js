@@ -18,6 +18,8 @@ function safeSnapshot(value={}){
  const timeline=Array.isArray(value?.timeline)?value.timeline:[];
  const skills=Array.isArray(value?.skills)?value.skills:[];
  const skillCounts=value?.skillCounts&&typeof value.skillCounts==='object'?value.skillCounts:{};
+ const skillRuntimeValue=value?.skillRuntime&&typeof value.skillRuntime==='object'?value.skillRuntime:{};
+ const runtimeSkills=Array.isArray(skillRuntimeValue.skills)?skillRuntimeValue.skills:[];
  return {
   timestamp:Number(value?.timestamp)||Date.now(),
   runtime:{
@@ -100,6 +102,23 @@ function safeSnapshot(value={}){
    error:Math.max(0,Math.round(Number(skillCounts.error)||0)),
    offline:Math.max(0,Math.round(Number(skillCounts.offline)||0)),
    setup:Math.max(0,Math.round(Number(skillCounts.setup)||0))
+  },
+  skillRuntime:{
+   mode:text(skillRuntimeValue.mode||'unavailable').slice(0,40),
+   catalog:{
+    total:Math.max(0,Math.round(Number(skillRuntimeValue.catalog?.total)||0)),
+    executable:Math.max(0,Math.round(Number(skillRuntimeValue.catalog?.executable)||0)),
+    notIntegrated:Math.max(0,Math.round(Number(skillRuntimeValue.catalog?.notIntegrated)||0))
+   },
+   skills:runtimeSkills.slice(0,40).map(skill=>({
+    id:text(skill?.id).slice(0,48),
+    executable:skill?.executable===true,
+    runtimeState:text(skill?.runtimeState||'not-integrated').slice(0,24),
+    runs:Math.max(0,Math.round(Number(skill?.runs)||0)),
+    successes:Math.max(0,Math.round(Number(skill?.successes)||0)),
+    failures:Math.max(0,Math.round(Number(skill?.failures)||0)),
+    lastDurationMs:Number.isFinite(skill?.lastDurationMs)?Number(skill.lastDurationMs):null
+   }))
   }
  };
 }
@@ -143,6 +162,7 @@ export function createHumanALEVisualStudio({
  onSceneChange=()=>{},
  onRegionSelect=()=>{},
  onTestScenario=async()=>({error:'Controlled test tidak tersedia.'}),
+ onRunSkill=async()=>({ok:false,error:'Skill runtime tidak tersedia.'}),
  onRefresh=async()=>{},
  onToast=()=>{}
 }={}){
@@ -152,6 +172,7 @@ export function createHumanALEVisualStudio({
  let testHistory=[];
  let testRunning=false;
  let selectedSkillId='';
+ let skillRunNotice={skillId:'',status:'',text:''};
  let realTestEvidence={};
  try{realTestEvidence=JSON.parse(storage?.getItem?.(HUMANALE_VISUAL_REAL_TEST_EVIDENCE_KEY)||'{}')||{};}catch{realTestEvidence={};}
 
@@ -201,14 +222,22 @@ export function createHumanALEVisualStudio({
   setText(root,'visualStudioSkillBlocked',current.skillCounts.blocked);
   setText(root,'visualStudioSkillError',current.skillCounts.error);
   setText(root,'visualStudioSkillSetup',current.skillCounts.setup);
-  renderList(root,'visualStudioSkills',current.skills,'visual-studio-skill',skill=>({
-   text:skill.label+'\n'+skill.state.toUpperCase()+' · '+skill.region,
-   dataset:{skillId:skill.id,state:skill.state},
-   title:skill.message||skill.label
-  }));
+  setText(root,'visualStudioSkillExecutable',current.skillRuntime.catalog.executable);
+  setText(root,'visualStudioSkillNotIntegrated',current.skillRuntime.catalog.notIntegrated);
+  setText(root,'visualStudioSkillRuntimeMode',current.skillRuntime.mode.toUpperCase());
+  renderList(root,'visualStudioSkills',current.skills,'visual-studio-skill',skill=>{
+   const runtimeSkill=current.skillRuntime.skills.find(item=>item.id===skill.id);
+   const runtimeLabel=runtimeSkill?.executable?runtimeSkill.runtimeState.toUpperCase():'NOT_INTEGRATED';
+   return {
+    text:skill.label+'\n'+skill.state.toUpperCase()+' · '+skill.region+' · '+runtimeLabel,
+    dataset:{skillId:skill.id,state:skill.state,runtimeState:runtimeLabel},
+    title:(skill.message||skill.label)+' · '+runtimeLabel
+   };
+  });
   if(selectedSkillId&&!current.skills.some(skill=>skill.id===selectedSkillId))selectedSkillId='';
   if(!selectedSkillId&&current.skills.length)selectedSkillId=current.skills[0].id;
   const selectedSkill=current.skills.find(skill=>skill.id===selectedSkillId);
+  const selectedRuntimeSkill=current.skillRuntime.skills.find(skill=>skill.id===selectedSkillId);
   const skillInspector=root.querySelector?.('#visualStudioSkillInspector');
   if(skillInspector){
    skillInspector.replaceChildren();
@@ -221,6 +250,8 @@ export function createHumanALEVisualStudio({
      ['Dependencies',selectedSkill.dependencies.length?selectedSkill.dependencies.join(', '):'none'],
      ['Dependency health',selectedSkill.dependencyOk?'READY':'BLOCKED: '+selectedSkill.missingDependencies.join(', ')],
      ['Permissions',selectedSkill.permissions.length?selectedSkill.permissions.join(', '):'none'],
+     ['Runtime handler',selectedRuntimeSkill?.executable?selectedRuntimeSkill.runtimeState.toUpperCase():'NOT_INTEGRATED'],
+     ['Execution history',selectedRuntimeSkill?selectedRuntimeSkill.runs+' runs · '+selectedRuntimeSkill.successes+' success · '+selectedRuntimeSkill.failures+' failed':'No runtime record'],
      ['Message',selectedSkill.message||'—']
     ];
     for(const [name,value] of entries){
@@ -237,6 +268,37 @@ export function createHumanALEVisualStudio({
      button.dataset.scenario=selectedSkill.testScenario;
      button.textContent='Controlled Test · '+selectedSkill.testScenario;
      actions.append(button);skillInspector.append(actions);
+    }
+    if(selectedRuntimeSkill?.executable){
+     const runPanel=root.createElement?.('div')||document.createElement('div');
+     runPanel.className='visual-studio-skill-run';
+     const prompt=root.createElement?.('textarea')||document.createElement('textarea');
+     prompt.id='visualStudioSkillPrompt';prompt.rows=3;
+     prompt.maxLength=4000;
+     prompt.placeholder='Masukkan permintaan untuk skill '+selectedSkill.label+'…';
+     const runButton=root.createElement?.('button')||document.createElement('button');
+     runButton.type='button';runButton.dataset.skillExecute=selectedSkill.id;
+     runButton.textContent='Jalankan skill';
+     const result=root.createElement?.('p')||document.createElement('p');
+     result.id='visualStudioSkillRunStatus';result.className='fine';
+     result.textContent=skillRunNotice.skillId===selectedSkill.id&&skillRunNotice.text?skillRunNotice.status.toUpperCase()+' · '+skillRunNotice.text:'Handler tersedia. Eksekusi akan dicatat oleh NARA Skill Executor.';
+     runPanel.append(prompt);
+     if(['chatgpt','copilot','agents'].includes(selectedSkill.id)){
+      const consentLabel=root.createElement?.('label')||document.createElement('label');
+      consentLabel.className='visual-studio-toggle';
+      const consent=root.createElement?.('input')||document.createElement('input');
+      consent.type='checkbox';consent.id='visualStudioSkillCloudConsent';
+      consentLabel.append(consent);
+      const consentText=root.createElement?.('span')||document.createElement('span');
+      consentText.textContent='Izinkan pengiriman permintaan ini ke provider/agent cloud eksternal (sekali saja)';
+      consentLabel.append(consentText);runPanel.append(consentLabel);
+     }
+     runPanel.append(runButton,result);skillInspector.append(runPanel);
+    }else{
+     const note=root.createElement?.('p')||document.createElement('p');
+     note.className='fine';
+     note.textContent='Skill ini belum memiliki handler runtime yang terintegrasi. Tidak bisa dijalankan dari aplikasi.';
+     skillInspector.append(note);
     }
    }else{
     const p=root.createElement?.('p')||document.createElement('p');
@@ -413,6 +475,35 @@ export function createHumanALEVisualStudio({
   render(current);
  });
  root.querySelector?.('#visualStudioSkillInspector')?.addEventListener('click',async event=>{
+  const runButton=event.target?.closest?.('[data-skill-execute]');
+  if(runButton){
+   if(testRunning)return;
+   const skillId=String(runButton.dataset.skillExecute||'');
+   const prompt=root.querySelector?.('#visualStudioSkillPrompt')?.value?.trim()||'';
+   const cloud=['chatgpt','copilot','agents'].includes(skillId);
+   const allowCloud=Boolean(root.querySelector?.('#visualStudioSkillCloudConsent')?.checked);
+   const status=root.querySelector?.('#visualStudioSkillRunStatus');
+   if(!prompt){if(status)status.textContent='Masukkan permintaan sebelum menjalankan skill.';return;}
+   if(cloud&&!allowCloud){if(status)status.textContent='Diblokir: izin cloud satu kali belum diberikan.';return;}
+   const buttons=[...(root.querySelectorAll?.('[data-nara-test],[data-skill-test],[data-skill-execute]')||[])];
+   testRunning=true;buttons.forEach(item=>item.disabled=true);
+   if(status)status.textContent='RUNNING · '+skillId.toUpperCase()+' · NARA Skill Executor…';
+   try{
+    const result=await onRunSkill(skillId,{message:prompt},allowCloud);
+    const output=String(result?.output?.text||'').trim();
+    const failure=String(result?.error||result?.execution?.reason||'Eksekusi belum berhasil.');
+    skillRunNotice={skillId,status:result?.ok?'completed':'failed',text:result?.ok?(String(result.output.provider||'provider')+' · '+output.slice(0,1000)):failure};
+    if(status)status.textContent=skillRunNotice.status.toUpperCase()+' · '+skillRunNotice.text;
+    try{await onRefresh(true);}catch{}
+    render(liveSnapshot());
+   }catch(error){
+    skillRunNotice={skillId,status:'failed',text:String(error?.message||'Skill gagal dijalankan.').slice(0,500)};
+    if(status)status.textContent='FAILED · '+skillRunNotice.text;
+   }finally{
+    testRunning=false;buttons.forEach(item=>item.disabled=false);
+   }
+   return;
+  }
   const button=event.target?.closest?.('[data-skill-test]');
   const scenario=button?.dataset?.scenario;
   if(!scenario||testRunning)return;

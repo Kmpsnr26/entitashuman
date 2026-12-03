@@ -449,10 +449,22 @@ test('Coordinator work Goal requires an independent reviewer PASS',async()=>{
           maintenance:{changedFiles:1},
           verification:value.prompt.includes('stale-pass')?{status:'passed'}:undefined,
           stages:value.prompt.includes('stale-pass')
-            ?[{role:'reviewer',text:'VERDICT: PASS'},{role:'reviewer',text:'VERDICT: NEEDS_FIX'}]
+            ?[
+              {role:'planner',agent:'codex',text:'Plan complete.'},
+              {role:'worker',agent:'github-copilot',text:'Work complete.'},
+              {role:'reviewer',agent:'codex',text:'VERDICT: PASS'},
+              {role:'reviewer',agent:'codex',text:'VERDICT: NEEDS_FIX'}
+            ]
             :value.prompt.includes('review-pass')
-              ?[{role:'reviewer',text:'Review complete. VERDICT: PASS'}]
-              :[]
+              ?[
+                {role:'planner',agent:'codex',text:'Plan complete.'},
+                {role:'worker',agent:'github-copilot',text:'Work complete.'},
+                {role:'reviewer',agent:'codex',text:'Review complete. VERDICT: PASS'}
+              ]
+              :[
+                {role:'planner',agent:'codex',text:'Plan complete.'},
+                {role:'worker',agent:'github-copilot',text:'Work complete.'}
+              ]
         };
       }}
     });

@@ -21,7 +21,14 @@ test('V3.2 coordinator turns a HumanALE agent request into Goal → Task → Aut
   const agentHub={
     async run(value){
       calls.push(value);
-      return {id:value.id,name:'Fake Agent',mode:value.mode,text:'Selesai'};
+      return {
+        id:value.id,name:'Fake Agent',mode:value.mode,text:'Selesai',
+        stages:[
+          {role:'planner',agent:'codex',text:'Rencana.'},
+          {role:'worker',agent:'github-copilot',text:'Analisis.'},
+          {role:'reviewer',agent:'codex',text:'Review independen.'}
+        ]
+      };
     }
   };
   const nara=createOrchestrator();
@@ -63,7 +70,11 @@ test('V3.2 work mode remains inside registered Agent Hub handler and returns Cor
       return {
         id:value.id,name:'Worker',mode:value.mode,text:'Perubahan dan test selesai',
         maintenance:{changedFiles:1},
-        stages:[{role:'reviewer',text:'Pemeriksaan independen selesai. VERDICT: PASS'}]
+        stages:[
+          {role:'planner',agent:'codex',text:'Rencana.'},
+          {role:'worker',agent:'github-copilot',text:'Perubahan.'},
+          {role:'reviewer',agent:'codex',text:'Pemeriksaan independen selesai. VERDICT: PASS'}
+        ]
       };
     }
   };
@@ -199,4 +210,32 @@ test('NARA work handler deadline covers the complete sequential repair and final
   assert.equal(registrations.get('humanale.agent.analyze').options.timeoutMs,30*60*1000);
   assert.equal(registrations.get('humanale.agent.work').options.timeoutMs,55*60*1000);
   assert.equal(registrations.get('humanale.agent.work').options.idempotent??false,false);
+});
+
+test('NARA refuses to complete an orchestrator Goal without independent Planner/Worker/Reviewer evidence',async()=>{
+  const cases=[
+    {text:'No stages.'},
+    {text:'Reviewer reused Worker.',stages:[
+      {role:'planner',agent:'codex',text:'Plan'},
+      {role:'worker',agent:'github-copilot',text:'Work'},
+      {role:'reviewer',agent:'github-copilot',text:'Review'}
+    ]},
+    {text:'Reviewer empty.',stages:[
+      {role:'planner',agent:'codex',text:'Plan'},
+      {role:'worker',agent:'github-copilot',text:'Work'},
+      {role:'reviewer',agent:'codex',text:'  '}
+    ]}
+  ];
+  for(const invalid of cases){
+    const nara=createOrchestrator();nara.start();
+    try{
+      const coordinator=createNaraAgentCoordinator({nara,agentHub:{async run(){return invalid;}}});
+      const result=await coordinator.run({id:'humanale-orchestrator',prompt:'Audit pipeline evidence',mode:'analyze'});
+      assert.match(result.error,/Planner, Worker, dan Reviewer/);
+      assert.notEqual(result.nara.goalStatus,'complete');
+      const snapshot=nara.snapshot();
+      const task=snapshot.engine.autopilot.scheduler.tasks.find(item=>item.id===result.nara.taskId);
+      assert.notEqual(task?.status,'complete');
+    }finally{nara.stop();}
+  }
 });

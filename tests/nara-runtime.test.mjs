@@ -117,6 +117,7 @@ test('Visual Studio test lab cannot use the generic renderer event allowlist for
 test('NARA skill snapshot caches agent probes but always recomputes from current BrainState',async()=>{
   const main=await readFile(new URL('desktop/main.cjs',root),'utf8');
   assert.match(main,/now-naraSkillCache\.at>=8000/);
-  assert.match(main,/return createSkillSnapshot\(\{brainState:nara\.snapshot\(\),agents:naraSkillCache\.agents\}\)/);
+  assert.match(main,/const brainSkills=createSkillSnapshot\(\{brainState:nara\.snapshot\(\),agents:naraSkillCache\.agents\}\)/);
+  assert.match(main,/return \{\.\.\.brainSkills,runtime:naraSkillRuntime\.snapshot\(\)\}/);
   assert.doesNotMatch(main,/naraSkillCache\.value/);
 });

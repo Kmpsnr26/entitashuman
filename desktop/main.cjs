@@ -9,7 +9,7 @@ const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
 
 let voiceRequests;
-let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
+let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,multiAiCoordinator,naraSkillRuntime,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
 let cloudAllowedOrigins=new Set();
 let announceNaraEvent=()=>{};
 let networkStudioStopPromise=null,networkStudioOpenPromise=null,networkStudioQuitReady=false,ciSmokeOwnerPassword='';
@@ -318,6 +318,7 @@ if(!app.requestSingleInstanceLock())app.quit();
 else{
  app.on('second-instance',showAvatar);
  app.whenReady().then(async()=>{
+  const {AleCoreMultiAICoordinator}=await import('./multi-ai-coordinator.mjs');
   const [{AleCoreLocalBridge},{ChatGPTBridge},{CopilotBridge},{OpenAIBridge},{GrokBridge},{GeminiBridge},{ClaudeBridge},{DeepSeekBridge},{AskCodiBridge},{DeveloperAgentHub,agentDefinitions},{validateMemoryContext},{AleCoreCloudContextClient,normalizeOrigin},{resolveAleCoreCloudOrigins},{resolveAleCoreCreatorCredentials},{TerminalManager},policyModule,{IndonesianStt},{IndonesianTts},{createSystemObserver,createDataFlowMeter}]=await Promise.all([import('./alecore-local.mjs'),import('./bridge.mjs'),import('./copilot.mjs'),import('./openai-api.mjs'),import('./grok.mjs'),import('./gemini.mjs'),import('./claude.mjs'),import('./deepseek.mjs'),import('./askcodi.mjs'),import('./agent-hub.mjs'),import('./memory-context.mjs'),import('./nara-cloud-context.mjs'),import('./alecore-cloud-env.mjs'),import('../nara-core/studio/creator-env.mjs'),import('./terminal-manager.mjs'),import('./terminal-policy.mjs'),import('./indonesian-stt.mjs'),import('./indonesian-tts.mjs'),import('./system-observer.mjs')]);
   const [{createOrchestrator,createExperienceModel,getHumanALETestScenario,listHumanALETestScenarios,createSkillSnapshot},{createVoiceFeedback},{createExperienceStore},{createOwnerStore},{createHumanALERuntimeHost},{createAleCoreAgentCoordinator},{createHumanALEOwnerGate,isOwnerTargetUnlocked,authorizedDisplayMediaTarget},{createNaraStudioServer:studioServerFactory},{bootstrapNaraConnections,recordNaraProviderStatus,recordNaraAgentHubStatus}]=await Promise.all([
    import('../nara-core/brain/index.js'),
@@ -390,8 +391,11 @@ else{
    cloudAllowedOrigins=new Set();
    cloudMemory=new AleCoreCloudContextClient({origin:''});
   }
-  agentHub=new DeveloperAgentHub();
+  agentHub=new DeveloperAgentHub({copilotStatus:()=>bridges.copilot.status()});
   naraAgentCoordinator=createAleCoreAgentCoordinator({nara,agentHub}).bind();
+  multiAiCoordinator=new AleCoreMultiAICoordinator({bridges,agentHub,agentCoordinator:naraAgentCoordinator});
+  const {createNaraSkillRuntime}=await import('./nara-skill-runtime.mjs');
+  naraSkillRuntime=createNaraSkillRuntime({bridges,agentHub,agentCoordinator:naraAgentCoordinator,nara});
   const savedProjectRoot=await readProjectRoot();if(savedProjectRoot)agentHub.setProjectRoot(savedProjectRoot);
   void bootstrapNaraConnections({bridges,agentHub,nara}).catch(()=>{
    try{nara.dispatch('startup.connections',{pending:false},{source:'startup-connections'});}catch{}
@@ -517,12 +521,28 @@ else{
     if(!ciSmoke){try{agents=(await agentHub.status())?.agents||[];}catch{}}
     naraSkillCache={at:now,agents};
    }
-   return createSkillSnapshot({brainState:nara.snapshot(),agents:naraSkillCache.agents});
+   const brainSkills=createSkillSnapshot({brainState:nara.snapshot(),agents:naraSkillCache.agents});
+   return {...brainSkills,runtime:naraSkillRuntime.snapshot()};
   };
   ipcMain.handle('dudidam:nara-skill-snapshot',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    try{return {ok:true,skills:await readNaraSkillSnapshot(Boolean(value?.force))};}
    catch(error){return {error:error.message};}
+  });
+  ipcMain.handle('dudidam:nara-skill-run',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   let memoryContext=null;
+   try{memoryContext=validateMemoryContext(value?.input?.memoryContext,{allowedTargets:value?.skillId==='agents'?['planner','agent']:['reasoner']});}
+   catch(error){
+    nara.dispatch('context.blocked',{target:'reasoner',reason:'invalid-skill-packet',source:'desktop-skill'});
+    return {ok:false,error:error.message};
+   }
+   if(memoryContext)nara.dispatch('context.used',{target:'reasoner',count:memoryContext.count,chars:memoryContext.chars,source:'desktop-skill'});
+   const input=value?.input&&typeof value.input==='object'&&!Array.isArray(value.input)
+    ?{...value.input,memoryContext}
+    :{memoryContext};
+   try{return await naraSkillRuntime.execute({skillId:value?.skillId,input,allowCloud:value?.allowCloud===true});}
+   catch(error){return {ok:false,error:error.message};}
   });
   ipcMain.handle('dudidam:nara-test-scenarios',e=>ownerTrusted(e)?{ok:true,scenarios:listHumanALETestScenarios()}:{error:'Akses ditolak.'});
   ipcMain.handle('dudidam:nara-test-scenario',async(e,value)=>{
@@ -638,10 +658,17 @@ else{
    if(memoryContext)nara.dispatch('context.used',{target:'reasoner',count:memoryContext.count,chars:memoryContext.chars,source:'desktop'});
    nara.dispatch('observe.start',{label:'Menerima permintaan pengguna',source:'chat'});
    nara.dispatch('observe.complete',{source:'chat'});
-   nara.dispatch('reason.start',{label:'Memproses jawaban melalui '+provider,source:'chat'});
+   const collaborationMode=['auto','full-team','local-only','manual'].includes(value?.collaborationMode)?value.collaborationMode:'auto';
+   const reportedProvider=collaborationMode==='manual'?provider:'alecore-local';
+   if(collaborationMode==='manual'&&provider!=='alecore-local'&&value?.allowCloud!==true){
+    return {error:'Provider cloud dipilih secara manual, tetapi izin cloud untuk pesan ini belum diberikan. Centang izin lalu kirim ulang.'};
+   }
+   nara.dispatch('reason.start',{label:collaborationMode==='manual'?'Memproses jawaban melalui '+provider:'AleCore Local · mode '+collaborationMode,source:'chat'});
    try{
     const payload={...value,memoryContext};delete payload.provider;
-    const result=await bridges[provider].ask(payload);
+    const result=collaborationMode==='manual'
+     ? await multiAiCoordinator.run({...payload,mode:'manual',provider,allowCloud:value?.allowCloud===true})
+     : await multiAiCoordinator.run({...payload,mode:collaborationMode,allowCloud:value?.allowCloud===true});
     const usableResponse=!result?.error&&typeof result?.text==='string'&&Boolean(result.text.trim());
     if(!usableResponse){
      recordNaraProviderStatus({nara,id:provider,requestFailed:true});
@@ -649,13 +676,18 @@ else{
      nara.dispatch('error.detected',{message:'Permintaan provider belum berhasil.',source:'chat'});
      return {error:'Provider belum memberikan balasan teks yang dapat digunakan.'};
     }else{
-     recordNaraProviderStatus({nara,id:provider,raw:{configured:true},requestSucceeded:true});
+     const participants=Array.isArray(result?.collaboration?.participants)?result.collaboration.participants:[];
+     const successfulProviders=new Set(participants.filter(item=>item?.status==='completed').map(item=>item.provider));
+     if(!successfulProviders.size)successfulProviders.add(reportedProvider);
+     for(const id of successfulProviders){if(bridges[id])recordNaraProviderStatus({nara,id,raw:{configured:true},requestSucceeded:true});}
+     for(const item of participants){if(item?.status==='failed'&&bridges[item.provider]){let raw={};try{raw=await bridges[item.provider].status?.()||{};}catch{}recordNaraProviderStatus({nara,id:item.provider,raw,requestFailed:true});}}
      nara.dispatch('reason.complete',{source:'chat'});
     }
     dataFlowMeter?.recordOut(result);
     return result;
    }catch(error){
-    recordNaraProviderStatus({nara,id:provider,requestFailed:true});
+    let failedStatus={};try{failedStatus=await bridges[reportedProvider]?.status?.()||{};}catch{}
+    recordNaraProviderStatus({nara,id:reportedProvider,raw:failedStatus,requestFailed:true});
     nara.dispatch('reason.complete',{source:'chat'});
     nara.dispatch('error.detected',{message:'Permintaan provider belum berhasil.',source:'chat'});
     return {error:error.message};
@@ -683,6 +715,7 @@ else{
   });
   ipcMain.handle('dudidam:agent-run',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   if(value?.collaborationMode==='local-only'||value?.allowCloud!==true)return {error:'Agent eksternal memerlukan izin cloud eksplisit untuk tugas ini. Mode LOCAL ONLY tidak mengizinkan Agent Hub.'};
    let memoryContext=null;
    try{memoryContext=validateMemoryContext(value?.memoryContext,{allowedTargets:['planner','agent']});}
    catch(error){
@@ -910,8 +943,8 @@ else{
    if(!visualInvalidBlocked)throw new Error('HumanALE Visual Studio v3 menerima skenario test di luar whitelist.');
    const skillSnapshotReady=await panelWin.webContents.executeJavaScript("window.dudidamDesktop.naraSkillSnapshot(true).then(result=>Boolean(result?.ok&&result.skills?.controlledBy==='NARA_CORE'&&result.skills?.counts?.total===16&&result.skills?.skills?.reasoning?.testScenario==='thinking'&&result.skills?.skills?.terminal?.permissions?.includes('terminal:bounded-execute')))");
    if(!skillSnapshotReady)throw new Error('HumanALE Visual Studio v4 NARA skill snapshot tidak valid.');
-   const visualSkillLabReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3000;const check=()=>{const skills=document.querySelectorAll('#visualStudioSkills [data-skill-id]').length;const total=document.querySelector('#visualStudioSkillTotal')?.textContent;const ready=skills===16&&total==='16'&&document.querySelector('#visualStudioSkillInspector');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
-   if(!visualSkillLabReady)throw new Error('HumanALE Visual Studio v4 Skill Lab tidak menerima 16 capability NARA.');
+   const visualSkillLabReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3000;const check=()=>{const skills=document.querySelectorAll('#visualStudioSkills [data-skill-id]').length;const total=document.querySelector('#visualStudioSkillTotal')?.textContent;const executable=document.querySelector('#visualStudioSkillExecutable')?.textContent;const notIntegrated=document.querySelector('#visualStudioSkillNotIntegrated')?.textContent;const runtime=document.querySelector('#visualStudioSkillRuntimeMode')?.textContent;const ready=skills===17&&total==='17'&&executable==='6'&&notIntegrated==='11'&&runtime==='DESKTOP-RUNTIME'&&document.querySelector('#visualStudioSkillInspector');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
+   if(!visualSkillLabReady)throw new Error('HumanALE Visual Studio Skill Lab harus menerima 17 katalog, 6 runtime handler, dan 11 skill yang belum terintegrasi.');
    const reasoningInspectorReady=await panelWin.webContents.executeJavaScript("(()=>{const skill=[...document.querySelectorAll('#visualStudioSkills [data-skill-id]')].find(item=>item.dataset.skillId==='reasoning');if(!skill)return false;skill.click();const text=document.querySelector('#visualStudioSkillInspector')?.textContent||'';return text.includes('REASONER')&&text.includes('memory')&&text.includes('state:read')&&Boolean(document.querySelector('#visualStudioSkillInspector [data-skill-test=\"reasoning\"]'));})()");
    if(!reasoningInspectorReady)throw new Error('HumanALE Visual Studio v4 inspector dependency/permission Reasoning tidak siap.');
    await panelWin.webContents.executeJavaScript("document.querySelector('#visualStudioSkillInspector [data-skill-test=\"reasoning\"]')?.click()");

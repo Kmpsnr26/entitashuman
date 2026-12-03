@@ -6,7 +6,7 @@ import {validateChat} from './bridge.mjs';
 import {humanaleSystemPrompt} from './humanale-brain.mjs';
 
 export async function findCopilot(){
- const candidates=[process.env.GITHUB_COPILOT_CLI_PATH,process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'Microsoft','WinGet','Links','copilot.exe')].filter(Boolean);
+ const candidates=[process.env.GITHUB_COPILOT_CLI_PATH,process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'GitHubCopilotCLI','copilot.exe'),process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'Microsoft','WinGet','Links','copilot.exe')].filter(Boolean);
  for(const candidate of candidates){try{await access(candidate);return candidate;}catch{}}
  return 'copilot';
 }
@@ -26,17 +26,18 @@ function run(executable,args,{cwd,timeout=120000,children}={}){
 }
 
 export class CopilotBridge{
- constructor({runImpl=run,findExecutable=findCopilot}={}){this.pending=false;this.verified=false;this.children=new Set();this.run=runImpl;this.findExecutable=findExecutable;}
+ constructor({runImpl=run,findExecutable=findCopilot}={}){this.pending=false;this.verified=false;this.authenticated=false;this.children=new Set();this.run=runImpl;this.findExecutable=findExecutable;}
  async status(){
   const executable=await this.findExecutable();
-  try{const result=await this.run(executable,['--version'],{timeout:12000,children:this.children});return {configured:result.code===0,mode:'copilot-cli',verified:this.verified,model:'GitHub Copilot CLI',busy:this.pending,statusError:result.code===0?'':'STATUS_FAILED'};}
-  catch{return {configured:false,mode:'copilot-cli',statusError:'STATUS_FAILED'};}
+  try{const result=await this.run(executable,['--version'],{timeout:12000,children:this.children});const installed=result.code===0;return {configured:installed,installed,mode:'copilot-cli',verified:this.verified,authenticated:this.authenticated,model:'GitHub Copilot CLI',busy:this.pending,statusError:installed?'':'STATUS_FAILED'};}
+  catch{return {configured:false,installed:false,mode:'copilot-cli',verified:false,authenticated:false,statusError:'STATUS_FAILED'};}
  }
  async login(){
   if(this.pending)return {error:'Tunggu permintaan Copilot sebelumnya selesai.'};
   this.verified=false;
+  this.authenticated=false;
   this.pending=true;
-  try{const result=await this.run(await this.findExecutable(),['login','--web-flow'],{timeout:240000,children:this.children});return result.code===0?{ok:true}:{error:'Login GitHub Copilot belum selesai.'};}
+  try{const result=await this.run(await this.findExecutable(),['login','--web-flow'],{timeout:240000,children:this.children});if(result.code===0){this.authenticated=true;return {ok:true};}return {error:'Login GitHub Copilot belum selesai.'};}
   finally{this.pending=false;}
  }
  async ask(value){
@@ -47,7 +48,7 @@ export class CopilotBridge{
   try{
    folder=await mkdtemp(join(tmpdir(),'dudidam-copilot-'));
    const prompt=humanaleSystemPrompt(data.message,'Provider percakapan saat ini adalah GitHub Copilot. Ini percakapan, bukan tugas mengedit kode. Jangan memakai alat, membuka file, menjalankan perintah, atau mengklaim telah mengubah proyek.',data.memoryContext)+'\nRiwayat dan pesan pengguna dalam JSON: '+JSON.stringify({history:data.history,message:data.message});
-   const args=['-p',prompt,'-s','--no-color','--no-ask-user','--no-auto-update','--no-custom-instructions','--disable-builtin-mcps','--no-remote-export','--output-format=text','--available-tools=view'];
+   const args=['-p',prompt,'-s','--no-color','--no-ask-user','--no-auto-update','--no-custom-instructions','--disable-builtin-mcps','--sync-session=off','--output-format=text','--available-tools=view'];
    const result=await this.run(await this.findExecutable(),args,{cwd:folder,children:this.children});
    if(result.code!==0||!result.stdout.trim()){
     const detail=(result.stderr+'\n'+result.stdout).trim();
@@ -56,8 +57,9 @@ export class CopilotBridge{
     throw new Error('GitHub Copilot belum memberikan balasan. '+detail.slice(0,250));
    }
    this.verified=true;
+   this.authenticated=true;
    return {text:result.stdout.trim()};
-  }catch(error){this.verified=false;throw error;}
+  }catch(error){this.verified=false;if(/login|auth|credential|unauthorized|401/i.test(String(error?.message||'')))this.authenticated=false;throw error;}
   finally{this.pending=false;if(folder)await rm(folder,{recursive:true,force:true});}
  }
  stop(){for(const child of this.children){try{child.kill();}catch{}}this.children.clear();}

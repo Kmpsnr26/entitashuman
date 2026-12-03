@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('dudidamDesktop',Object.freeze({
  openAgent:id=>ipcRenderer.invoke('dudidam:agent-open',id),
  naraSnapshot:()=>ipcRenderer.invoke('dudidam:nara-snapshot'),
   naraSkillSnapshot:force=>ipcRenderer.invoke('dudidam:nara-skill-snapshot',{force:Boolean(force)}),
+  naraSkillRun:payload=>ipcRenderer.invoke('dudidam:nara-skill-run',payload),
  runtimeSnapshot:()=>ipcRenderer.invoke('dudidam:runtime-snapshot'),
  naraDispatch:(event,payload={})=>ipcRenderer.invoke('dudidam:nara-dispatch',{event,payload}),
  naraTestScenarios:()=>ipcRenderer.invoke('dudidam:nara-test-scenarios'),

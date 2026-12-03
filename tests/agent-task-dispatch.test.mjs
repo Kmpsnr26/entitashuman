@@ -6,7 +6,7 @@ import {isExplicitProjectWorkRequest} from '../public/work-intent.js';
 
 const status=(ids=['codex','github-copilot','humanale-orchestrator'])=>({
  workReady:true,workReadiness:{ready:true},projectRootReady:true,
- agents:ids.map(id=>({id,name:id,canRun:true}))
+ agents:ids.map(id=>({id,name:id,canRun:true,structuredReady:true}))
 });
 
 test('explicit work selects a ready executor independently of the chat provider',()=>{
@@ -72,4 +72,21 @@ test('renderer uses readiness and shared payload policy for both manual and chat
  assert.match(app,/workSucceeded=hasAppliedWorkChanges\(result\)/);
  assert.match(app,/Mode Kerja diblokir:/);
  assert.doesNotMatch(app,/Project checkout siap:/);
+});
+
+
+test('project work cannot select a CLI that is only available for its first Analyze probe',()=>{
+ const directOnly={...status(['cursor','claude']),agents:status(['cursor','claude']).agents.map(agent=>({...agent,structuredReady:false}))};
+ assert.throws(()=>selectWorkAgent(directOnly,'chatgpt'),/Tidak ada executor CLI yang siap/);
+ directOnly.agents[0].structuredReady=true;
+ assert.equal(selectWorkAgent(directOnly,'chatgpt').id,'cursor');
+});
+
+test('a verified request is required before Cursor or Claude becomes a project-work executor',()=>{
+ const unverified=status(['cursor','claude']);
+ for(const agent of unverified.agents)agent.structuredReady=false;
+ assert.throws(()=>selectWorkAgent(unverified,'chatgpt'),/Tidak ada executor CLI yang siap/);
+ const verified=status(['cursor','claude']);
+ verified.agents[0].structuredReady=true;
+ assert.equal(selectWorkAgent(verified,'chatgpt').id,'cursor');
 });

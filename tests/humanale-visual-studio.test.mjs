@@ -218,7 +218,7 @@ test('HumanALE Visual Studio UI and runtime wiring remain present',async()=>{
  assert.match(desktop,/HumanALE Visual Studio v3 Health Scan tidak menghasilkan pemeriksaan runtime/);
  assert.match(desktop,/HumanALE Visual Studio v3 menerima skenario test di luar whitelist/);
  assert.match(desktop,/HumanALE Visual Studio v4 NARA skill snapshot tidak valid/);
- assert.match(desktop,/HumanALE Visual Studio v4 Skill Lab tidak menerima 16 capability NARA/);
+ assert.match(desktop,/HumanALE Visual Studio Skill Lab harus menerima 17 katalog, 6 runtime handler, dan 11 skill yang belum terintegrasi/);
  assert.match(desktop,/HumanALE Visual Studio v4 inspector dependency\/permission Reasoning tidak siap/);
  assert.match(desktop,/HumanALE Visual Studio v4 controlled Reasoning skill test gagal/);
  assert.match(desktop,/HumanALE Visual Studio v4 skill test tidak mengembalikan NARA ke IDLE\/ECO/);
@@ -258,4 +258,98 @@ test('HumanALE Visual Studio v5 exposes fail-closed real-test preflight UI',asyn
  assert.match(module,/operator-local/);
  assert.match(realTest,/REAL_TEST_PASS/);
  assert.match(realTest,/realDevicePending/);
+});
+
+
+test('Visual Studio exposes actual runtime-backed skills and keeps unintegrated skills explicit', () => {
+ const dom={querySelector:()=>null};
+ const memory=new Map();
+ const storage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
+ const studio=createHumanALEVisualStudio({
+  root:dom,storage,
+  getSnapshot:()=>({
+   skillRuntime:{
+    mode:'desktop-runtime',
+    catalog:{total:17,executable:6,notIntegrated:11},
+    skills:[
+     {id:'reasoning',executable:true,runtimeState:'complete',runs:2,successes:2,failures:0,lastDurationMs:8},
+     {id:'memory',executable:false,runtimeState:'not-integrated',runs:0,successes:0,failures:0,lastDurationMs:null}
+    ]
+   }
+  })
+ });
+ const snapshot=studio.syncPayload().snapshot;
+ assert.equal(snapshot.skillRuntime.mode,'desktop-runtime');
+ assert.equal(snapshot.skillRuntime.catalog.executable,6);
+ assert.equal(snapshot.skillRuntime.catalog.notIntegrated,11);
+ assert.equal(snapshot.skillRuntime.skills[0].executable,true);
+ assert.equal(snapshot.skillRuntime.skills[0].successes,2);
+ assert.equal(snapshot.skillRuntime.skills[1].runtimeState,'not-integrated');
+});
+
+test('Visual Studio routes skill execution through Owner IPC and requires one-shot consent for cloud skills',async()=>{
+ const [html,module,app,preload,main]=await Promise.all([
+  readFile(new URL('public/index.html',root),'utf8'),
+  readFile(new URL('public/humanale-visual-studio.js',root),'utf8'),
+  readFile(new URL('public/app.js',root),'utf8'),
+  readFile(new URL('desktop/preload.cjs',root),'utf8'),
+  readFile(new URL('desktop/main.cjs',root),'utf8')
+ ]);
+ assert.match(html,/visualStudioSkillExecutable/);
+ assert.match(html,/visualStudioSkillNotIntegrated/);
+ assert.match(module,/data-skill-execute/);
+ assert.match(module,/visualStudioSkillCloudConsent/);
+ assert.match(module,/cloud&&!allowCloud/);
+ assert.match(module,/onRunSkill\(skillId,\{message:prompt\},allowCloud\)/);
+ assert.match(app,/onRunSkill:async\(skillId,input,allowCloud\)/);
+ assert.match(preload,/naraSkillRun:payload=>ipcRenderer\.invoke\('dudidam:nara-skill-run',payload\)/);
+ const start=main.indexOf("ipcMain.handle('dudidam:nara-skill-run'");
+ assert.notEqual(start,-1);
+ const next=main.indexOf("\\n  ipcMain.handle(",start+1);
+ const handler=main.slice(start,next<0?main.length:next);
+ assert.match(handler,/if\(!ownerTrusted\(e\)\)/);
+ assert.match(handler,/naraSkillRuntime\.execute/);
+});
+
+
+test('separate Visual Studio panel requests a fresh runtime snapshot after skill execution',async()=>{
+ const app=await readFile(new URL('public/app.js',root),'utf8');
+ assert.match(app,/if\(panelOnly\)\{panelChannel\?\.postMessage\?\.\(\{type:'humanale-visual-studio-request',force:Boolean\(force\)\}\);return latestNaraSkillSnapshot;\}/);
+});
+
+
+test('Visual Studio total skill count includes runtime-only providers such as ChatGPT',async()=>{
+ const app=await readFile(new URL('public/app.js',root),'utf8');
+ assert.match(app,/skillCounts:\{\.\.\.\(skillSnapshot\.counts\|\|\{\}\),total:brainSkills\.length\+runtimeOnlySkills\.length\}/);
+});
+
+
+test('Desktop exposes Online Direct without requiring AleCore Local and keeps cloud consent per message',async()=>{
+ const [html,app]=await Promise.all([
+  readFile(new URL('public/index.html',root),'utf8'),
+  readFile(new URL('public/app.js',root),'utf8')
+ ]);
+ assert.match(html,/value="manual">ONLINE DIRECT · ChatGPT \/ Copilot \/ Provider lain/);
+
+ assert.match(app,/ONLINE DIRECT:.*tanpa memerlukan Ollama\/AleCore Local/);
+ assert.match(app,/collaborationLoginActions'\)\.hidden=collaborationMode==='local-only'/);
+ assert.match(app,/collaborationProviderStatus'\)\.hidden=collaborationMode==='local-only'/);
+ assert.match(app,/next==='manual'&&aiProvider==='alecore-local'\)\{aiProvider='chatgpt'/);
+ assert.match(app,/'manual':'ONLINE DIRECT'/);
+});
+
+
+test('fresh HumanALE Desktop sessions start Online Direct while saved collaboration preferences are preserved',async()=>{
+ const app=await readFile(new URL('public/app.js',root),'utf8');
+ assert.match(app,/let collaborationMode=desktop\?\(\['auto','full-team','local-only','manual'\]\.includes\(localStorage\.getItem\('alecore-collaboration-mode'\)\)\?localStorage\.getItem\('alecore-collaboration-mode'\):'manual'\):'auto'/);
+ assert.match(app,/if\(desktop&&collaborationMode!=='manual'\)aiProvider='alecore-local'/);
+ assert.match(app,/next==='manual'&&aiProvider==='alecore-local'\)\{aiProvider='chatgpt'/);
+});
+
+
+test('packaged desktop acceptance expects the complete runtime-backed skill catalogue, not the old Brain-only count',async()=>{
+ const main=await readFile(new URL('desktop/main.cjs',root),'utf8');
+ assert.match(main,/skills===17&&total==='17'&&executable==='6'&&notIntegrated==='11'&&runtime==='DESKTOP-RUNTIME'/);
+ assert.match(main,/17 katalog, 6 runtime handler, dan 11 skill yang belum terintegrasi/);
+ assert.doesNotMatch(main,/skills===16&&total==='16'/);
 });

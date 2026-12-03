@@ -41,6 +41,12 @@ export class NaraAgentCoordinator{
     return this;
   }
 
+  canRun(){
+    if(this.pending.size)return false;
+    const tasks=this.nara.snapshot?.().engine?.autopilot?.scheduler?.tasks||[];
+    return !tasks.some(item=>item?.status==='queued'||item?.status==='running');
+  }
+
   normalize(value={}){
     const id=safeText(value.id||'humanale-orchestrator',80);
     const prompt=String(value.prompt||'').trim();
@@ -106,6 +112,20 @@ export class NaraAgentCoordinator{
       }
       const outputSummary=safeText(result?.text||result?.summary||result?.output||'',500);
       if(!outputSummary)throw new Error('Agent Hub mengembalikan hasil kosong; NARA tidak dapat memverifikasi Goal.');
+      const pipelineRequired=meta.mode==='work'||meta.id==='humanale-orchestrator';
+      const stages=Array.isArray(result?.stages)?result.stages:[];
+      const completedStage=role=>stages.find(stage=>
+        stage?.role===role
+        &&typeof stage?.agent==='string'&&stage.agent.trim()
+        &&typeof stage?.text==='string'&&stage.text.trim()
+      );
+      const planner=completedStage('planner');
+      const worker=completedStage('worker');
+      const reviewer=completedStage('reviewer');
+      if(pipelineRequired&&(!planner||!worker||!reviewer||worker.agent===reviewer.agent)){
+        const error=new Error('Agent Hub belum membuktikan Planner, Worker, dan Reviewer dengan output nyata serta reviewer independen.');
+        error.code='AGENT_PIPELINE_EVIDENCE_REQUIRED';error.category='verification';throw error;
+      }
       const reviewerStages=Array.isArray(result?.stages)?result.stages.filter(stage=>stage?.role==='reviewer'):[];
       const reviewerText=String(reviewerStages.at(-1)?.text||'');
       // A final reviewer NEEDS_FIX always wins; aggregate status is not an independent review.
@@ -154,7 +174,6 @@ export class NaraAgentCoordinator{
       'Agent '+input.id+' · '+(input.mode==='work'?'mode kerja':'analisis'),
       180
     );
-
     this.nara.createGoal({
       id:goalId,
       label,

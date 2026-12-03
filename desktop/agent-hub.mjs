@@ -59,6 +59,8 @@ async function locate(agent){
  const override=agent.envPath&&(process.env[agent.envPath]||'').trim();
  if(override&&await exists(override))return override;
  if(['github-copilot','agent-copilot'].includes(agent.id)&&process.platform==='win32'&&process.env.LOCALAPPDATA){
+  const userInstall=join(process.env.LOCALAPPDATA,'GitHubCopilotCLI','copilot.exe');
+  if(await exists(userInstall))return userInstall;
   const winget=join(process.env.LOCALAPPDATA,'Microsoft','WinGet','Links','copilot.exe');
   if(await exists(winget))return winget;
  }
@@ -190,12 +192,23 @@ export function codexWorkspaceWriteRefusal(text=''){
   /\b(?:write|writing|akses tulis)\b.{0,80}\b(?:blocked|denied|unavailable|ditolak|diblokir|tidak tersedia)\b/.test(value)||
   /\bsandbox\b.{0,80}\b(?:read[- ]only|readonly)\b/.test(value);
 }
+export function copilotRuntimeReady(status={}){
+ return status?.installed===true&&status?.busy!==true&&(status?.authenticated===true||status?.verified===true);
+}
+
+export function cursorClaudeReadiness({installed=false,verified=false}={}){
+ const present=installed===true;
+ const proven=present&&verified===true;
+ return Object.freeze({canRun:present,structuredReady:proven,verified:proven});
+}
+
 export class DeveloperAgentHub{
- constructor({processTerminator=terminateMaintenanceProcessTree,timeoutForMode=agentTimeoutMs,beforeExecutorSpawn=()=>{}}={}){
-  if(typeof processTerminator!=='function'||typeof timeoutForMode!=='function'||typeof beforeExecutorSpawn!=='function')throw new TypeError('Trusted process lifecycle hooks must be functions.');
+ constructor({processTerminator=terminateMaintenanceProcessTree,timeoutForMode=agentTimeoutMs,beforeExecutorSpawn=()=>{},copilotStatus=async()=>null}={}){
+  if(typeof processTerminator!=='function'||typeof timeoutForMode!=='function'||typeof beforeExecutorSpawn!=='function'||typeof copilotStatus!=='function')throw new TypeError('Trusted process lifecycle hooks must be functions.');
   this.child=null;this.pending=false;this.projectRoot='';this.maintenanceTransaction=null;
   this.processTerminator=processTerminator;this.timeoutForMode=timeoutForMode;
-  this.beforeExecutorSpawn=beforeExecutorSpawn;
+  this.beforeExecutorSpawn=beforeExecutorSpawn;this.copilotStatus=copilotStatus;
+  this.verifiedExecutors=new Set();
   this.maintenanceSignal=null;this.maintenanceAbortController=null;this.activeProcessStop=null;
  }
  setProjectRoot(value=''){this.projectRoot=String(value||'').trim();}
@@ -213,6 +226,9 @@ export class DeveloperAgentHub{
    const configNames=[agent.configEnv,...(agent.configEnvs||[])].filter(Boolean);
    const configured=configNames.length?Boolean(configNames.some(name=>(process.env[name]||'').trim())&&(!agent.secondaryEnv||(process.env[agent.secondaryEnv]||'').trim())):false;
    const codexAuth=agent.id==='codex'&&executable?await codexLoginStatus(executable,projectRoot):null;
+   let copilotAuth=null;
+   if(agent.id==='github-copilot'&&executable){try{copilotAuth=await this.copilotStatus();}catch{}}
+   const copilotReady=copilotRuntimeReady(copilotAuth);
    let state='available',detail='';
    if(agent.external){state='external';detail='Terdaftar di Agent Hub sebagai konektor eksternal; HumanALE god egine tidak menjalankannya langsung.';}
    else if(agent.runtime){state=configured?'configured':executable?'installed':'setup';detail=configured?'Kredensial provider runtime terdeteksi dari environment.':executable?'CLI lokal terdeteksi; provider runtime masih memerlukan kredensial environment.':'Provider tersedia di HumanALE god egine tetapi belum dikonfigurasi di environment.';}
@@ -220,15 +236,32 @@ export class DeveloperAgentHub{
    else if(agent.id==='pieces'){state=configured?'configured':executable?'installed':'setup';detail=configured?'PIECES_MCP_URL terdeteksi.':executable?'PiecesOS terdeteksi; salin URL MCP ke PIECES_MCP_URL bila ingin dipakai lintas agent.':'Install PiecesOS lalu ambil URL MCP lokal.';}
    else if(agent.id==='askcodi'){state=configured?'configured':'setup';detail=configured?'AskCodi API siap dipakai dari provider HumanALE god egine.':'Atur ASKCODI_API_KEY dan ASKCODI_MODEL.';}
    else if(agent.id==='codex'&&executable){state=codexAuth?.ready?'configured':'installed';detail=codexAuth?.ready?'Codex CLI terdeteksi dan login aktif.':codexProbeMessage(codexAuth);}
+   else if(agent.id==='github-copilot'&&executable){state=copilotReady?'configured':'installed';detail=copilotReady?'GitHub Copilot CLI terdeteksi dan login aktif pada sesi ini.':'CLI terdeteksi, tetapi login Copilot belum terverifikasi. Login lalu kirim satu permintaan uji.';}
+   else if(['cursor','claude'].includes(agent.id)&&executable){const verified=this.verifiedExecutors.has(agent.id);state=verified?'configured':'installed';detail=verified?'CLI executor berhasil memberikan respons pada sesi ini.':'CLI terpasang; autentikasi dan respons nyata belum diverifikasi oleh HumanALE.';}
    else if(executable){state='installed';detail='CLI/aplikasi lokal terdeteksi.';}
    else{state='setup';detail=agent.method.includes('MCP')?'Belum terdeteksi lokal; integrasi MCP tetap didukung oleh produknya.':'Belum dikonfigurasi.';}
-   return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun:Boolean(agent.canRun&&executable&&(agent.id!=='codex'||codexAuth?.ready)),url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
+   const cursorClaude=['cursor','claude'].includes(agent.id)
+    ?cursorClaudeReadiness({installed:Boolean(executable),verified:this.verifiedExecutors.has(agent.id)})
+    :null;
+   const authenticated=agent.id==='github-copilot'&&copilotAuth?.authenticated===true;
+   const verified=agent.id==='codex'?codexAuth?.ready===true:agent.id==='github-copilot'?copilotAuth?.verified===true:cursorClaude?.verified===true;
+   const structuredReady=Boolean(agent.canRun&&executable&&(
+    agent.id==='github-copilot'?copilotReady:
+    agent.id==='codex'?verified:
+    cursorClaude?cursorClaude.structuredReady:true
+   ));
+   // Cursor and Claude may be used for a first, read-only Analyze request.
+   // They only join multi-agent scheduling after that request returns real text.
+   const canRun=Boolean(agent.canRun&&executable&&(cursorClaude?cursorClaude.canRun:structuredReady));
+   return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun,structuredReady,verified,authenticated,url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
   }));
-  const structuredExecutors=rows.filter(row=>['github-copilot','codex','cursor','claude'].includes(row.id)&&row.canRun);
+  const structuredExecutors=rows.filter(row=>['github-copilot','codex','cursor','claude'].includes(row.id)&&row.structuredReady);
   const orchestrator=rows.find(row=>row.id==='humanale-orchestrator');
   if(orchestrator){
    orchestrator.state=structuredExecutors.length?'configured':'setup';
    orchestrator.canRun=structuredExecutors.length>0;
+   orchestrator.structuredReady=structuredExecutors.length>0;
+   orchestrator.verified=structuredExecutors.length>0;
    orchestrator.detail=structuredExecutors.length
     ?'Pipeline terstruktur siap: Planner membaca, Worker mengerjakan dengan izin terbatas, Reviewer memeriksa ulang. Executor: '+structuredExecutors.map(row=>row.name).join(', ')+'.'
     :'Pasang/login minimal satu executor: GitHub Copilot, OpenAI Codex, Cursor, atau Claude Code.';
@@ -251,6 +284,13 @@ export class DeveloperAgentHub{
    if(id==='codex'){
     const auth=await codexLoginStatus(executable,cwd);
     if(!auth.ready)continue;
+   }else if(id==='github-copilot'){
+    let auth=null;try{auth=await this.copilotStatus();}catch{}
+    if(!copilotRuntimeReady(auth))continue;
+   }else if(['cursor','claude'].includes(id)){
+    if(!this.verifiedExecutors.has(id))continue;
+    const probe=await runProcess(executable,['--version'],{cwd,timeout:8000});
+    if(probe.code!==0||probe.timedOut)continue;
    }else{
     const probe=await runProcess(executable,['--version'],{cwd,timeout:8000});
     if(probe.code!==0||probe.timedOut)continue;
@@ -355,6 +395,7 @@ export class DeveloperAgentHub{
     return code===0?finish(null,{id,name:agent.name,mode,text:stdout.trim()||'Agent selesai tanpa output teks.'}):finish(new Error((stderr||stdout||agent.name+' gagal dijalankan.').trim()));
    });
   });
+  if(['cursor','claude'].includes(id)&&typeof directResult?.text==='string'&&directResult.text.trim()&&directResult.text!=='Agent selesai tanpa output teks.')this.verifiedExecutors.add(id);
   if(mode==='work'){
    const inspection=await this.maintenanceTransaction.inspect();
    if(!inspection.allowed)throw maintenanceChangeSetError(inspection);
