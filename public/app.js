@@ -434,7 +434,7 @@ function humanaleVisualStudioSnapshot(){
   connections:connectionIds.filter(id=>snapshot.regions?.[id]).map(id=>({id,status:snapshot.regions[id].status})),
   timeline:humanaleVisualEvents,
   skills:[...brainSkills,...runtimeOnlySkills],
-  skillCounts:skillSnapshot.counts||{},
+  skillCounts:{...(skillSnapshot.counts||{}),total:brainSkills.length+runtimeOnlySkills.length},
   skillRuntime
  };
 }
