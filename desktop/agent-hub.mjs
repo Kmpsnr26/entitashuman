@@ -260,6 +260,8 @@ export class DeveloperAgentHub{
   if(orchestrator){
    orchestrator.state=structuredExecutors.length?'configured':'setup';
    orchestrator.canRun=structuredExecutors.length>0;
+   orchestrator.structuredReady=structuredExecutors.length>0;
+   orchestrator.verified=structuredExecutors.length>0;
    orchestrator.detail=structuredExecutors.length
     ?'Pipeline terstruktur siap: Planner membaca, Worker mengerjakan dengan izin terbatas, Reviewer memeriksa ulang. Executor: '+structuredExecutors.map(row=>row.name).join(', ')+'.'
     :'Pasang/login minimal satu executor: GitHub Copilot, OpenAI Codex, Cursor, atau Claude Code.';
