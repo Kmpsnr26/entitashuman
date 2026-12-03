@@ -533,3 +533,25 @@ test('Copilot login success is retained as authenticated but not request-verifie
   assert.equal(status.verified, false);
   assert.equal(status.authenticated, true);
 });
+
+
+test('Copilot bridge uses documented current prompt and privacy flags for direct online requests', async () => {
+  let captured = null;
+  const bridge = new CopilotBridge({
+    findExecutable: async () => 'copilot-test',
+    runImpl: async (_executable, args) => {
+      captured = args;
+      return { code: 0, stdout: 'Balasan Copilot nyata (fixture).', stderr: '' };
+    }
+  });
+
+  const result = await bridge.ask({ message: 'Jelaskan hasil pemeriksaan ini.' });
+  assert.equal(result.text, 'Balasan Copilot nyata (fixture).');
+  assert.ok(captured.includes('-p'));
+  assert.ok(captured.includes('--output-format=text'));
+  assert.ok(captured.includes('--available-tools=view'));
+  assert.ok(captured.includes('--sync-session=off'));
+  assert.ok(!captured.includes('--no-remote-export'));
+  assert.ok(!captured.includes('--allow-all'));
+  assert.ok(!captured.includes('--yolo'));
+});
