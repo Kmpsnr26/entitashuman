@@ -203,11 +203,23 @@ export function createNaraSkillRuntime({
       if (!result || typeof result.text !== 'string' || !result.text.trim()) {
         throw new Error('Pipeline Agent Hub tidak menghasilkan laporan yang dapat diverifikasi.');
       }
+      const stages = Array.isArray(result.stages) ? result.stages : [];
+      const completedStage = role => stages.find(stage =>
+        stage?.role === role
+        && typeof stage?.agent === 'string' && stage.agent.trim()
+        && typeof stage?.text === 'string' && stage.text.trim()
+      );
+      const planner = completedStage('planner');
+      const worker = completedStage('worker');
+      const reviewer = completedStage('reviewer');
+      if (!planner || !worker || !reviewer || worker.agent === reviewer.agent) {
+        throw new Error('Kolaborasi Agent belum terbukti: Planner, Worker, dan Reviewer harus memiliki hasil nyata; Reviewer harus berbeda dari Worker.');
+      }
       return {
         provider: 'specialist-agents',
         mode: 'analyze',
         nara: result.nara || null,
-        stages: safeAgentStages(result.stages),
+        stages: safeAgentStages([planner, worker, reviewer]),
         text: result.text.trim()
       };
     }
