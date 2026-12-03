@@ -123,7 +123,7 @@ export class NaraAgentCoordinator{
       const worker=completedStage('worker');
       const reviewer=completedStage('reviewer');
       if(pipelineRequired&&(!planner||!worker||!reviewer||worker.agent===reviewer.agent)){
-        const error=new Error('Agent Hub belum membuktikan Planner, Worker, dan Reviewer dengan output nyata serta Reviewer independen.');
+        const error=new Error('Agent Hub belum membuktikan Planner, Worker, dan Reviewer dengan output nyata serta reviewer independen.');
         error.code='AGENT_PIPELINE_EVIDENCE_REQUIRED';error.category='verification';throw error;
       }
       const reviewerStages=Array.isArray(result?.stages)?result.stages.filter(stage=>stage?.role==='reviewer'):[];
