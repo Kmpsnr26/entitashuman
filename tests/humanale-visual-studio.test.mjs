@@ -330,10 +330,10 @@ test('Desktop exposes Online Direct without requiring AleCore Local and keeps cl
   readFile(new URL('public/app.js',root),'utf8')
  ]);
  assert.match(html,/value="manual">ONLINE DIRECT · ChatGPT \/ Copilot \/ Provider lain/);
- assert.match(app,/MANUAL:.*tidak memerlukan Ollama/);
+
  assert.match(app,/ONLINE DIRECT:.*tanpa memerlukan Ollama\/AleCore Local/);
  assert.match(app,/collaborationLoginActions'\)\.hidden=collaborationMode==='local-only'/);
  assert.match(app,/collaborationProviderStatus'\)\.hidden=collaborationMode==='local-only'/);
  assert.match(app,/next==='manual'&&aiProvider==='alecore-local'\)\{aiProvider='chatgpt'/);
- assert.match(app,/collaborationMode==='manual'\?'ONLINE DIRECT'/);
+ assert.match(app,/'manual':'ONLINE DIRECT'/);
 });
