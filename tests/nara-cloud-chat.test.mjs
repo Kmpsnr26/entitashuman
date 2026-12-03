@@ -318,6 +318,9 @@ test('desktop integration keeps chat owner-gated and makes cloud consent explici
   assert.match(renderer, /if\(aiProvider==='nara-cloud'\)/);
   assert.match(renderer,/selectedMemorySource\(\)==='local'\?await prepareDesktopMemoryContext/);
   assert.match(renderer,/Sumber Memory Cloud tidak diambil untuk percakapan ini/);
+  assert.match(renderer,/prepareCloudMemoryContext\\(target,provider\\)/);
+  assert.match(renderer,/Gunakan context cloud ini untuk/);
+  assert.match(renderer,/prepareEffectiveMemoryContext\\(text,'reasoner',aiProvider\\)/);
   assert.match(html, /id="naraCloudConsent" type="checkbox"/);
   assert.doesNotMatch(html, /id="naraCloudConsent" type="checkbox" checked/);
   assert.match(context, /init\.signal\s*\?\?\s*AbortSignal\.timeout/);
