@@ -391,7 +391,7 @@ else{
    cloudAllowedOrigins=new Set();
    cloudMemory=new AleCoreCloudContextClient({origin:''});
   }
-  agentHub=new DeveloperAgentHub();
+  agentHub=new DeveloperAgentHub({copilotStatus:()=>bridges.copilot.status()});
   naraAgentCoordinator=createAleCoreAgentCoordinator({nara,agentHub}).bind();
   multiAiCoordinator=new AleCoreMultiAICoordinator({bridges,agentHub,agentCoordinator:naraAgentCoordinator});
   const {createNaraSkillRuntime}=await import('./nara-skill-runtime.mjs');
