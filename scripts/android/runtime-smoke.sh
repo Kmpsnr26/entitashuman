@@ -167,7 +167,7 @@ node - "$evidence" "$app_id" <<'JS'
 const fs=require('node:fs');
 const [directory,appId]=process.argv.slice(2);
 const result={schema:'humanale-android-nara-live-kvm/1',status:'passed',appId,nativeRuntimeActivityOpened:true,returnedToMainActivity:true,productionServerContacted:false};
-fs.writeFileSync(directory+'/nara-live-activity-result.json',JSON.stringify(result,null,2)+'\\n');
+fs.writeFileSync(directory+'/nara-live-activity-result.json',JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify(result,null,2));
 JS
 stage='Native process, foreground and crash checks'; diagnostic_file="$evidence/crash.txt"
