@@ -147,7 +147,14 @@ test('real HumanALE Orchestrator runs Planner → Worker → Reviewer and retain
  const executors=await structuredExecutorFixture(t);
  bindStructuredExecutorFixture(t,{...executors,value:'2'});
  const spawns=[];
- const hub=new DeveloperAgentHub({beforeExecutorSpawn:info=>spawns.push({id:info.id,mode:info.mode})});
+ const hub=new DeveloperAgentHub({
+  beforeExecutorSpawn:info=>spawns.push({id:info.id,mode:info.mode}),
+  copilotStatus:async()=>({installed:true,authenticated:true,verified:false,busy:false})
+ });
+ // The fixture CLI has already returned successful authenticated-session evidence
+ // in this test; executable discovery alone is deliberately insufficient.
+ hub.verifiedExecutors.add('cursor');
+ hub.verifiedExecutors.add('claude');
  hub.setProjectRoot(root);
  const transactions=[];
  const broker=createTrustedMaintenanceBroker({
@@ -181,7 +188,14 @@ test('real HumanALE Orchestrator rolls back a worker patch when trusted npm test
  const executors=await structuredExecutorFixture(t);
  bindStructuredExecutorFixture(t,{...executors,value:'3'});
  const spawns=[];
- const hub=new DeveloperAgentHub({beforeExecutorSpawn:info=>spawns.push({id:info.id,mode:info.mode})});
+ const hub=new DeveloperAgentHub({
+  beforeExecutorSpawn:info=>spawns.push({id:info.id,mode:info.mode}),
+  copilotStatus:async()=>({installed:true,authenticated:true,verified:false,busy:false})
+ });
+ // The fixture CLI has already returned successful authenticated-session evidence
+ // in this test; executable discovery alone is deliberately insufficient.
+ hub.verifiedExecutors.add('cursor');
+ hub.verifiedExecutors.add('claude');
  hub.setProjectRoot(root);
  const transactions=[];
  const broker=createTrustedMaintenanceBroker({
