@@ -408,7 +408,8 @@ router.post("/providers/:id/test", aiLimiter, requireTrustedOrigin, requireJsonC
   if (!MANAGED_PROVIDER_IDS.includes(id as ManagedProviderId)) return res.status(400).json({ error: "INVALID_PROVIDER" });
   try {
     const result = await gateway.generate({ message: "Reply with exactly: NARA_PROVIDER_TEST_OK", history: [] }, { provider: id });
-    return res.json({ ok: true, provider: result.provider, model: result.model, responseReceived: Boolean(result.text.trim()) });
+    if (!result.text.trim()) return res.status(502).json({ error: "AI_PROVIDER_EMPTY_RESPONSE" });
+    return res.json({ ok: true, provider: result.provider, model: result.model, responseReceived: true });
   } catch (error) {
     const failure = publicError(error);
     return res.status(failure.status).json({ error: failure.code });
