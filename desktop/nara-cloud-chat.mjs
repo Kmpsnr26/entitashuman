@@ -335,9 +335,11 @@ export class NaraCloudFallbackCoordinator {
       ? 'NARA Cloud tidak dipanggil karena izin berbagi untuk pesan ini belum diberikan; jawaban diproses oleh AleCore Local.'
       : reason === 'image-kept-local'
         ? 'Foto dan pesan diproses secara lokal; NARA Cloud tidak dipanggil.'
-        : fallbackUsed
+        : fallbackUsed && cloudShared
           ? 'NARA Cloud tidak menyelesaikan jawaban sebelum token pertama; AleCore Local mengambil alih. Pesan mungkin sudah diterima server NARA Cloud.'
-          : 'Jawaban diproses oleh AleCore Local tanpa mengirim pesan ke NARA Cloud.';
+          : fallbackUsed
+            ? 'NARA Cloud tidak dapat dipakai sebelum pesan dikirim; AleCore Local mengambil alih tanpa mengirim pesan ke Cloud.'
+            : 'Jawaban diproses oleh AleCore Local tanpa mengirim pesan ke NARA Cloud.';
 
     return {
       ...result,
