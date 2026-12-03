@@ -30,6 +30,7 @@ function createRuntime(options = {}) {
     runtime: createNaraSkillRuntime({
       bridges,
       agentHub: options.agentHub,
+      agentCoordinator: options.agentCoordinator,
       nara: options.nara
     })
   };
@@ -113,12 +114,17 @@ test('ChatGPT and Copilot skills call their authenticated runtime bridges only a
   assert.equal(bridges.copilot.calls.length, 1);
 });
 
-test('Agent Hub skill requires consent, a Git checkout and two distinct executors, then runs analysis only', async () => {
+test('Agent skill runs through NARA Goal/Autopilot coordinator after consent and executor readiness', async () => {
   let runRequest = null;
+  let runCalled = false;
   const agentHub = {
     async projectRootReady() { return true; },
-    async availableStructuredExecutors() { return ['codex', 'github-copilot']; },
+    async availableStructuredExecutors() { return ['codex', 'github-copilot']; }
+  };
+  const agentCoordinator = {
+    canRun() { return true; },
     async run(value) {
+      runCalled = true;
       runRequest = value;
       return {
         text: 'Laporan analisis terverifikasi.',
@@ -126,11 +132,12 @@ test('Agent Hub skill requires consent, a Git checkout and two distinct executor
           { role: 'planner', agent: 'codex', text: 'Rencana.' },
           { role: 'worker', agent: 'github-copilot', text: 'Analisis.' },
           { role: 'reviewer', agent: 'codex', text: 'Review.' }
-        ]
+        ],
+        nara: { goalStatus: 'complete', goalId: 'goal-1', taskId: 'task-1' }
       };
     }
   };
-  const { runtime } = createRuntime({ agentHub });
+  const { runtime } = createRuntime({ agentHub, agentCoordinator });
 
   const result = await runtime.execute({
     skillId: 'agents',
@@ -139,6 +146,7 @@ test('Agent Hub skill requires consent, a Git checkout and two distinct executor
   });
 
   assert.equal(result.ok, true);
+  assert.equal(runCalled, true);
   assert.equal(result.output.provider, 'specialist-agents');
   assert.equal(runRequest.id, 'humanale-orchestrator');
   assert.equal(runRequest.mode, 'analyze');
@@ -146,38 +154,45 @@ test('Agent Hub skill requires consent, a Git checkout and two distinct executor
   assert.deepEqual(result.output.stages.map(item => item.role), ['planner', 'worker', 'reviewer']);
 });
 
-test('Agent Hub skill refuses single-executor or missing-checkout setups without invoking work', async () => {
+test('Agent skill refuses unavailable executors, checkout or active NARA tasks without invoking the coordinator', async () => {
   let runCalled = false;
-  const agentHub = {
+  const coordinator = { canRun: () => true, async run() { runCalled = true; } };
+  const baseHub = {
     async projectRootReady() { return true; },
-    async availableStructuredExecutors() { return ['codex']; },
-    async run() { runCalled = true; throw new Error('must not run'); }
+    async availableStructuredExecutors() { return ['codex']; }
   };
-  const { runtime } = createRuntime({ agentHub });
-
-  const result = await runtime.execute({
-    skillId: 'agents',
-    input: { message: 'Audit Agent Hub.' },
-    allowCloud: true
+  const single = createRuntime({ agentHub: baseHub, agentCoordinator: coordinator });
+  const singleResult = await single.runtime.execute({
+    skillId: 'agents', input: { message: 'Audit Agent Hub.' }, allowCloud: true
   });
-
-  assert.equal(result.ok, false);
-  assert.equal(result.execution.status, 'FAILED');
+  assert.equal(singleResult.ok, false);
+  assert.equal(singleResult.execution.status, 'FAILED');
   assert.equal(runCalled, false);
 
   const noCheckout = createRuntime({
     agentHub: {
       async projectRootReady() { return false; },
-      async availableStructuredExecutors() { return ['codex', 'github-copilot']; },
-      async run() { runCalled = true; }
-    }
+      async availableStructuredExecutors() { return ['codex', 'github-copilot']; }
+    },
+    agentCoordinator: coordinator
   });
-  const blocked = await noCheckout.runtime.execute({
-    skillId: 'agents',
-    input: { message: 'Audit Agent Hub.' },
-    allowCloud: true
+  const noCheckoutResult = await noCheckout.runtime.execute({
+    skillId: 'agents', input: { message: 'Audit Agent Hub.' }, allowCloud: true
   });
-  assert.equal(blocked.ok, false);
+  assert.equal(noCheckoutResult.ok, false);
+  assert.equal(runCalled, false);
+
+  const busy = createRuntime({
+    agentHub: {
+      async projectRootReady() { return true; },
+      async availableStructuredExecutors() { return ['codex', 'github-copilot']; }
+    },
+    agentCoordinator: { canRun: () => false, async run() { runCalled = true; } }
+  });
+  const busyResult = await busy.runtime.execute({
+    skillId: 'agents', input: { message: 'Audit Agent Hub.' }, allowCloud: true
+  });
+  assert.equal(busyResult.ok, false);
   assert.equal(runCalled, false);
 });
 
@@ -228,7 +243,7 @@ test('desktop preload exposes skill execution and IPC keeps Owner authorization 
   assert.match(handler, /if\(!ownerTrusted\(e\)\)/);
   assert.match(handler, /naraSkillRuntime\.execute/);
   assert.match(handler, /allowCloud:value\?\.allowCloud===true/);
-  assert.match(handler, /validateMemoryContext\(value\?\.input\?\.memoryContext,\{allowedTargets:\['reasoner'\]\}\)/);
+  assert.match(handler, /validateMemoryContext\(value\?\.input\?\.memoryContext,\{allowedTargets:value\?\.skillId==='agents'\?\['planner','agent'\]:\['reasoner'\]\}\)/);
 });
 
 test('Agent Hub only treats Copilot as runnable after session authentication or a successful request', async () => {
