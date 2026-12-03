@@ -531,7 +531,17 @@ else{
   });
   ipcMain.handle('dudidam:nara-skill-run',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await naraSkillRuntime.execute({skillId:value?.skillId,input:value?.input,allowCloud:value?.allowCloud===true});}
+   let memoryContext=null;
+   try{memoryContext=validateMemoryContext(value?.input?.memoryContext,{allowedTargets:['reasoner']});}
+   catch(error){
+    nara.dispatch('context.blocked',{target:'reasoner',reason:'invalid-skill-packet',source:'desktop-skill'});
+    return {ok:false,error:error.message};
+   }
+   if(memoryContext)nara.dispatch('context.used',{target:'reasoner',count:memoryContext.count,chars:memoryContext.chars,source:'desktop-skill'});
+   const input=value?.input&&typeof value.input==='object'&&!Array.isArray(value.input)
+    ?{...value.input,memoryContext}
+    :{memoryContext};
+   try{return await naraSkillRuntime.execute({skillId:value?.skillId,input,allowCloud:value?.allowCloud===true});}
    catch(error){return {ok:false,error:error.message};}
   });
   ipcMain.handle('dudidam:nara-test-scenarios',e=>ownerTrusted(e)?{ok:true,scenarios:listHumanALETestScenarios()}:{error:'Akses ditolak.'});
