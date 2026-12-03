@@ -3,7 +3,7 @@ name: NARA Cloud Node 24 Compatibility (Experimental)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+    branches: [main, "codex/neon-opencode-integration-20261202"]
     paths:
       - "nara-cloud/**"
       - ".github/workflows/nara-cloud-node24-compat.yml"
