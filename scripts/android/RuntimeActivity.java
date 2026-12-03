@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.net.http.SslError;
 import android.os.Bundle;
+import android.os.Build;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
@@ -31,6 +34,7 @@ public class RuntimeActivity extends Activity {
     private URI auth;
     private TextView source;
     private boolean failed;
+    private OnBackInvokedCallback backCallback;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -100,6 +104,11 @@ public class RuntimeActivity extends Activity {
         });
         layout.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(layout);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backCallback = this::goBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
         webView.loadUrl(target.toASCIIString());
     }
 
@@ -112,6 +121,10 @@ public class RuntimeActivity extends Activity {
     }
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            backCallback = null;
+        }
         if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; }
         super.onDestroy();
     }
