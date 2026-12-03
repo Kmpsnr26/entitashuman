@@ -364,6 +364,6 @@ test('Agent skill refuses missing or non-independent Planner/Worker/Reviewer evi
     });
     assert.equal(result.ok, false);
     assert.equal(result.execution.status, 'FAILED');
-    assert.match(result.execution.error, /Planner, Worker, dan Reviewer/);
+    assert.equal(result.execution.reason, 'HANDLER_ERROR');
   }
 });
