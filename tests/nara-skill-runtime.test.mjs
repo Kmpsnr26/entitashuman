@@ -228,6 +228,7 @@ test('desktop preload exposes skill execution and IPC keeps Owner authorization 
   assert.match(handler, /if\(!ownerTrusted\(e\)\)/);
   assert.match(handler, /naraSkillRuntime\.execute/);
   assert.match(handler, /allowCloud:value\?\.allowCloud===true/);
+  assert.match(handler, /validateMemoryContext\(value\?\.input\?\.memoryContext,\{allowedTargets:\['reasoner'\]\}\)/);
 });
 
 test('Agent Hub only treats Copilot as runnable after session authentication or a successful request', async () => {
