@@ -204,9 +204,11 @@ test('an interrupted stream after the first delta is not mixed with a second loc
   const response = new Response(new ReadableStream({
     start(controller) {
       controller.enqueue(new TextEncoder().encode('event: delta\ndata: {"text":"sebagian"}\n\n'));
+    },
+    pull(controller) {
       controller.error(new Error('network closed'));
     }
-  }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  }, { highWaterMark: 0 }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
   const cloud = fakeContext({ response });
   const local = fakeLocal();
   const coordinator = new NaraCloudFallbackCoordinator({
