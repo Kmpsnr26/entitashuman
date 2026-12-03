@@ -337,3 +337,11 @@ test('Desktop exposes Online Direct without requiring AleCore Local and keeps cl
  assert.match(app,/next==='manual'&&aiProvider==='alecore-local'\)\{aiProvider='chatgpt'/);
  assert.match(app,/'manual':'ONLINE DIRECT'/);
 });
+
+
+test('fresh HumanALE Desktop sessions start Online Direct while saved collaboration preferences are preserved',async()=>{
+ const app=await readFile(new URL('public/app.js',root),'utf8');
+ assert.match(app,/let collaborationMode=desktop\?\(\['auto','full-team','local-only','manual'\]\.includes\(localStorage\.getItem\('alecore-collaboration-mode'\)\)\?localStorage\.getItem\('alecore-collaboration-mode'\):'manual'\):'auto'/);
+ assert.match(app,/if\(desktop&&collaborationMode!=='manual'\)aiProvider='alecore-local'/);
+ assert.match(app,/next==='manual'&&aiProvider==='alecore-local'\)\{aiProvider='chatgpt'/);
+});
