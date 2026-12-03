@@ -196,6 +196,12 @@ export function copilotRuntimeReady(status={}){
  return status?.installed===true&&status?.busy!==true&&(status?.authenticated===true||status?.verified===true);
 }
 
+export function cursorClaudeReadiness({installed=false,verified=false}={}){
+ const present=installed===true;
+ const proven=present&&verified===true;
+ return Object.freeze({canRun:present,structuredReady:proven,verified:proven});
+}
+
 export class DeveloperAgentHub{
  constructor({processTerminator=terminateMaintenanceProcessTree,timeoutForMode=agentTimeoutMs,beforeExecutorSpawn=()=>{},copilotStatus=async()=>null}={}){
   if(typeof processTerminator!=='function'||typeof timeoutForMode!=='function'||typeof beforeExecutorSpawn!=='function'||typeof copilotStatus!=='function')throw new TypeError('Trusted process lifecycle hooks must be functions.');
@@ -234,15 +240,17 @@ export class DeveloperAgentHub{
    else if(['cursor','claude'].includes(agent.id)&&executable){const verified=this.verifiedExecutors.has(agent.id);state=verified?'configured':'installed';detail=verified?'CLI executor berhasil memberikan respons pada sesi ini.':'CLI terpasang; autentikasi dan respons nyata belum diverifikasi oleh HumanALE.';}
    else if(executable){state='installed';detail='CLI/aplikasi lokal terdeteksi.';}
    else{state='setup';detail=agent.method.includes('MCP')?'Belum terdeteksi lokal; integrasi MCP tetap didukung oleh produknya.':'Belum dikonfigurasi.';}
-   const verified=agent.id==='codex'?codexAuth?.ready===true:agent.id==='github-copilot'?copilotReady:['cursor','claude'].includes(agent.id)?this.verifiedExecutors.has(agent.id):false;
+   const cursorClaude=['cursor','claude'].includes(agent.id)
+    ?cursorClaudeReadiness({installed:Boolean(executable),verified:this.verifiedExecutors.has(agent.id)})
+    :null;
+   const verified=agent.id==='codex'?codexAuth?.ready===true:agent.id==='github-copilot'?copilotReady:cursorClaude?.verified===true;
    const structuredReady=Boolean(agent.canRun&&executable&&(
-    ['github-copilot','codex','cursor','claude'].includes(agent.id)?verified:true
+    ['github-copilot','codex'].includes(agent.id)?verified:
+    cursorClaude?cursorClaude.structuredReady:true
    ));
    // Cursor and Claude may be used for a first, read-only Analyze request.
    // They only join multi-agent scheduling after that request returns real text.
-   const canRun=Boolean(agent.canRun&&executable&&(
-    ['cursor','claude'].includes(agent.id)?true:structuredReady
-   ));
+   const canRun=Boolean(agent.canRun&&executable&&(cursorClaude?cursorClaude.canRun:structuredReady));
    return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun,structuredReady,verified,url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
   }));
   const structuredExecutors=rows.filter(row=>['github-copilot','codex','cursor','claude'].includes(row.id)&&row.structuredReady);
