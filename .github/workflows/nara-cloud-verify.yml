@@ -194,3 +194,87 @@ jobs:
             artifacts/nara-neural-live-report.json
           if-no-files-found: warn
           retention-days: 7
+
+
+  nara-cloud-arm64:
+    name: NARA Cloud ARM64 compatibility
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: nara
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: nara
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nara -d nara"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://nara:test-password@127.0.0.1:5432/nara
+      BIND_HOST: 127.0.0.1
+      AUTH_PORT: 4100
+      NARA_PORT: 4200
+      PUBLIC_AUTH_ORIGIN: http://127.0.0.1:4100
+      PUBLIC_NARA_ORIGIN: http://127.0.0.1:4200
+      AUTH_SESSION_SECRET: test-auth-session-secret-2026-at-least-32-characters
+      NARA_SESSION_SECRET: test-nara-session-secret-2026-at-least-32-characters
+      TICKET_PEPPER: test-ticket-pepper-secret-2026-at-least-32-characters
+
+    defaults:
+      run:
+        working-directory: nara-cloud
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Node 22 on ARM64
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+
+      - name: Confirm runtime architecture
+        run: |
+          node --version
+          node -p "process.platform + '/' + process.arch"
+          test "$(node -p 'process.arch')" = "arm64"
+
+      - name: Install locked dependencies on ARM64
+        run: npm ci
+
+      - name: Verify native Argon2 hashing on ARM64
+        run: |
+          node --input-type=module -e '
+            import argon2 from "argon2";
+            const hash = await argon2.hash("nara-arm64-preflight-test");
+            if (!(await argon2.verify(hash, "nara-arm64-preflight-test"))) {
+              throw new Error("Argon2 ARM64 verification failed");
+            }
+            console.log("ARGON2_ARM64_PASS");
+          '
+
+      - name: Record resolved dependency versions
+        run: npm ls --depth=0
+
+      - name: Apply PostgreSQL migrations on ARM64
+        run: npm run db:migrate
+
+      - name: Verify database-backed security flows on ARM64
+        run: npm run test:db
+
+      - name: Run NARA Owner SSO and runtime E2E on ARM64
+        run: npm run test:e2e
+
+      - name: Verify TypeScript and unit security tests on ARM64
+        run: npm run verify
+
+      - name: Audit high severity dependencies on ARM64
+        run: npm audit --audit-level=high
