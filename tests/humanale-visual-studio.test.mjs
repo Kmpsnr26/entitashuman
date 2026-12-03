@@ -316,3 +316,9 @@ test('separate Visual Studio panel requests a fresh runtime snapshot after skill
  const app=await readFile(new URL('public/app.js',root),'utf8');
  assert.match(app,/if\(panelOnly\)\{panelChannel\?\.postMessage\?\.\(\{type:'humanale-visual-studio-request',force:Boolean\(force\)\}\);return latestNaraSkillSnapshot;\}/);
 });
+
+
+test('Visual Studio total skill count includes runtime-only providers such as ChatGPT',async()=>{
+ const app=await readFile(new URL('public/app.js',root),'utf8');
+ assert.match(app,/skillCounts:\{\.\.\.\(skillSnapshot\.counts\|\|\{\}\),total:brainSkills\.length\+runtimeOnlySkills\.length\}/);
+});
