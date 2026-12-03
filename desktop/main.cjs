@@ -9,7 +9,7 @@ const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
 
 let voiceRequests;
-let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,multiAiCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
+let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,multiAiCoordinator,naraSkillRuntime,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
 let cloudAllowedOrigins=new Set();
 let announceNaraEvent=()=>{};
 let networkStudioStopPromise=null,networkStudioOpenPromise=null,networkStudioQuitReady=false,ciSmokeOwnerPassword='';
@@ -394,6 +394,8 @@ else{
   agentHub=new DeveloperAgentHub();
   naraAgentCoordinator=createAleCoreAgentCoordinator({nara,agentHub}).bind();
   multiAiCoordinator=new AleCoreMultiAICoordinator({bridges,agentHub,agentCoordinator:naraAgentCoordinator});
+  const {createNaraSkillRuntime}=await import('./nara-skill-runtime.mjs');
+  naraSkillRuntime=createNaraSkillRuntime({bridges,agentHub,nara});
   const savedProjectRoot=await readProjectRoot();if(savedProjectRoot)agentHub.setProjectRoot(savedProjectRoot);
   void bootstrapNaraConnections({bridges,agentHub,nara}).catch(()=>{
    try{nara.dispatch('startup.connections',{pending:false},{source:'startup-connections'});}catch{}
@@ -519,12 +521,18 @@ else{
     if(!ciSmoke){try{agents=(await agentHub.status())?.agents||[];}catch{}}
     naraSkillCache={at:now,agents};
    }
-   return createSkillSnapshot({brainState:nara.snapshot(),agents:naraSkillCache.agents});
+   const brainSkills=createSkillSnapshot({brainState:nara.snapshot(),agents:naraSkillCache.agents});
+   return {...brainSkills,runtime:naraSkillRuntime.snapshot()};
   };
   ipcMain.handle('dudidam:nara-skill-snapshot',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    try{return {ok:true,skills:await readNaraSkillSnapshot(Boolean(value?.force))};}
    catch(error){return {error:error.message};}
+  });
+  ipcMain.handle('dudidam:nara-skill-run',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return await naraSkillRuntime.execute({skillId:value?.skillId,input:value?.input,allowCloud:value?.allowCloud===true});}
+   catch(error){return {ok:false,error:error.message};}
   });
   ipcMain.handle('dudidam:nara-test-scenarios',e=>ownerTrusted(e)?{ok:true,scenarios:listHumanALETestScenarios()}:{error:'Akses ditolak.'});
   ipcMain.handle('dudidam:nara-test-scenario',async(e,value)=>{
