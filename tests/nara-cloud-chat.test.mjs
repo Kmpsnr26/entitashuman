@@ -87,6 +87,7 @@ test('NARA Cloud client streams SSE using Owner cookies and CSRF without sending
   assert.equal(request.headers['X-CSRF-Token'], csrf);
   assert.equal(request.headers.Origin, origin);
   assert.equal(request.headers.Referer, origin + '/');
+  assert.equal(request.signal instanceof AbortSignal, true);
   assert.equal(Object.hasOwn(request.headers, 'Authorization'), false);
   assert.deepEqual(JSON.parse(request.body), {
     message: 'Pesan terbaru',
@@ -315,4 +316,22 @@ test('desktop integration keeps chat owner-gated and makes cloud consent explici
   assert.match(html, /id="naraCloudConsent" type="checkbox"/);
   assert.doesNotMatch(html, /id="naraCloudConsent" type="checkbox" checked/);
   assert.match(context, /init\.signal\s*\?\?\s*AbortSignal\.timeout/);
+});
+
+test('cloud stream request includes only the approved message and omits local-only payloads', async () => {
+  const { ctx, calls } = fakeContext();
+  const client = new NaraCloudChatClient({ contextClient: ctx });
+  await client.ask({
+    message: 'Hanya pesan yang disetujui.',
+    history: [{ role: 'assistant', content: 'JANGAN DIKIRIM' }],
+    memoryContext: { approved: true, text: 'MEMORY LOKAL' },
+    image: 'data:image/jpeg;base64,QUJDRA=='
+  });
+
+  const payload = JSON.parse(calls[0].init.body);
+  assert.deepEqual(Object.keys(payload).sort(), ['history', 'message', 'provider']);
+  assert.equal(payload.message, 'Hanya pesan yang disetujui.');
+  assert.deepEqual(payload.history, []);
+  assert.equal(payload.provider, 'auto');
+  assert.doesNotMatch(calls[0].init.body, /JANGAN DIKIRIM|MEMORY LOKAL|QUJDRA/);
 });
