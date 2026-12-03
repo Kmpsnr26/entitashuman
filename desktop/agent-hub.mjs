@@ -59,6 +59,8 @@ async function locate(agent){
  const override=agent.envPath&&(process.env[agent.envPath]||'').trim();
  if(override&&await exists(override))return override;
  if(['github-copilot','agent-copilot'].includes(agent.id)&&process.platform==='win32'&&process.env.LOCALAPPDATA){
+  const userInstall=join(process.env.LOCALAPPDATA,'GitHubCopilotCLI','copilot.exe');
+  if(await exists(userInstall))return userInstall;
   const winget=join(process.env.LOCALAPPDATA,'Microsoft','WinGet','Links','copilot.exe');
   if(await exists(winget))return winget;
  }
