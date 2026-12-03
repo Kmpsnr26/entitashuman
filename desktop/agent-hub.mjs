@@ -243,15 +243,17 @@ export class DeveloperAgentHub{
    const cursorClaude=['cursor','claude'].includes(agent.id)
     ?cursorClaudeReadiness({installed:Boolean(executable),verified:this.verifiedExecutors.has(agent.id)})
     :null;
-   const verified=agent.id==='codex'?codexAuth?.ready===true:agent.id==='github-copilot'?copilotReady:cursorClaude?.verified===true;
+   const authenticated=agent.id==='github-copilot'&&copilotAuth?.authenticated===true;
+   const verified=agent.id==='codex'?codexAuth?.ready===true:agent.id==='github-copilot'?copilotAuth?.verified===true:cursorClaude?.verified===true;
    const structuredReady=Boolean(agent.canRun&&executable&&(
-    ['github-copilot','codex'].includes(agent.id)?verified:
+    agent.id==='github-copilot'?copilotReady:
+    agent.id==='codex'?verified:
     cursorClaude?cursorClaude.structuredReady:true
    ));
    // Cursor and Claude may be used for a first, read-only Analyze request.
    // They only join multi-agent scheduling after that request returns real text.
    const canRun=Boolean(agent.canRun&&executable&&(cursorClaude?cursorClaude.canRun:structuredReady));
-   return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun,structuredReady,verified,url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
+   return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun,structuredReady,verified,authenticated,url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
   }));
   const structuredExecutors=rows.filter(row=>['github-copilot','codex','cursor','claude'].includes(row.id)&&row.structuredReady);
   const orchestrator=rows.find(row=>row.id==='humanale-orchestrator');
