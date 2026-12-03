@@ -249,14 +249,15 @@ test('desktop preload exposes skill execution and IPC keeps Owner authorization 
   assert.match(handler, /validateMemoryContext\(value\?\.input\?\.memoryContext,\{allowedTargets:value\?\.skillId==='agents'\?\['planner','agent'\]:\['reasoner'\]\}\)/);
 });
 
-test('Agent Hub only treats Copilot as runnable after session authentication or a successful request', async () => {
+test('Agent Hub readiness requires authenticated Copilot and verified Cursor/Claude sessions', async () => {
   const source = await readFile(new URL('../desktop/agent-hub.mjs', import.meta.url), 'utf8');
   assert.match(source, /export function copilotRuntimeReady\(status=\{\}\)/);
+  assert.match(source, /status\?\.installed===true/);
   assert.match(source, /status\?\.authenticated===true\|\|status\?\.verified===true/);
   assert.match(source, /copilotStatus=async\(\)=>null/);
-  assert.match(source, /agent\.id!=='github-copilot'\|\|copilotReady/);
-  assert.match(source, /status\?\.installed===true/);
-  assert.match(source, /if\(id==='github-copilot'\)/);
+  assert.match(source, /const copilotReady=copilotRuntimeReady\(copilotAuth\)/);
+  assert.match(source, /if\(!this\.verifiedExecutors\.has\(id\)\)continue/);
+  assert.match(source, /this\.verifiedExecutors\.add\(id\)/);
 });
 
 test('agent runtime uses the NARA coordinator rather than bypassing Goal and Autopilot', async () => {
