@@ -208,7 +208,7 @@ export class NaraCloudContextClient {
           credentials:
             "include",
           signal:
-            AbortSignal.timeout(
+            init.signal ?? AbortSignal.timeout(
               15_000
             )
         }
