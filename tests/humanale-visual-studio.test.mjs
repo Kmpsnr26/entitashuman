@@ -310,3 +310,9 @@ test('Visual Studio routes skill execution through Owner IPC and requires one-sh
  assert.match(handler,/if\(!ownerTrusted\(e\)\)/);
  assert.match(handler,/naraSkillRuntime\.execute/);
 });
+
+
+test('separate Visual Studio panel requests a fresh runtime snapshot after skill execution',async()=>{
+ const app=await readFile(new URL('public/app.js',root),'utf8');
+ assert.match(app,/if\(panelOnly\)\{panelChannel\?\.postMessage\?\.\(\{type:'humanale-visual-studio-request',force:Boolean\(force\)\}\);return latestNaraSkillSnapshot;\}/);
+});
