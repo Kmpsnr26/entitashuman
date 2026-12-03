@@ -206,6 +206,7 @@ export function createNaraSkillRuntime({
       return {
         provider: 'specialist-agents',
         mode: 'analyze',
+        nara: result.nara || null,
         stages: safeAgentStages(result.stages),
         text: result.text.trim()
       };
