@@ -451,9 +451,7 @@ const humanaleVisualStudio=createHumanALEVisualStudio({
  onTestScenario:scenario=>runHumanALEVisualTest(scenario),
  onRunSkill:async(skillId,input,allowCloud)=>{
   if(!desktop?.naraSkillRun)return {ok:false,error:'Eksekusi skill hanya tersedia di HumanALE Desktop.'};
-  const result=await desktop.naraSkillRun({skillId,input,allowCloud:Boolean(allowCloud)});
-  try{await refreshNaraSkillSnapshot(true);}catch{}
-  return result;
+  return await desktop.naraSkillRun({skillId,input,allowCloud:Boolean(allowCloud)});
  },
  onRefresh:force=>refreshNaraSkillSnapshot(force),
  onToast:text=>toast(text)
