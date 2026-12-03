@@ -339,6 +339,22 @@ If a half-open probe is cancelled or abandoned by the client, NARA only releases
 Each half-open probe receives an internal lease ID. Only the currently active probe lease may close or re-open the half-open circuit. A normal request that started before the circuit opened, or an older released probe that completes late, is still counted in bounded telemetry but cannot override the newer breaker state.
 
 
+## OpenRouter provider
+
+OpenRouter is available as an optional server-side provider through the existing authenticated NARA AI Gateway. It uses the OpenAI-compatible Chat Completions endpoint at `https://openrouter.ai/api/v1/chat/completions`.
+
+Configure only on the NARA server:
+
+```env
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=openai/gpt-4o
+AI_PROVIDER_ORDER=openai,openrouter,gemini,anthropic,compatible
+```
+
+The OpenRouter endpoint is fixed in the server adapter; requests from the browser cannot supply a URL or API key. Leave `OPENROUTER_API_KEY` empty to keep this provider unconfigured. It is skipped during automatic routing and does not replace existing providers. The API key must never be placed in HumanALE web assets, desktop renderer code, Android resources, logs, or source control.
+
+Automated provider tests use a mocked fetch implementation and do not require a real key or paid request.
+
 ## Owner AI Provider Setup Panel
 
 After applying database migrations and signing in to the NARA Owner console, the **Pengaturan AI Provider** panel is available on the NARA home page.
