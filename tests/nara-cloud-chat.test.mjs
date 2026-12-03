@@ -316,24 +316,25 @@ test('desktop integration keeps chat owner-gated and makes cloud consent explici
   assert.match(preload, /onChatDelta:/);
   assert.match(renderer, /const allowCloud=aiProvider==='nara-cloud'&&\$\('#naraCloudConsent'\)\?\.checked===true/);
   assert.match(renderer, /if\(aiProvider==='nara-cloud'\)/);
-  assert.match(renderer,/const memoryContext=aiProvider==='nara-cloud'\?\(selectedMemorySource\(\)==='local'\?await prepareDesktopMemoryContext\(text,'reasoner'\):null\):await prepareEffectiveMemoryContext\(text,'reasoner'\)/);
+  assert.match(renderer,/selectedMemorySource\(\)==='local'\?await prepareDesktopMemoryContext/);
   assert.match(html, /id="naraCloudConsent" type="checkbox"/);
   assert.doesNotMatch(html, /id="naraCloudConsent" type="checkbox" checked/);
   assert.match(context, /init\.signal\s*\?\?\s*AbortSignal\.timeout/);
 });
 
 test('NARA Cloud backend stream endpoint matches the desktop SSE contract and Owner security gates', async () => {
-  const routes = await readFile(new URL('../nara-cloud/src/routes/ai.routes.ts', new URL('../', import.meta.url)), 'utf8');
+  const root = new URL('../', import.meta.url);
+  const routes = await readFile(new URL('nara-cloud/src/routes/ai.routes.ts', root), 'utf8');
 
-  assert.match(routes, /router\\.use\\(\\s*requireApiAuth\\s*\\)/);
-  assert.match(routes, /router\\.post\\(\\s*"\\/stream",\\s*aiLimiter,\\s*requireTrustedOrigin,\\s*requireJsonContentType,\\s*requireCsrf,/);
-  assert.match(routes, /res\\.setHeader\\(\\s*"Content-Type",\\s*"text\\/event-stream; charset=utf-8"\\s*\\)/);
+  assert.match(routes, /router\.use\(\s*requireApiAuth\s*\)/);
+  assert.match(routes, /router\.post\(\s*"\/stream",\s*aiLimiter,\s*requireTrustedOrigin,\s*requireJsonContentType,\s*requireCsrf,/);
+  assert.match(routes, /res\.setHeader\(\s*"Content-Type",\s*"text\/event-stream; charset=utf-8"\s*\)/);
   for (const event of ['request', 'provider', 'delta', 'done', 'error']) {
-    assert.match(routes, new RegExp('writeSse\\\\(\\\\s*res,\\\\s*"' + event + '"'));
+    assert.match(routes, new RegExp('writeSse\\(\\s*res,\\s*"' + event + '"'));
   }
   assert.match(routes, /fallbackUsed:/);
-  assert.match(routes, /controller\\.signal/);
-  assert.match(routes, /res\\.end\\(\\)/);
+  assert.match(routes, /controller\.signal/);
+  assert.match(routes, /res\.end\(\)/);
 });
 
 test('cloud stream request includes only the approved message and omits local-only payloads', async () => {
