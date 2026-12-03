@@ -191,7 +191,7 @@ export function codexWorkspaceWriteRefusal(text=''){
   /\bsandbox\b.{0,80}\b(?:read[- ]only|readonly)\b/.test(value);
 }
 export function copilotRuntimeReady(status={}){
- return status?.busy!==true&&(status?.authenticated===true||status?.verified===true);
+ return status?.installed===true&&status?.busy!==true&&(status?.authenticated===true||status?.verified===true);
 }
 
 export class DeveloperAgentHub{
