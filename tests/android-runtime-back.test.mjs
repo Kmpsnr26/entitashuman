@@ -9,9 +9,11 @@ test('Android 13+ NARA RuntimeActivity registers and unregisters the system back
   assert.match(activity,/import android\.window\.OnBackInvokedCallback;/);
   assert.match(activity,/import android\.window\.OnBackInvokedDispatcher;/);
   assert.match(activity,/Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.TIRAMISU/);
-  assert.match(activity,/getOnBackInvokedDispatcher\(\)\.registerOnBackInvokedCallback\(\s*OnBackInvokedDispatcher\.PRIORITY_DEFAULT, backCallback\)/);
+  assert.match(activity,/getOnBackInvokedDispatcher\(\)\.registerOnBackInvokedCallback\(\s*OnBackInvokedDispatcher\.PRIORITY_OVERLAY, backCallback\)/);
   assert.match(activity,/getOnBackInvokedDispatcher\(\)\.unregisterOnBackInvokedCallback\(backCallback\)/);
   assert.match(activity,/backCallback = this::goBack/);
+  assert.match(activity,/Native back callback invoked/);
+  assert.match(activity,/Finishing isolated NARA runtime viewer/);
 });
 
 test('Android manifest enables OnBackInvokedCallback and preserves legacy back handling',async()=>{
