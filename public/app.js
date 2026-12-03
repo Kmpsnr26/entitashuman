@@ -871,7 +871,7 @@ async function checkAI(){
    $('#login').hidden=true;$('#chatgptLink').hidden=true;$('#camera').disabled=!localReady;
    $('#aiStatus').textContent=cloudReady?'NARA Cloud · Owner terhubung':localReady?'NARA Cloud belum siap · AleCore Local tersedia':'NARA Cloud / AleCore Local belum siap';
    $('#apiDetail').textContent=cloudReady?'Sesi Owner aktif. AI online siap digunakan setelah persetujuan berbagi per pesan. Provider server dikelola melalui Konsol NARA Cloud.':localReady?(cloud?.loginRequired?'Login NARA Cloud diperlukan; AleCore Local siap menjadi jalur cadangan.':'NARA Cloud belum tersedia; pesan akan diproses lokal kecuali layanan Cloud pulih.'):'Aktifkan login NARA Cloud atau siapkan Ollama beserta model AleCore Local di komputer ini.';
-   $('#chatNote').textContent='NARA Cloud streaming · persetujuan berlaku untuk setiap pesan. Riwayat, foto, dan memory context tetap lokal; fallback otomatis hanya sebelum token pertama.';
+   $('#chatNote').textContent='NARA Cloud streaming · persetujuan berlaku untuk setiap pesan. Riwayat, foto, dan memory context tetap lokal; fallback otomatis hanya sebelum token pertama. Sumber Memory Cloud tidak diambil untuk percakapan ini; gunakan Memory Lokal bila konteks diperlukan oleh fallback.';
    syncNaraCloudConsentUi();
    return;
   }
