@@ -310,7 +310,7 @@ async function prepareDesktopMemoryContext(task,target='reasoner'){
  updateDesktopMemoryContextUi();
  return packet;
 }
-async function prepareCloudMemoryContext(target='reasoner',provider=''){
+async function prepareCloudMemoryContext(target='reasoner',provider=aiProvider){
  if(!desktop?.cloudContext)return null;
  const mode=desktopContextBridge?.snapshot()?.mode||'off';
  if(mode==='off')return null;
@@ -334,7 +334,7 @@ async function prepareCloudMemoryContext(target='reasoner',provider=''){
  if(confirmed?.error){toast('NARA Cloud: '+confirmed.error);return null;}
  return confirmed?.context||null;
 }
-async function prepareEffectiveMemoryContext(task,target='reasoner',provider=''){
+async function prepareEffectiveMemoryContext(task,target='reasoner',provider=aiProvider){
  if(!desktopContextBridge||!desktopMemory)return null;
  desktopMemory.load?.();
  const storedMode=localStorage.getItem(window.HumanALEContextBridge?.key||'humanale.nara.context-mode.v1');
