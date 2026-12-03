@@ -345,3 +345,11 @@ test('fresh HumanALE Desktop sessions start Online Direct while saved collaborat
  assert.match(app,/if\(desktop&&collaborationMode!=='manual'\)aiProvider='alecore-local'/);
  assert.match(app,/next==='manual'&&aiProvider==='alecore-local'\)\{aiProvider='chatgpt'/);
 });
+
+
+test('packaged desktop acceptance expects the complete runtime-backed skill catalogue, not the old Brain-only count',async()=>{
+ const main=await readFile(new URL('desktop/main.cjs',root),'utf8');
+ assert.match(main,/skills===17&&total==='17'&&executable==='6'&&notIntegrated==='11'&&runtime==='DESKTOP-RUNTIME'/);
+ assert.match(main,/17 katalog, 6 runtime handler, dan 11 skill yang belum terintegrasi/);
+ assert.doesNotMatch(main,/skills===16&&total==='16'/);
+});
