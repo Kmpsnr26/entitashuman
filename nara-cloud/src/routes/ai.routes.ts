@@ -35,6 +35,10 @@ import {
 } from "../ai/providers/openai-compatible.provider.js";
 
 import {
+  OpenRouterProvider
+} from "../ai/providers/openrouter.provider.js";
+
+import {
   requireApiAuth
 } from "../middleware/requireAuth.js";
 
@@ -67,7 +71,7 @@ const router =
 
 function createGateway(
   providers = [
-    new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()
+    new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenRouterProvider(), new OpenAiCompatibleProvider()
   ],
   excludedProviderIds: string[] = []
 ): AiGateway {
@@ -78,7 +82,7 @@ function createGateway(
 }
 
 let activeGatewayProviders = [
-  new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()
+  new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenRouterProvider(), new OpenAiCompatibleProvider()
 ];
 let gateway = createGateway(activeGatewayProviders);
 let gatewayRevision = 0;
@@ -105,7 +109,7 @@ async function refreshGateway(): Promise<void> {
   const refreshRevision = gatewayRevision;
   const [secrets, states] = await Promise.all([readManagedProviderSecrets(), listManagedProviders()]);
   const managedIds = new Set(states.filter(item => item.configured).map(item => item.id));
-  const defaults = [new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenAiCompatibleProvider()]
+  const defaults = [new OpenAiProvider(), new GeminiProvider(), new AnthropicProvider(), new OpenRouterProvider(), new OpenAiCompatibleProvider()]
     .filter(provider => !managedIds.has(provider.id as ManagedProviderId));
   const managed = secrets.map(item => {
     if (item.id === "openai") return new OpenAiProvider({ apiKey: item.key, model: item.model });
