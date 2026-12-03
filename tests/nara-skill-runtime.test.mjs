@@ -235,6 +235,7 @@ test('Agent Hub only treats Copilot as runnable after session authentication or 
   assert.match(source, /export function copilotRuntimeReady\(status=\{\}\)/);
   assert.match(source, /status\?\.authenticated===true\|\|status\?\.verified===true/);
   assert.match(source, /copilotStatus=async\(\)=>null/);
-  assert.match(source, /agent\.id==='github-copilot'\|\|copilotReady/);
+  assert.match(source, /agent\.id!=='github-copilot'\|\|copilotReady/);
+  assert.match(source, /status\?\.installed===true/);
   assert.match(source, /if\(id==='github-copilot'\)/);
 });
