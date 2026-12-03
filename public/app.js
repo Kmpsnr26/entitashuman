@@ -409,6 +409,19 @@ function humanaleVisualStudioSnapshot(){
  const errorRegions=regions.filter(region=>['error','bug'].includes(region?.status)).map(region=>region.id);
  const connectionIds=['GITHUB','COPILOT','DRIVE','OWNER_EMAIL','WEB','TEAM','ONLINE','TERMINAL','MEMORY'];
  const skillSnapshot=latestNaraSkillSnapshot||{};
+ const skillRuntime=skillSnapshot.runtime||null;
+ const runtimeSkills=Array.isArray(skillRuntime?.skills)?skillRuntime.skills:[];
+ const runtimeById=new Map(runtimeSkills.map(item=>[item.id,item]));
+ const brainSkills=Object.values(skillSnapshot.skills||{}).map(skill=>({
+  ...skill,
+  runtime:runtimeById.get(skill.id)||null
+ }));
+ const knownSkillIds=new Set(brainSkills.map(skill=>skill.id));
+ const runtimeOnlySkills=runtimeSkills.filter(skill=>!knownSkillIds.has(skill.id)).map(skill=>({
+  id:skill.id,label:skill.label||skill.id,group:skill.category||'connection',region:skill.region||'NARA_CORE',
+  state:skill.runtimeState==='ready'?'ready':'setup',regionStatus:'runtime',activity:0,message:'',
+  dependencies:[],missingDependencies:[],permissions:[],dependencyOk:true,testScenario:null,runtime:skill
+ }));
  return {
   timestamp:Date.now(),
   runtime:{state:policy.state||avatar.state||'idle',rendererMode:policy.rendererMode||avatar.renderPolicy||'eco',activity:Number(policy.activity)||0,controlledBy:policy.controlledBy||'NARA_CORE',reason:policy.reason||'nara.idle'},
@@ -420,9 +433,9 @@ function humanaleVisualStudioSnapshot(){
   regions:regions.map(region=>({id:region.id,status:region.status,activity:region.activity,message:region.message||region.lastEvent||''})),
   connections:connectionIds.filter(id=>snapshot.regions?.[id]).map(id=>({id,status:snapshot.regions[id].status})),
   timeline:humanaleVisualEvents,
-  skills:Object.values(skillSnapshot.skills||{}),
+  skills:[...brainSkills,...runtimeOnlySkills],
   skillCounts:skillSnapshot.counts||{},
-  skillRuntime:skillSnapshot.runtime||null
+  skillRuntime
  };
 }
 const humanaleVisualStudio=createHumanALEVisualStudio({
@@ -436,6 +449,12 @@ const humanaleVisualStudio=createHumanALEVisualStudio({
  onSceneChange:(name,value)=>applyHumanALEVisualScene(name,value),
  onRegionSelect:region=>selectHumanALEVisualRegion(region),
  onTestScenario:scenario=>runHumanALEVisualTest(scenario),
+ onRunSkill:async(skillId,input,allowCloud)=>{
+  if(!desktop?.naraSkillRun)return {ok:false,error:'Eksekusi skill hanya tersedia di HumanALE Desktop.'};
+  const result=await desktop.naraSkillRun({skillId,input,allowCloud:Boolean(allowCloud)});
+  try{await refreshNaraSkillSnapshot(true);}catch{}
+  return result;
+ },
  onRefresh:force=>refreshNaraSkillSnapshot(force),
  onToast:text=>toast(text)
 });
