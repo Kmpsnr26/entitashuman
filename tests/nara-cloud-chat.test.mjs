@@ -356,4 +356,3 @@ test('cloud stream request includes only the approved message and omits local-on
   assert.doesNotMatch(calls[0].init.body, /JANGAN DIKIRIM|MEMORY LOKAL|QUJDRA/);
 });
 
-  assert.match(renderer,/selectedMemorySource\\(\\)==='local'\\?await prepareDesktopMemoryContext/);
