@@ -177,6 +177,7 @@ function bootMobileConsole() {
   };
   element<HTMLSelectElement>("managed-provider").addEventListener("change", () => {
     element<HTMLInputElement>("managed-model").value = defaultModels[element<HTMLSelectElement>("managed-provider").value] ?? "";
+    void loadProviderSettings();
   });
   element<HTMLInputElement>("managed-model").value = defaultModels.openai ?? "";
   element<HTMLFormElement>("provider-config").addEventListener("submit", async event => {
@@ -218,7 +219,7 @@ function bootMobileConsole() {
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken }, body: "{}"
       });
       const result = await response.json();
-      if (!response.ok || result.ok !== true) throw new Error(result.error || "PROVIDER_TEST_FAILED");
+      if (!response.ok || result.ok !== true || result.responseReceived !== true) throw new Error(result.error || "PROVIDER_TEST_FAILED");
       element("provider-message").textContent = "UJI BERHASIL · " + result.provider + " · " + result.model;
     } catch (error) {
       element("provider-message").textContent = "Uji gagal: " + code(error) + ".";
