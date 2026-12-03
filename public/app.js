@@ -310,7 +310,7 @@ async function prepareDesktopMemoryContext(task,target='reasoner'){
  updateDesktopMemoryContextUi();
  return packet;
 }
-async function prepareCloudMemoryContext(target='reasoner'){
+async function prepareCloudMemoryContext(target='reasoner',provider=''){
  if(!desktop?.cloudContext)return null;
  const mode=desktopContextBridge?.snapshot()?.mode||'off';
  if(mode==='off')return null;
@@ -327,20 +327,20 @@ async function prepareCloudMemoryContext(target='reasoner'){
  const excerpt=preview.text.length>900?preview.text.slice(0,899)+'…':preview.text;
  const approved=window.confirm(
   'NARA Cloud menemukan '+preview.count+' memori ('+preview.chars+' karakter).\n\n'+
-  excerpt+'\n\nGunakan context cloud ini untuk '+target+'?'
+   excerpt+'\n\nGunakan context cloud ini untuk '+target+' melalui '+({chatgpt:'ChatGPT',copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok / xAI',gemini:'Gemini',claude:'Claude / Anthropic',deepseek:'DeepSeek',askcodi:'AskCodi','alecore-local':'AleCore Local'}[provider]||'AI provider')+'?'
  );
  if(!approved){toast('Memory context cloud tidak digunakan.');return null;}
  const confirmed=await desktop.cloudContext({target,mode,approved:true,entryIds:preview.entryIds});
  if(confirmed?.error){toast('NARA Cloud: '+confirmed.error);return null;}
  return confirmed?.context||null;
 }
-async function prepareEffectiveMemoryContext(task,target='reasoner'){
+async function prepareEffectiveMemoryContext(task,target='reasoner',provider=''){
  if(!desktopContextBridge||!desktopMemory)return null;
  desktopMemory.load?.();
  const storedMode=localStorage.getItem(window.HumanALEContextBridge?.key||'humanale.nara.context-mode.v1');
  if(storedMode&&storedMode!==desktopContextBridge.snapshot().mode)desktopContextBridge.setMode(storedMode);
  if(desktopContextBridge.snapshot().mode==='off')return null;
- if(selectedMemorySource()==='cloud')return prepareCloudMemoryContext(target);
+ if(selectedMemorySource()==='cloud')return prepareCloudMemoryContext(target,provider);
  return prepareDesktopMemoryContext(task,target);
 }
 if(!document.documentElement.classList.contains('stage-surface'))document.querySelector('#chatDialog')?.removeAttribute('open');
@@ -851,7 +851,7 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
  const stopChatDelta=aiProvider==='nara-cloud'?desktop.onChatDelta?.(payload=>{if(typeof payload?.text==='string'&&payload.text){streamedText+=payload.text;$('#liveText').textContent=streamedText;}}):null;
  const allowCloud=aiProvider==='nara-cloud'&&$('#naraCloudConsent')?.checked===true;
  if($('#naraCloudConsent'))$('#naraCloudConsent').checked=false;
- try{const memoryContext=aiProvider==='nara-cloud'?(selectedMemorySource()==='local'?await prepareDesktopMemoryContext(text,'reasoner'):null):await prepareEffectiveMemoryContext(text,'reasoner');if(aiProvider==='nara-cloud')$('#liveText').textContent='NARA Cloud sedang mengalirkan jawaban…';const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,allowCloud,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);if(result.collaboration?.summary){const note=document.createElement('p');note.className='fine';note.textContent=result.collaboration.summary;$('#messages').append(note);$('#messages').scrollTop=$('#messages').scrollHeight;}}
+ try{const memoryContext=aiProvider==='nara-cloud'?(selectedMemorySource()==='local'?await prepareDesktopMemoryContext(text,'reasoner'):null):await prepareEffectiveMemoryContext(text,'reasoner',aiProvider);if(aiProvider==='nara-cloud')$('#liveText').textContent='NARA Cloud sedang mengalirkan jawaban…';const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,allowCloud,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);if(result.collaboration?.summary){const note=document.createElement('p');note.className='fine';note.textContent=result.collaboration.summary;$('#messages').append(note);$('#messages').scrollTop=$('#messages').scrollHeight;}}
  catch(e){message(e.message||('Koneksi '+providerName+' gagal. Coba lagi.'),'assistant',false);}finally{stopChatDelta?.();busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
 }
 function syncNaraCloudConsentUi(){
