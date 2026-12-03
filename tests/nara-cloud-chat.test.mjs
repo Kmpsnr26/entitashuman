@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 import {
   NaraCloudChatClient,
@@ -238,4 +239,80 @@ test('image attachments always remain local even when cloud consent is checked',
   assert.equal(local.calls.length, 1);
   assert.equal(result.collaboration.cloudShared, false);
   assert.equal(result.collaboration.fallbackReason, 'image-kept-local');
+});
+
+
+test('NARA Cloud coordinator forwards deltas to the desktop stream callback', async () => {
+  const cloud = fakeContext();
+  const local = fakeLocal();
+  const coordinator = new NaraCloudFallbackCoordinator({
+    cloudClient: new NaraCloudChatClient({ contextClient: cloud.ctx }),
+    localBridge: local
+  });
+  const deltas = [];
+  const result = await coordinator.run(
+    { message: 'Tampilkan token streaming.', allowCloud: true },
+    { onDelta: delta => deltas.push(delta) }
+  );
+
+  assert.equal(result.provider, 'nara-cloud');
+  assert.deepEqual(deltas, ['Halo ', 'dari NARA Cloud.']);
+  assert.equal(local.calls.length, 0);
+});
+
+test('an empty completed cloud stream falls back locally instead of accepting a blank answer', async () => {
+  const cloud = fakeContext({
+    response: sseResponse([
+      ['request', { requestId: 'request-empty' }],
+      ['done', { provider: 'openrouter', model: 'test-model', fallbackUsed: false }]
+    ])
+  });
+  const local = fakeLocal({ response: 'Jawaban lokal setelah cloud kosong.' });
+  const coordinator = new NaraCloudFallbackCoordinator({
+    cloudClient: new NaraCloudChatClient({ contextClient: cloud.ctx }),
+    localBridge: local
+  });
+
+  const result = await coordinator.run({ message: 'Uji respons kosong.', allowCloud: true });
+  assert.equal(result.text, 'Jawaban lokal setelah cloud kosong.');
+  assert.equal(result.collaboration.fallbackUsed, true);
+  assert.equal(result.collaboration.fallbackReason, 'NARA_CLOUD_STREAM_EMPTY');
+  assert.equal(local.calls.length, 1);
+});
+
+test('fallback fails clearly when AleCore Local runtime is not ready', async () => {
+  const cloud = fakeContext({ requestError: new TypeError('fetch failed') });
+  const local = fakeLocal({ configured: false, runtimeAvailable: false });
+  const coordinator = new NaraCloudFallbackCoordinator({
+    cloudClient: new NaraCloudChatClient({ contextClient: cloud.ctx }),
+    localBridge: local
+  });
+
+  await assert.rejects(
+    coordinator.run({ message: 'Uji runtime lokal mati.', allowCloud: true }),
+    /AleCore Local tidak siap.*Ollama/
+  );
+  assert.equal(local.calls.length, 0);
+});
+
+test('desktop integration keeps chat owner-gated and makes cloud consent explicit', async () => {
+  const root = new URL('../', import.meta.url);
+  const [main, preload, renderer, html, context] = await Promise.all([
+    readFile(new URL('desktop/main.cjs', root), 'utf8'),
+    readFile(new URL('desktop/preload.cjs', root), 'utf8'),
+    readFile(new URL('public/app.js', root), 'utf8'),
+    readFile(new URL('public/index.html', root), 'utf8'),
+    readFile(new URL('desktop/nara-cloud-context.mjs', root), 'utf8')
+  ]);
+
+  assert.match(main, /ipcMain\.handle\('dudidam:ask',async\(e,value\)=>\{\s*if\(!ownerTrusted\(e\)\)/);
+  assert.match(main, /naraChatCoordinator\.run\(payload,\{onDelta:delta=>\{if\(ownerTrusted\(e\)/);
+  assert.match(main, /import\('\.\/alecore-local\.mjs'\)/);
+  assert.match(main, /import\('\.\/nara-cloud-chat\.mjs'\)/);
+  assert.match(preload, /onChatDelta:/);
+  assert.match(renderer, /const allowCloud=aiProvider==='nara-cloud'&&\$\('#naraCloudConsent'\)\?\.checked===true/);
+  assert.match(renderer, /if\(aiProvider==='nara-cloud'\)/);
+  assert.match(html, /id="naraCloudConsent" type="checkbox"/);
+  assert.doesNotMatch(html, /id="naraCloudConsent" type="checkbox" checked/);
+  assert.match(context, /init\.signal\s*\?\?\s*AbortSignal\.timeout/);
 });
