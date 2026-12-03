@@ -6,7 +6,7 @@ import {validateChat} from './bridge.mjs';
 import {humanaleSystemPrompt} from './humanale-brain.mjs';
 
 export async function findCopilot(){
- const candidates=[process.env.GITHUB_COPILOT_CLI_PATH,process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'Microsoft','WinGet','Links','copilot.exe')].filter(Boolean);
+ const candidates=[process.env.GITHUB_COPILOT_CLI_PATH,process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'GitHubCopilotCLI','copilot.exe'),process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'Microsoft','WinGet','Links','copilot.exe')].filter(Boolean);
  for(const candidate of candidates){try{await access(candidate);return candidate;}catch{}}
  return 'copilot';
 }
