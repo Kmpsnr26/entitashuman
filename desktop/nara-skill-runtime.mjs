@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { createSkillRegistry, DEFAULT_SKILLS } from '../nara-core/skills/registry.js';
+import { createSkillRegistry } from '../nara-core/skills/registry.js';
+import { NARA_SKILLS } from '../nara-core/brain/skill-registry.js';
 import { createSkillExecutor } from '../nara-core/execution/index.js';
 
 const EXTRA_SKILLS = Object.freeze([
@@ -11,8 +12,14 @@ const EXTRA_SKILLS = Object.freeze([
   }
 ]);
 
-const CLOUD_SKILLS = new Set(['chatgpt', 'copilot', 'agent.manage']);
-const LOCAL_SKILL_IDS = Object.freeze(['reason', 'plan', 'bug.analyze']);
+const CLOUD_SKILLS = new Set(['chatgpt', 'copilot', 'agents']);
+const LOCAL_SKILL_IDS = Object.freeze(['reasoning', 'planner', 'bug-hunter']);
+const BRAIN_SKILLS = Object.freeze(Object.values(NARA_SKILLS).map(skill => ({
+  id: skill.id,
+  label: skill.label,
+  category: skill.group,
+  region: skill.region
+})));
 const MAX_PROMPT_CHARS = 4000;
 
 function normalizeRequest(input = {}) {
@@ -47,10 +54,10 @@ function requireBridge(bridges, id) {
 }
 
 function localPrompt(skillId, message) {
-  if (skillId === 'plan') {
+  if (skillId === 'planner') {
     return 'Susun rencana yang ringkas, berurutan, memiliki dependensi dan kriteria selesai. Jangan mengklaim telah menjalankan langkah apa pun.\n\nPermintaan:\n' + message;
   }
-  if (skillId === 'bug.analyze') {
+  if (skillId === 'bug-hunter') {
     return 'Analisis gejala, kemungkinan penyebab, bukti yang dibutuhkan, dan langkah diagnosis yang aman. Jangan mengklaim telah memperbaiki kode.\n\nLaporan:\n' + message;
   }
   return message;
@@ -76,7 +83,7 @@ export function createNaraSkillRuntime({
   }
 
   const registry = createSkillRegistry({
-    skills: [...DEFAULT_SKILLS, ...EXTRA_SKILLS]
+    skills: [...BRAIN_SKILLS, ...EXTRA_SKILLS]
   });
   const bus = {
     emit(event, payload = {}, metadata = {}) {
@@ -162,7 +169,7 @@ export function createNaraSkillRuntime({
   });
 
   executor.register({
-    id: 'agent.manage',
+    id: 'agents',
     timeoutMs: 480000,
     description: 'Planner → Worker → Reviewer melalui Agent Hub dalam mode analisis baca-saja',
     handler: async (input, context) => {
