@@ -104,7 +104,7 @@ export function createNaraSkillRuntime({
     limits: {
       maxConcurrent: 2,
       defaultTimeoutMs: 120000,
-      maxTimeoutMs: 480000,
+      maxTimeoutMs: 31 * 60 * 1000,
       maxInputBytes: 32 * 1024,
       maxOutputBytes: 64 * 1024,
       historyLimit: 100,
@@ -171,8 +171,8 @@ export function createNaraSkillRuntime({
 
   executor.register({
     id: 'agents',
-    timeoutMs: 480000,
-    description: 'Planner → Worker → Reviewer melalui Agent Hub dalam mode analisis baca-saja',
+    timeoutMs: 31 * 60 * 1000,
+    description: 'Planner → Worker → Reviewer melalui NARA Goal/Task and Autopilot dalam mode analisis baca-saja',
     handler: async (input, context) => {
       if (input.allowCloud !== true) {
         throw new Error('Izin cloud per pesan diperlukan untuk Agent Hub.');
