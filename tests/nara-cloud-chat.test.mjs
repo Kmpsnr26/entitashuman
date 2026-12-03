@@ -322,6 +322,20 @@ test('desktop integration keeps chat owner-gated and makes cloud consent explici
   assert.match(context, /init\.signal\s*\?\?\s*AbortSignal\.timeout/);
 });
 
+test('NARA Cloud backend stream endpoint matches the desktop SSE contract and Owner security gates', async () => {
+  const routes = await readFile(new URL('../nara-cloud/src/routes/ai.routes.ts', new URL('../', import.meta.url)), 'utf8');
+
+  assert.match(routes, /router\\.use\\(\\s*requireApiAuth\\s*\\)/);
+  assert.match(routes, /router\\.post\\(\\s*"\\/stream",\\s*aiLimiter,\\s*requireTrustedOrigin,\\s*requireJsonContentType,\\s*requireCsrf,/);
+  assert.match(routes, /res\\.setHeader\\(\\s*"Content-Type",\\s*"text\\/event-stream; charset=utf-8"\\s*\\)/);
+  for (const event of ['request', 'provider', 'delta', 'done', 'error']) {
+    assert.match(routes, new RegExp('writeSse\\\\(\\\\s*res,\\\\s*"' + event + '"'));
+  }
+  assert.match(routes, /fallbackUsed:/);
+  assert.match(routes, /controller\\.signal/);
+  assert.match(routes, /res\\.end\\(\\)/);
+});
+
 test('cloud stream request includes only the approved message and omits local-only payloads', async () => {
   const { ctx, calls } = fakeContext();
   const client = new NaraCloudChatClient({ contextClient: ctx });
@@ -339,3 +353,5 @@ test('cloud stream request includes only the approved message and omits local-on
   assert.equal(payload.provider, 'auto');
   assert.doesNotMatch(calls[0].init.body, /JANGAN DIKIRIM|MEMORY LOKAL|QUJDRA/);
 });
+
+  assert.match(renderer,/selectedMemorySource\\(\\)==='local'\\?await prepareDesktopMemoryContext/);
