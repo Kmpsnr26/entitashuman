@@ -268,6 +268,37 @@ export function createHumanALEVisualStudio({
      button.textContent='Controlled Test · '+selectedSkill.testScenario;
      actions.append(button);skillInspector.append(actions);
     }
+    if(selectedRuntimeSkill?.executable){
+     const runPanel=root.createElement?.('div')||document.createElement('div');
+     runPanel.className='visual-studio-skill-run';
+     const prompt=root.createElement?.('textarea')||document.createElement('textarea');
+     prompt.id='visualStudioSkillPrompt';prompt.rows=3;
+     prompt.maxLength=4000;
+     prompt.placeholder='Masukkan permintaan untuk skill '+selectedSkill.label+'…';
+     const runButton=root.createElement?.('button')||document.createElement('button');
+     runButton.type='button';runButton.dataset.skillExecute=selectedSkill.id;
+     runButton.textContent='Jalankan skill';
+     const result=root.createElement?.('p')||document.createElement('p');
+     result.id='visualStudioSkillRunStatus';result.className='fine';
+     result.textContent='Handler tersedia. Eksekusi akan dicatat oleh NARA Skill Executor.';
+     runPanel.append(prompt);
+     if(['chatgpt','copilot','agents'].includes(selectedSkill.id)){
+      const consentLabel=root.createElement?.('label')||document.createElement('label');
+      consentLabel.className='visual-studio-toggle';
+      const consent=root.createElement?.('input')||document.createElement('input');
+      consent.type='checkbox';consent.id='visualStudioSkillCloudConsent';
+      consentLabel.append(consent);
+      const consentText=root.createElement?.('span')||document.createElement('span');
+      consentText.textContent='Izinkan pengiriman permintaan ini ke provider/agent cloud eksternal (sekali saja)';
+      consentLabel.append(consentText);runPanel.append(consentLabel);
+     }
+     runPanel.append(runButton,result);skillInspector.append(runPanel);
+    }else{
+     const note=root.createElement?.('p')||document.createElement('p');
+     note.className='fine';
+     note.textContent='Skill ini belum memiliki handler runtime yang terintegrasi. Tidak bisa dijalankan dari aplikasi.';
+     skillInspector.append(note);
+    }
    }else{
     const p=root.createElement?.('p')||document.createElement('p');
     p.className='fine';p.textContent='Skill snapshot belum tersedia.';skillInspector.append(p);
@@ -443,6 +474,35 @@ export function createHumanALEVisualStudio({
   render(current);
  });
  root.querySelector?.('#visualStudioSkillInspector')?.addEventListener('click',async event=>{
+  const runButton=event.target?.closest?.('[data-skill-execute]');
+  if(runButton){
+   if(testRunning)return;
+   const skillId=String(runButton.dataset.skillExecute||'');
+   const prompt=root.querySelector?.('#visualStudioSkillPrompt')?.value?.trim()||'';
+   const cloud=['chatgpt','copilot','agents'].includes(skillId);
+   const allowCloud=Boolean(root.querySelector?.('#visualStudioSkillCloudConsent')?.checked);
+   const status=root.querySelector?.('#visualStudioSkillRunStatus');
+   if(!prompt){if(status)status.textContent='Masukkan permintaan sebelum menjalankan skill.';return;}
+   if(cloud&&!allowCloud){if(status)status.textContent='Diblokir: izin cloud satu kali belum diberikan.';return;}
+   const buttons=[...(root.querySelectorAll?.('[data-nara-test],[data-skill-test],[data-skill-execute]')||[])];
+   testRunning=true;buttons.forEach(item=>item.disabled=true);
+   if(status)status.textContent='RUNNING · '+skillId.toUpperCase()+' · NARA Skill Executor…';
+   try{
+    const result=await onRunSkill(skillId,{message:prompt},allowCloud);
+    if(status){
+     const output=String(result?.output?.text||'').trim();
+     const failure=String(result?.error||result?.execution?.reason||'Eksekusi belum berhasil.');
+     status.textContent=result?.ok?('COMPLETED · '+String(result.output.provider||'provider')+' · '+output.slice(0,1000)):('FAILED · '+failure);
+    }
+    try{await onRefresh(true);}catch{}
+    render(liveSnapshot());
+   }catch(error){
+    if(status)status.textContent='FAILED · '+String(error?.message||'Skill gagal dijalankan.').slice(0,500);
+   }finally{
+    testRunning=false;buttons.forEach(item=>item.disabled=false);
+   }
+   return;
+  }
   const button=event.target?.closest?.('[data-skill-test]');
   const scenario=button?.dataset?.scenario;
   if(!scenario||testRunning)return;
