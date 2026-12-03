@@ -162,6 +162,7 @@ test('cloud status requiring login falls back locally without posting the messag
   assert.equal(result.collaboration.cloudShared, false);
   assert.equal(result.collaboration.fallbackUsed, true);
   assert.equal(result.collaboration.fallbackReason, 'NARA_CLOUD_LOGIN_REQUIRED');
+  assert.doesNotMatch(result.collaboration.summary, /Pesan mungkin sudah diterima/);
 });
 
 test('network failure before the first delta falls back locally and reports possible cloud transmission', async () => {
