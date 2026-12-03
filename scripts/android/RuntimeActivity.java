@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Build;
+import android.util.Log;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.webkit.CookieManager;
@@ -26,6 +27,7 @@ import java.util.Collections;
 
 /** Native runtime window with no JS/native interface, separate from Capacitor's bundled UI. */
 public class RuntimeActivity extends Activity {
+    private static final String TAG = "HumanALE.RuntimeActivity";
     public static final String EXTRA_URL = "humanale.runtime.url";
     public static final String EXTRA_AUTH_ORIGIN = "humanale.runtime.authOrigin";
     private WebView webView;
@@ -107,16 +109,24 @@ public class RuntimeActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             backCallback = this::goBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+                OnBackInvokedDispatcher.PRIORITY_OVERLAY, backCallback);
+            Log.i(TAG, "Registered native back callback at overlay priority");
         }
         webView.loadUrl(target.toASCIIString());
     }
 
     private void fail(String message) { failed = true; status.setText(message); }
     private void goBack() {
+        boolean canNavigateBack = webView != null && webView.canGoBack();
+        Log.i(TAG, "Native back callback invoked; failed=" + failed + ", webViewCanGoBack=" + canNavigateBack);
         // A failed/blocked server page has no useful in-app history to navigate.
         // Close the isolated viewer so Android Back always returns to HumanALE.
-        if (failed || webView == null || !webView.canGoBack()) { finish(); return; }
+        if (failed || !canNavigateBack) {
+            Log.i(TAG, "Finishing isolated NARA runtime viewer");
+            finish();
+            return;
+        }
+        Log.i(TAG, "Navigating back within NARA runtime WebView history");
         webView.goBack();
     }
     @Override public void onBackPressed() { goBack(); }
