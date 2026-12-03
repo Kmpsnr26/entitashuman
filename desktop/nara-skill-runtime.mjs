@@ -75,6 +75,7 @@ function safeAgentStages(stages) {
 export function createNaraSkillRuntime({
   bridges,
   agentHub,
+  agentCoordinator = null,
   nara = null,
   limits = {}
 } = {}) {
@@ -176,8 +177,9 @@ export function createNaraSkillRuntime({
       if (input.allowCloud !== true) {
         throw new Error('Izin cloud per pesan diperlukan untuk Agent Hub.');
       }
-      if (!agentHub || typeof agentHub.run !== 'function'
-        || typeof agentHub.availableStructuredExecutors !== 'function') {
+      if (!agentHub || typeof agentHub.availableStructuredExecutors !== 'function'
+        || !agentCoordinator || typeof agentCoordinator.run !== 'function'
+        || typeof agentCoordinator.canRun !== 'function') {
         throw new Error('Developer Agent Hub belum tersedia.');
       }
       if (typeof agentHub.projectRootReady !== 'function' || !await agentHub.projectRootReady()) {
@@ -188,11 +190,15 @@ export function createNaraSkillRuntime({
       if (distinct.length < 2) {
         throw new Error('Agent Hub memerlukan minimal dua executor berbeda yang siap dan terautentikasi.');
       }
+      if (!agentCoordinator.canRun()) {
+        throw new Error('NARA Autopilot sedang menjalankan task lain atau belum siap.');
+      }
       const request = normalizeRequest(input);
-      const result = await agentHub.run({
+      const result = await agentCoordinator.run({
         id: 'humanale-orchestrator',
         prompt: request.message,
         mode: 'analyze',
+        memoryContext: request.memoryContext || null,
         signal: context.signal
       });
       if (!result || typeof result.text !== 'string' || !result.text.trim()) {
