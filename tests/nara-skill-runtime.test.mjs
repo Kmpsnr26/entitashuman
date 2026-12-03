@@ -1,0 +1,240 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createNaraSkillRuntime } from '../desktop/nara-skill-runtime.mjs';
+
+function bridge(id, response = 'hasil uji') {
+  const calls = [];
+  return {
+    calls,
+    async ask(value) {
+      calls.push(value);
+      if (response instanceof Error) throw response;
+      return { provider: id, text: response, model: id === 'alecore-local' ? 'qwen3.5:2b' : undefined };
+    },
+    async status() {
+      return { configured: true, authenticated: true, verified: true, busy: false };
+    }
+  };
+}
+
+function createRuntime(options = {}) {
+  const bridges = {
+    'alecore-local': bridge('alecore-local', 'jawaban lokal'),
+    chatgpt: bridge('chatgpt', 'jawaban ChatGPT'),
+    copilot: bridge('copilot', 'jawaban Copilot'),
+    ...(options.bridges || {})
+  };
+  return {
+    bridges,
+    runtime: createNaraSkillRuntime({
+      bridges,
+      agentHub: options.agentHub,
+      nara: options.nara
+    })
+  };
+}
+
+test('desktop skill runtime registers real local inference handlers and records successful execution', async () => {
+  const events = [];
+  const nara = { dispatch: (event, payload, metadata) => events.push({ event, payload, metadata }) };
+  const { bridges, runtime } = createRuntime({ nara });
+
+  const result = await runtime.execute({
+    skillId: 'reason',
+    input: { message: 'Jelaskan cara kerja fallback lokal dan cloud.' }
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.execution.status, 'COMPLETED');
+  assert.equal(result.output.provider, 'alecore-local');
+  assert.equal(result.output.text, 'jawaban lokal');
+  assert.equal(bridges['alecore-local'].calls.length, 1);
+  assert.match(bridges['alecore-local'].calls[0].message, /fallback lokal dan cloud/);
+  assert.ok(events.some(item => item.event === 'skill.execution.start'));
+  assert.ok(events.some(item => item.event === 'skill.execution.complete'));
+});
+
+test('planning and bug-analysis skills use the local bridge with purpose-specific prompts', async () => {
+  const { bridges, runtime } = createRuntime();
+
+  const plan = await runtime.execute({ skillId: 'plan', input: { message: 'Bangun urutan validasi Android.' } });
+  const bug = await runtime.execute({ skillId: 'bug.analyze', input: { message: 'Aplikasi berhenti saat startup.' } });
+
+  assert.equal(plan.ok, true);
+  assert.equal(bug.ok, true);
+  assert.equal(bridges['alecore-local'].calls.length, 2);
+  assert.match(bridges['alecore-local'].calls[0].message, /Susun rencana/);
+  assert.match(bridges['alecore-local'].calls[1].message, /Analisis gejala/);
+});
+
+test('ChatGPT and Copilot skills are blocked before any provider call without per-message cloud consent', async () => {
+  const { bridges, runtime } = createRuntime();
+
+  const chatgpt = await runtime.execute({
+    skillId: 'chatgpt',
+    input: { message: 'Tinjau rancangan ini.' },
+    allowCloud: false
+  });
+  const copilot = await runtime.execute({
+    skillId: 'copilot',
+    input: { message: 'Periksa rancangan ini.' },
+    allowCloud: false
+  });
+
+  assert.equal(chatgpt.ok, false);
+  assert.equal(chatgpt.execution.status, 'BLOCKED');
+  assert.equal(chatgpt.execution.reason, 'DECISION_NOT_ALLOWED');
+  assert.equal(copilot.execution.status, 'BLOCKED');
+  assert.equal(copilot.execution.reason, 'DECISION_NOT_ALLOWED');
+  assert.equal(bridges.chatgpt.calls.length, 0);
+  assert.equal(bridges.copilot.calls.length, 0);
+});
+
+test('ChatGPT and Copilot skills call their authenticated runtime bridges only after consent', async () => {
+  const { bridges, runtime } = createRuntime();
+
+  const chatgpt = await runtime.execute({
+    skillId: 'chatgpt',
+    input: { message: 'Berikan review arsitektur.' },
+    allowCloud: true
+  });
+  const copilot = await runtime.execute({
+    skillId: 'copilot',
+    input: { message: 'Berikan review implementasi.' },
+    allowCloud: true
+  });
+
+  assert.equal(chatgpt.ok, true);
+  assert.equal(chatgpt.output.provider, 'chatgpt');
+  assert.equal(copilot.ok, true);
+  assert.equal(copilot.output.provider, 'copilot');
+  assert.equal(bridges.chatgpt.calls.length, 1);
+  assert.equal(bridges.copilot.calls.length, 1);
+});
+
+test('Agent Hub skill requires consent, a Git checkout and two distinct executors, then runs analysis only', async () => {
+  let runRequest = null;
+  const agentHub = {
+    async projectRootReady() { return true; },
+    async availableStructuredExecutors() { return ['codex', 'github-copilot']; },
+    async run(value) {
+      runRequest = value;
+      return {
+        text: 'Laporan analisis terverifikasi.',
+        stages: [
+          { role: 'planner', agent: 'codex', text: 'Rencana.' },
+          { role: 'worker', agent: 'github-copilot', text: 'Analisis.' },
+          { role: 'reviewer', agent: 'codex', text: 'Review.' }
+        ]
+      };
+    }
+  };
+  const { runtime } = createRuntime({ agentHub });
+
+  const result = await runtime.execute({
+    skillId: 'agent.manage',
+    input: { message: 'Audit alur provider.' },
+    allowCloud: true
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.output.provider, 'specialist-agents');
+  assert.equal(runRequest.id, 'humanale-orchestrator');
+  assert.equal(runRequest.mode, 'analyze');
+  assert.equal(typeof runRequest.signal?.aborted, 'boolean');
+  assert.deepEqual(result.output.stages.map(item => item.role), ['planner', 'worker', 'reviewer']);
+});
+
+test('Agent Hub skill refuses single-executor or missing-checkout setups without invoking work', async () => {
+  let runCalled = false;
+  const agentHub = {
+    async projectRootReady() { return true; },
+    async availableStructuredExecutors() { return ['codex']; },
+    async run() { runCalled = true; throw new Error('must not run'); }
+  };
+  const { runtime } = createRuntime({ agentHub });
+
+  const result = await runtime.execute({
+    skillId: 'agent.manage',
+    input: { message: 'Audit Agent Hub.' },
+    allowCloud: true
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.execution.status, 'FAILED');
+  assert.equal(runCalled, false);
+
+  const noCheckout = createRuntime({
+    agentHub: {
+      async projectRootReady() { return false; },
+      async availableStructuredExecutors() { return ['codex', 'github-copilot']; },
+      async run() { runCalled = true; }
+    }
+  });
+  const blocked = await noCheckout.runtime.execute({
+    skillId: 'agent.manage',
+    input: { message: 'Audit Agent Hub.' },
+    allowCloud: true
+  });
+  assert.equal(blocked.ok, false);
+  assert.equal(runCalled, false);
+});
+
+test('Skill catalog distinguishes executable runtime handlers from unintegrated definitions', () => {
+  const { runtime } = createRuntime();
+  const snapshot = runtime.snapshot();
+  const byId = Object.fromEntries(snapshot.skills.map(item => [item.id, item]));
+
+  assert.equal(snapshot.mode, 'desktop-runtime');
+  assert.equal(byId.reason.executable, true);
+  assert.equal(byId.copilot.executable, true);
+  assert.equal(byId.chatgpt.executable, true);
+  assert.equal(byId['memory.write'].executable, false);
+  assert.equal(byId['memory.write'].runtimeState, 'not-integrated');
+  assert.equal(snapshot.catalog.executable, 6);
+});
+
+test('provider failures and unknown skills cannot be reported as completed', async () => {
+  const { runtime } = createRuntime({
+    bridges: { chatgpt: bridge('chatgpt', new Error('unauthorized')) }
+  });
+
+  const providerFailure = await runtime.execute({
+    skillId: 'chatgpt',
+    input: { message: 'Uji koneksi.' },
+    allowCloud: true
+  });
+  const unknown = await runtime.execute({
+    skillId: 'not-implemented',
+    input: { message: 'Jalankan skill yang belum terdaftar.' }
+  });
+
+  assert.equal(providerFailure.ok, false);
+  assert.equal(providerFailure.execution.status, 'FAILED');
+  assert.equal(unknown.ok, false);
+  assert.equal(unknown.execution.status, 'BLOCKED');
+});
+
+test('desktop preload exposes skill execution and IPC keeps Owner authorization on the main process', async () => {
+  const preload = await readFile(new URL('../desktop/preload.cjs', import.meta.url), 'utf8');
+  const main = await readFile(new URL('../desktop/main.cjs', import.meta.url), 'utf8');
+
+  assert.match(preload, /naraSkillRun:payload=>ipcRenderer\.invoke\('dudidam:nara-skill-run',payload\)/);
+  const start = main.indexOf("ipcMain.handle('dudidam:nara-skill-run'");
+  assert.notEqual(start, -1);
+  const next = main.indexOf("\n  ipcMain.handle(", start + 1);
+  const handler = main.slice(start, next < 0 ? main.length : next);
+  assert.match(handler, /if\(!ownerTrusted\(e\)\)/);
+  assert.match(handler, /naraSkillRuntime\.execute/);
+  assert.match(handler, /allowCloud:value\?\.allowCloud===true/);
+});
+
+test('Agent Hub only treats Copilot as runnable after session authentication or a successful request', async () => {
+  const source = await readFile(new URL('../desktop/agent-hub.mjs', import.meta.url), 'utf8');
+  assert.match(source, /export function copilotRuntimeReady\(status=\{\}\)/);
+  assert.match(source, /status\?\.authenticated===true\|\|status\?\.verified===true/);
+  assert.match(source, /copilotStatus=async\(\)=>null/);
+  assert.match(source, /agent\.id==='github-copilot'\|\|copilotReady/);
+  assert.match(source, /if\(id==='github-copilot'\)/);
+});
