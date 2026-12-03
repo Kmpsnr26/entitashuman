@@ -373,7 +373,7 @@ export class DeveloperAgentHub{
     return code===0?finish(null,{id,name:agent.name,mode,text:stdout.trim()||'Agent selesai tanpa output teks.'}):finish(new Error((stderr||stdout||agent.name+' gagal dijalankan.').trim()));
    });
   });
-  if(['cursor','claude'].includes(id)&&typeof directResult?.text==='string'&&directResult.text.trim())this.verifiedExecutors.add(id);
+  if(['cursor','claude'].includes(id)&&typeof directResult?.text==='string'&&directResult.text.trim()&&directResult.text!=='Agent selesai tanpa output teks.')this.verifiedExecutors.add(id);
   if(mode==='work'){
    const inspection=await this.maintenanceTransaction.inspect();
    if(!inspection.allowed)throw maintenanceChangeSetError(inspection);
