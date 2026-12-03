@@ -36,10 +36,13 @@ const BaseEnvSchema = z.object({
 
   AI_PROVIDER_ENCRYPTION_KEY: z.string().optional(),
 
+  OPENROUTER_API_KEY: z.string().min(20).optional().or(z.literal("")),
+  OPENROUTER_MODEL: z.string().min(1).max(160).default("openai/gpt-4o"),
+
   OPENAI_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   OPENAI_MODEL: z
     .string()
@@ -50,7 +53,7 @@ const BaseEnvSchema = z.object({
   GEMINI_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   GEMINI_MODEL: z
     .string()
@@ -61,7 +64,7 @@ const BaseEnvSchema = z.object({
   ANTHROPIC_API_KEY: z
     .string()
     .min(20)
-    .optional(),
+    .optional().or(z.literal("")),
 
   ANTHROPIC_MODEL: z
     .string()
@@ -78,23 +81,23 @@ const BaseEnvSchema = z.object({
   COMPAT_API_BASE_URL: z
     .string()
     .url()
-    .optional(),
+    .optional().or(z.literal("")),
 
   COMPAT_API_KEY: z
     .string()
     .min(1)
-    .optional(),
+    .optional().or(z.literal("")),
 
   COMPAT_MODEL: z
     .string()
     .min(1)
     .max(100)
-    .optional(),
+    .optional().or(z.literal("")),
 
   AI_PROVIDER_ORDER: z
     .string()
     .min(1)
-    .default("openai,gemini,anthropic,compatible"),
+    .default("openai,openrouter,gemini,anthropic,compatible"),
 
   AI_REQUEST_TIMEOUT_MS:
     z.coerce
@@ -131,23 +134,23 @@ const BaseEnvSchema = z.object({
   GOOGLE_DRIVE_CLIENT_ID:
     z.string()
       .min(10)
-      .optional(),
+      .optional().or(z.literal("")),
 
   GOOGLE_DRIVE_CLIENT_SECRET:
     z.string()
       .min(10)
-      .optional(),
+      .optional().or(z.literal("")),
 
   GOOGLE_DRIVE_REFRESH_TOKEN:
     z.string()
       .min(10)
-      .optional(),
+      .optional().or(z.literal("")),
 
   GOOGLE_DRIVE_BACKUP_FOLDER_ID:
     z.string()
       .regex(/^[A-Za-z0-9_-]+$/)
       .max(200)
-      .optional()
+      .optional().or(z.literal(""))
 });
 
 function isBareOrigin(
@@ -265,6 +268,7 @@ const EnvSchema =
           "openai",
           "gemini",
           "anthropic",
+          "openrouter",
           "auto"
         ].includes(
           value.COMPAT_PROVIDER_ID
