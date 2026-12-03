@@ -384,7 +384,7 @@ const SUMMON_DURATION_MS=4200;
 const DISMISS_DURATION_MS=3000;
 const DEFAULT_AVATAR_SIZE=420;
 let panelZoomFactor=1,latestNaraBrainState=null,latestNaraSkillSnapshot=null,latestHumanALERuntime=null,selectedBrainRegion='NARA_CORE',humanaleVisualFrame={fps:0,points:0},lastVisualStudioBroadcast=0,humanaleVisualEvents=[],lastHumanaleVisualEventId=null;
-let collaborationMode=desktop&&['auto','full-team','local-only','manual'].includes(localStorage.getItem('alecore-collaboration-mode'))?localStorage.getItem('alecore-collaboration-mode'):'auto';
+let collaborationMode=desktop?(['auto','full-team','local-only','manual'].includes(localStorage.getItem('alecore-collaboration-mode'))?localStorage.getItem('alecore-collaboration-mode'):'manual'):'auto';
 let aiReady=false,savedProvider=desktop?localStorage.getItem('dudidam-provider'):'',aiProvider=selectDefaultConversationProvider({desktop:Boolean(desktop),savedProvider,providers:['chatgpt',...apiProviders]}),busy=false,voice=true,selectedVoiceURI='',listening=false,recognition,cameraStream,cameraPending=false,history=[],toastTimer,bubbleTimer,speechTimer,drag,offset={x:0,y:0},ttsActive=false,ttsEnergy=0,audioEnergy=0,audioMode='',musicUrl='',wakeRecognition,wakeListening=false,wakeEnabled=desktop?localStorage.getItem('dudidam-wake-enabled')==='true':false,wakeRestartTimer,wakeHealthVerified=false,wakeRetryBlocked=false,wakeNetworkFailures=0,summoning=false,dismissing=false,transitionSerial=0,hold5Timer,hold5Fired=false;
 let wakeStartGeneration=0;
 if(desktop&&collaborationMode!=='manual')aiProvider='alecore-local';
