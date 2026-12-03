@@ -466,7 +466,8 @@ avatar.onFrame=frame=>{
  panelChannel?.postMessage(humanaleVisualStudio.syncPayload());
 };
 async function refreshNaraSkillSnapshot(force=false){
- if(panelOnly||!desktop?.naraSkillSnapshot)return latestNaraSkillSnapshot;
+ if(panelOnly){panelChannel?.postMessage?.({type:'humanale-visual-studio-request',force:Boolean(force)});return latestNaraSkillSnapshot;}
+ if(!desktop?.naraSkillSnapshot)return latestNaraSkillSnapshot;
  const result=await desktop.naraSkillSnapshot(Boolean(force));
  if(result?.skills){
   latestNaraSkillSnapshot=result.skills;
