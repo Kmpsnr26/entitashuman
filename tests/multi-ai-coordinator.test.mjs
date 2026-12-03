@@ -555,3 +555,29 @@ test('Copilot bridge uses documented current prompt and privacy flags for direct
   assert.ok(!captured.includes('--allow-all'));
   assert.ok(!captured.includes('--yolo'));
 });
+
+
+test('ChatGPT bridge uses documented Codex exec sandbox and disables external tool surfaces', async () => {
+  const source = await readFile(new URL('../desktop/bridge.mjs', import.meta.url), 'utf8');
+  assert.match(source, /'exec','--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only'/);
+  for (const feature of [
+    'shell_tool',
+    'apps',
+    'plugins',
+    'remote_plugin',
+    'hooks',
+    'computer_use',
+    'browser_use',
+    'browser_use_external',
+    'browser_use_full_cdp_access',
+    'multi_agent',
+    'memories',
+    'skill_mcp_dependency_install'
+  ]) {
+    assert.ok(source.includes("'--disable','"+feature+"'"), 'Missing Codex feature disable: '+feature);
+  }
+  assert.ok(!source.includes("'--disable','skill_search'"));
+  assert.ok(!source.includes('--dangerously-bypass-approvals-and-sandbox'));
+  assert.ok(!source.includes("'--yolo'"));
+  assert.match(source, /'-c','project_doc_max_bytes=0','--json'/);
+});
