@@ -22,5 +22,5 @@ test('Android manifest enables OnBackInvokedCallback and preserves legacy back h
   assert.match(prepare,/android:enableOnBackInvokedCallback="true"/);
   assert.match(prepare,/if\(!updated\.includes\('android:enableOnBackInvokedCallback='\)\)/);
   assert.match(activity,/@Override public void onBackPressed\(\) \{ goBack\(\); \}/);
-  assert.match(activity,/if \(failed \|\| webView == null \|\| !webView\.canGoBack\(\)\) \{ finish\(\); return; \}/);
+  assert.match(activity,/if \(failed \|\| !canNavigateBack\) \{/);
 });
