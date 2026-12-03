@@ -266,7 +266,7 @@ export class NaraCloudFallbackCoordinator {
     this.pending = false;
   }
 
-  async run(value = {}) {
+  async run(value = {}, { onDelta = null } = {}) {
     if (this.pending) throw new Error('Tunggu percakapan AleCore AI sebelumnya selesai.');
     this.pending = true;
 
@@ -280,7 +280,7 @@ export class NaraCloudFallbackCoordinator {
       }
 
       try {
-        const result = await this.cloudClient.ask({ message: data.message });
+        const result = await this.cloudClient.ask({ message: data.message }, { onDelta });
         if (!result || typeof result.text !== 'string' || !result.text.trim()) {
           throw new NaraCloudChatError('NARA_CLOUD_STREAM_EMPTY', { requestSent: true });
         }
