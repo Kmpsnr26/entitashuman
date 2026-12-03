@@ -198,8 +198,7 @@ export function createNaraSkillRuntime({
         id: 'humanale-orchestrator',
         prompt: request.message,
         mode: 'analyze',
-        memoryContext: request.memoryContext || null,
-        signal: context.signal
+        memoryContext: request.memoryContext || null
       });
       if (!result || typeof result.text !== 'string' || !result.text.trim()) {
         throw new Error('Pipeline Agent Hub tidak menghasilkan laporan yang dapat diverifikasi.');
