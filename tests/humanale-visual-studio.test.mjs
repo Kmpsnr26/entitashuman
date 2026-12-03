@@ -259,3 +259,54 @@ test('HumanALE Visual Studio v5 exposes fail-closed real-test preflight UI',asyn
  assert.match(realTest,/REAL_TEST_PASS/);
  assert.match(realTest,/realDevicePending/);
 });
+
+
+test('Visual Studio exposes actual runtime-backed skills and keeps unintegrated skills explicit', () => {
+ const dom={querySelector:()=>null};
+ const memory=new Map();
+ const storage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
+ const studio=createHumanALEVisualStudio({
+  root:dom,storage,
+  getSnapshot:()=>({
+   skillRuntime:{
+    mode:'desktop-runtime',
+    catalog:{total:17,executable:6,notIntegrated:11},
+    skills:[
+     {id:'reasoning',executable:true,runtimeState:'complete',runs:2,successes:2,failures:0,lastDurationMs:8},
+     {id:'memory',executable:false,runtimeState:'not-integrated',runs:0,successes:0,failures:0,lastDurationMs:null}
+    ]
+   }
+  })
+ });
+ const snapshot=studio.syncPayload().snapshot;
+ assert.equal(snapshot.skillRuntime.mode,'desktop-runtime');
+ assert.equal(snapshot.skillRuntime.catalog.executable,6);
+ assert.equal(snapshot.skillRuntime.catalog.notIntegrated,11);
+ assert.equal(snapshot.skillRuntime.skills[0].executable,true);
+ assert.equal(snapshot.skillRuntime.skills[0].successes,2);
+ assert.equal(snapshot.skillRuntime.skills[1].runtimeState,'not-integrated');
+});
+
+test('Visual Studio routes skill execution through Owner IPC and requires one-shot consent for cloud skills',async()=>{
+ const [html,module,app,preload,main]=await Promise.all([
+  readFile(new URL('public/index.html',root),'utf8'),
+  readFile(new URL('public/humanale-visual-studio.js',root),'utf8'),
+  readFile(new URL('public/app.js',root),'utf8'),
+  readFile(new URL('desktop/preload.cjs',root),'utf8'),
+  readFile(new URL('desktop/main.cjs',root),'utf8')
+ ]);
+ assert.match(html,/visualStudioSkillExecutable/);
+ assert.match(html,/visualStudioSkillNotIntegrated/);
+ assert.match(module,/data-skill-execute/);
+ assert.match(module,/visualStudioSkillCloudConsent/);
+ assert.match(module,/cloud&&!allowCloud/);
+ assert.match(module,/onRunSkill\(skillId,\{message:prompt\},allowCloud\)/);
+ assert.match(app,/onRunSkill:async\(skillId,input,allowCloud\)/);
+ assert.match(preload,/naraSkillRun:payload=>ipcRenderer\.invoke\('dudidam:nara-skill-run',payload\)/);
+ const start=main.indexOf("ipcMain.handle('dudidam:nara-skill-run'");
+ assert.notEqual(start,-1);
+ const next=main.indexOf("\\n  ipcMain.handle(",start+1);
+ const handler=main.slice(start,next<0?main.length:next);
+ assert.match(handler,/if\(!ownerTrusted\(e\)\)/);
+ assert.match(handler,/naraSkillRuntime\.execute/);
+});
