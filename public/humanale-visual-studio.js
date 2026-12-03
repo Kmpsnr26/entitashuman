@@ -18,6 +18,8 @@ function safeSnapshot(value={}){
  const timeline=Array.isArray(value?.timeline)?value.timeline:[];
  const skills=Array.isArray(value?.skills)?value.skills:[];
  const skillCounts=value?.skillCounts&&typeof value.skillCounts==='object'?value.skillCounts:{};
+ const skillRuntimeValue=value?.skillRuntime&&typeof value.skillRuntime==='object'?value.skillRuntime:{};
+ const runtimeSkills=Array.isArray(skillRuntimeValue.skills)?skillRuntimeValue.skills:[];
  return {
   timestamp:Number(value?.timestamp)||Date.now(),
   runtime:{
@@ -100,6 +102,23 @@ function safeSnapshot(value={}){
    error:Math.max(0,Math.round(Number(skillCounts.error)||0)),
    offline:Math.max(0,Math.round(Number(skillCounts.offline)||0)),
    setup:Math.max(0,Math.round(Number(skillCounts.setup)||0))
+  },
+  skillRuntime:{
+   mode:text(skillRuntimeValue.mode||'unavailable').slice(0,40),
+   catalog:{
+    total:Math.max(0,Math.round(Number(skillRuntimeValue.catalog?.total)||0)),
+    executable:Math.max(0,Math.round(Number(skillRuntimeValue.catalog?.executable)||0)),
+    notIntegrated:Math.max(0,Math.round(Number(skillRuntimeValue.catalog?.notIntegrated)||0))
+   },
+   skills:runtimeSkills.slice(0,40).map(skill=>({
+    id:text(skill?.id).slice(0,48),
+    executable:skill?.executable===true,
+    runtimeState:text(skill?.runtimeState||'not-integrated').slice(0,24),
+    runs:Math.max(0,Math.round(Number(skill?.runs)||0)),
+    successes:Math.max(0,Math.round(Number(skill?.successes)||0)),
+    failures:Math.max(0,Math.round(Number(skill?.failures)||0)),
+    lastDurationMs:Number.isFinite(skill?.lastDurationMs)?Number(skill.lastDurationMs):null
+   }))
   }
  };
 }
@@ -143,6 +162,7 @@ export function createHumanALEVisualStudio({
  onSceneChange=()=>{},
  onRegionSelect=()=>{},
  onTestScenario=async()=>({error:'Controlled test tidak tersedia.'}),
+ onRunSkill=async()=>({ok:false,error:'Skill runtime tidak tersedia.'}),
  onRefresh=async()=>{},
  onToast=()=>{}
 }={}){
@@ -201,14 +221,22 @@ export function createHumanALEVisualStudio({
   setText(root,'visualStudioSkillBlocked',current.skillCounts.blocked);
   setText(root,'visualStudioSkillError',current.skillCounts.error);
   setText(root,'visualStudioSkillSetup',current.skillCounts.setup);
-  renderList(root,'visualStudioSkills',current.skills,'visual-studio-skill',skill=>({
-   text:skill.label+'\n'+skill.state.toUpperCase()+' · '+skill.region,
-   dataset:{skillId:skill.id,state:skill.state},
-   title:skill.message||skill.label
-  }));
+  setText(root,'visualStudioSkillExecutable',current.skillRuntime.catalog.executable);
+  setText(root,'visualStudioSkillNotIntegrated',current.skillRuntime.catalog.notIntegrated);
+  setText(root,'visualStudioSkillRuntimeMode',current.skillRuntime.mode.toUpperCase());
+  renderList(root,'visualStudioSkills',current.skills,'visual-studio-skill',skill=>{
+   const runtimeSkill=current.skillRuntime.skills.find(item=>item.id===skill.id);
+   const runtimeLabel=runtimeSkill?.executable?runtimeSkill.runtimeState.toUpperCase():'NOT_INTEGRATED';
+   return {
+    text:skill.label+'\\n'+skill.state.toUpperCase()+' · '+skill.region+' · '+runtimeLabel,
+    dataset:{skillId:skill.id,state:skill.state,runtimeState:runtimeLabel},
+    title:(skill.message||skill.label)+' · '+runtimeLabel
+   };
+  });
   if(selectedSkillId&&!current.skills.some(skill=>skill.id===selectedSkillId))selectedSkillId='';
   if(!selectedSkillId&&current.skills.length)selectedSkillId=current.skills[0].id;
   const selectedSkill=current.skills.find(skill=>skill.id===selectedSkillId);
+  const selectedRuntimeSkill=current.skillRuntime.skills.find(skill=>skill.id===selectedSkillId);
   const skillInspector=root.querySelector?.('#visualStudioSkillInspector');
   if(skillInspector){
    skillInspector.replaceChildren();
@@ -221,6 +249,8 @@ export function createHumanALEVisualStudio({
      ['Dependencies',selectedSkill.dependencies.length?selectedSkill.dependencies.join(', '):'none'],
      ['Dependency health',selectedSkill.dependencyOk?'READY':'BLOCKED: '+selectedSkill.missingDependencies.join(', ')],
      ['Permissions',selectedSkill.permissions.length?selectedSkill.permissions.join(', '):'none'],
+     ['Runtime handler',selectedRuntimeSkill?.executable?selectedRuntimeSkill.runtimeState.toUpperCase():'NOT_INTEGRATED'],
+     ['Execution history',selectedRuntimeSkill?selectedRuntimeSkill.runs+' runs · '+selectedRuntimeSkill.successes+' success · '+selectedRuntimeSkill.failures+' failed':'No runtime record'],
      ['Message',selectedSkill.message||'—']
     ];
     for(const [name,value] of entries){
