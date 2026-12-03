@@ -50,3 +50,15 @@ test('Cursor and Claude are not counted as structured executors until HumanALE r
   assert.match(source, /this\.verifiedExecutors\.add\(id\)/);
   assert.match(source, /directResult\.text!=='Agent selesai tanpa output teks\.'/);
 });
+
+
+test('Cursor and Claude require verified runtime responses before structured-agent readiness', async () => {
+  const source = await (await import('node:fs/promises')).readFile(
+    new URL('../desktop/agent-hub.mjs', import.meta.url),
+    'utf8'
+  );
+  assert.match(source, /this\.verifiedExecutors=new Set\(\)/);
+  assert.match(source, /if\(!this\.verifiedExecutors\.has\(id\)\)continue/);
+  assert.match(source, /this\.verifiedExecutors\.add\(id\)/);
+  assert.match(source, /directResult\.text!=='Agent selesai tanpa output teks\.'/);
+});
