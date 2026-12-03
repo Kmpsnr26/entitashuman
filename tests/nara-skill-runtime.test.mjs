@@ -41,7 +41,7 @@ test('desktop skill runtime registers real local inference handlers and records 
   const { bridges, runtime } = createRuntime({ nara });
 
   const result = await runtime.execute({
-    skillId: 'reason',
+    skillId: 'reasoning',
     input: { message: 'Jelaskan cara kerja fallback lokal dan cloud.' }
   });
 
@@ -58,8 +58,8 @@ test('desktop skill runtime registers real local inference handlers and records 
 test('planning and bug-analysis skills use the local bridge with purpose-specific prompts', async () => {
   const { bridges, runtime } = createRuntime();
 
-  const plan = await runtime.execute({ skillId: 'plan', input: { message: 'Bangun urutan validasi Android.' } });
-  const bug = await runtime.execute({ skillId: 'bug.analyze', input: { message: 'Aplikasi berhenti saat startup.' } });
+  const plan = await runtime.execute({ skillId: 'planner', input: { message: 'Bangun urutan validasi Android.' } });
+  const bug = await runtime.execute({ skillId: 'bug-hunter', input: { message: 'Aplikasi berhenti saat startup.' } });
 
   assert.equal(plan.ok, true);
   assert.equal(bug.ok, true);
@@ -133,7 +133,7 @@ test('Agent Hub skill requires consent, a Git checkout and two distinct executor
   const { runtime } = createRuntime({ agentHub });
 
   const result = await runtime.execute({
-    skillId: 'agent.manage',
+    skillId: 'agents',
     input: { message: 'Audit alur provider.' },
     allowCloud: true
   });
@@ -156,7 +156,7 @@ test('Agent Hub skill refuses single-executor or missing-checkout setups without
   const { runtime } = createRuntime({ agentHub });
 
   const result = await runtime.execute({
-    skillId: 'agent.manage',
+    skillId: 'agents',
     input: { message: 'Audit Agent Hub.' },
     allowCloud: true
   });
@@ -173,7 +173,7 @@ test('Agent Hub skill refuses single-executor or missing-checkout setups without
     }
   });
   const blocked = await noCheckout.runtime.execute({
-    skillId: 'agent.manage',
+    skillId: 'agents',
     input: { message: 'Audit Agent Hub.' },
     allowCloud: true
   });
@@ -187,11 +187,11 @@ test('Skill catalog distinguishes executable runtime handlers from unintegrated 
   const byId = Object.fromEntries(snapshot.skills.map(item => [item.id, item]));
 
   assert.equal(snapshot.mode, 'desktop-runtime');
-  assert.equal(byId.reason.executable, true);
+  assert.equal(byId.reasoning.executable, true);
   assert.equal(byId.copilot.executable, true);
   assert.equal(byId.chatgpt.executable, true);
-  assert.equal(byId['memory.write'].executable, false);
-  assert.equal(byId['memory.write'].runtimeState, 'not-integrated');
+  assert.equal(byId.memory.executable, false);
+  assert.equal(byId.memory.runtimeState, 'not-integrated');
   assert.equal(snapshot.catalog.executable, 6);
 });
 
