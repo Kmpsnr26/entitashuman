@@ -142,6 +142,34 @@ test -n "$socket" || { echo 'HumanALE WebView debugging socket did not appear' >
 cdp_port=$(adb_device forward tcp:0 "localabstract:$socket" | tr -d '\r')
 stage='WebView DOM and interaction'; diagnostic_file="$evidence/webview-report.json"
 node scripts/android/runtime-smoke.mjs "http://127.0.0.1:$cdp_port" "$evidence"
+stage='Verify NARA Live native activity launch and return'; diagnostic_file="$evidence/nara-live-activity.txt"
+package_regex="${app_id//./\\.}"
+runtime_pattern="topResumedActivity=.*${package_regex}/\\.RuntimeActivity|mResumedActivity:.*${package_regex}/\\.RuntimeActivity"
+runtime_activity=false
+for unused in $(seq 1 40); do
+  adb_device shell dumpsys activity activities > "$evidence/nara-live-activity.txt" 2>&1
+  if grep -E "$runtime_pattern" "$evidence/nara-live-activity.txt" >/dev/null; then runtime_activity=true; break; fi
+  sleep 0.5
+done
+test "$runtime_activity" = true || { echo "Native NARA Live RuntimeActivity did not become foreground for $app_id" >&2; exit 1; }
+echo 'PASS: Android NARA Live opened its isolated native runtime activity'
+adb_device shell input keyevent 4
+main_pattern="topResumedActivity=.*${package_regex}/\\.MainActivity|mResumedActivity:.*${package_regex}/\\.MainActivity"
+main_activity=false
+for unused in $(seq 1 40); do
+  adb_device shell dumpsys activity activities > "$evidence/nara-live-return.txt" 2>&1
+  if grep -E "$main_pattern" "$evidence/nara-live-return.txt" >/dev/null; then main_activity=true; break; fi
+  sleep 0.5
+done
+test "$main_activity" = true || { echo "Android did not return to HumanALE MainActivity after closing NARA Live" >&2; exit 1; }
+echo 'PASS: Android returned from NARA Live to the HumanALE application'
+node - "$evidence" "$app_id" <<'JS'
+const fs=require('node:fs');
+const [directory,appId]=process.argv.slice(2);
+const result={schema:'humanale-android-nara-live-kvm/1',status:'passed',appId,nativeRuntimeActivityOpened:true,returnedToMainActivity:true,productionServerContacted:false};
+fs.writeFileSync(directory+'/nara-live-activity-result.json',JSON.stringify(result,null,2)+'\\n');
+console.log(JSON.stringify(result,null,2));
+JS
 stage='Native process, foreground and crash checks'; diagnostic_file="$evidence/crash.txt"
 adb_device shell pidof "$app_id" > "$evidence/process.txt"
 adb_device shell dumpsys activity activities > "$evidence/foreground.txt"
