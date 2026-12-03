@@ -173,7 +173,7 @@ export function createNaraSkillRuntime({
     id: 'agents',
     timeoutMs: 31 * 60 * 1000,
     description: 'Planner → Worker → Reviewer melalui NARA Goal/Task and Autopilot dalam mode analisis baca-saja',
-    handler: async (input, context) => {
+    handler: async input => {
       if (input.allowCloud !== true) {
         throw new Error('Izin cloud per pesan diperlukan untuk Agent Hub.');
       }
