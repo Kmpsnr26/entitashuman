@@ -319,3 +319,51 @@ test('Agent skill completes through the real NARA Goal, Task, Autopilot and evid
     nara.stop();
   }
 });
+
+
+test('Agent skill refuses missing or non-independent Planner/Worker/Reviewer evidence', async () => {
+  const baseHub = {
+    async projectRootReady() { return true; },
+    async availableStructuredExecutors() { return ['codex', 'github-copilot']; }
+  };
+  const invalidResults = [
+    {
+      text: 'Pipeline mengembalikan teks tetapi tidak ada jejak tahap.'
+    },
+    {
+      text: 'Reviewer menggunakan executor yang sama dengan Worker.',
+      stages: [
+        { role: 'planner', agent: 'codex', text: 'Rencana.' },
+        { role: 'worker', agent: 'github-copilot', text: 'Analisis.' },
+        { role: 'reviewer', agent: 'github-copilot', text: 'Review.' }
+      ]
+    },
+    {
+      text: 'Reviewer kosong.',
+      stages: [
+        { role: 'planner', agent: 'codex', text: 'Rencana.' },
+        { role: 'worker', agent: 'github-copilot', text: 'Analisis.' },
+        { role: 'reviewer', agent: 'codex', text: '   ' }
+      ]
+    }
+  ];
+
+  for (const invalidResult of invalidResults) {
+    const agentCoordinator = {
+      canRun() { return true; },
+      async run() { return invalidResult; }
+    };
+    const { runtime } = createRuntime({
+      agentHub: baseHub,
+      agentCoordinator
+    });
+    const result = await runtime.execute({
+      skillId: 'agents',
+      input: { message: 'Periksa bukti kolaborasi.' },
+      allowCloud: true
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.execution.status, 'FAILED');
+    assert.match(result.execution.error, /Planner, Worker, dan Reviewer/);
+  }
+});
