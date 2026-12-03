@@ -104,5 +104,5 @@ test('saved NARA and Owner origins are restored and normalized',()=>{
   }});
   assert.equal(setupAndroidLive({document:f.doc,capacitor:f.capacitor,storage:f.storage}),true);
   assert.equal(f.elements['#androidLiveUrl'].value,'https://nara.example.test/live');
-  assert.equal(f.elements['#androidLiveAuth'].value,'https://auth.example.test/');
+  assert.equal(f.elements['#androidLiveAuth'].value,'https://auth.example.test');
 });
