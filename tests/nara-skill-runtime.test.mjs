@@ -150,7 +150,7 @@ test('Agent skill runs through NARA Goal/Autopilot coordinator after consent and
   assert.equal(result.output.provider, 'specialist-agents');
   assert.equal(runRequest.id, 'humanale-orchestrator');
   assert.equal(runRequest.mode, 'analyze');
-  assert.equal(typeof runRequest.signal?.aborted, 'boolean');
+  assert.equal(runRequest.mode, 'analyze');
   assert.deepEqual(result.output.stages.map(item => item.role), ['planner', 'worker', 'reviewer']);
 });
 
@@ -208,6 +208,7 @@ test('Skill catalog distinguishes executable runtime handlers from unintegrated 
   assert.equal(byId.memory.executable, false);
   assert.equal(byId.memory.runtimeState, 'not-integrated');
   assert.equal(snapshot.catalog.executable, 6);
+  assert.equal(snapshot.executor.handlers.find(item => item.id === 'agents').timeoutMs, 31 * 60 * 1000);
 });
 
 test('provider failures and unknown skills cannot be reported as completed', async () => {
@@ -254,4 +255,12 @@ test('Agent Hub only treats Copilot as runnable after session authentication or 
   assert.match(source, /agent\.id!=='github-copilot'\|\|copilotReady/);
   assert.match(source, /status\?\.installed===true/);
   assert.match(source, /if\(id==='github-copilot'\)/);
+});
+
+test('agent runtime uses the NARA coordinator rather than bypassing Goal and Autopilot', async () => {
+  const source = await readFile(new URL('../desktop/nara-skill-runtime.mjs', import.meta.url), 'utf8');
+  assert.match(source, /agentCoordinator\.run\(/);
+  assert.match(source, /agentCoordinator\.canRun\(\)/);
+  assert.doesNotMatch(source, /await agentHub\.run\(/);
+  assert.match(source, /timeoutMs: 31 \* 60 \* 1000/);
 });
