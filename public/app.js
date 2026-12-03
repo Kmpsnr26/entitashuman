@@ -951,6 +951,19 @@ async function loadAgents(){
     const terminal=document.createElement('button');terminal.type='button';terminal.textContent='Open Terminal';
     terminal.onclick=()=>window.dudidamTerminalUI?.open(item.id);actions.append(terminal);
    }
+   if(['cursor','claude'].includes(item.id)&&item.executable&&!item.verified){
+    const probe=document.createElement('button');probe.type='button';probe.textContent='Siapkan uji koneksi';
+    probe.title='Mengisi permintaan analisis pertama; belum ada request yang dikirim.';
+    probe.onclick=()=>{
+     select.value=item.id;
+     $('#agentMode').value='analyze';
+     $('#agentPrompt').value='Balas tepat dengan HUMANALE_AGENT_CONNECTION_TEST_OK. Jangan membaca, mengubah, atau menjalankan file.';
+     syncAgentMode();
+     $('#agentPrompt').focus();
+     toast('Permintaan uji sudah disiapkan. Centang izin cloud untuk pesan ini, lalu tekan Jalankan Agent.');
+    };
+    actions.append(probe);
+   }
    card.append(head,method,detail,actions);list.append(card);
    if(item.canRun){const option=document.createElement('option');option.value=item.id;option.textContent=item.name;select.append(option);}
   }
@@ -961,11 +974,12 @@ async function loadAgents(){
 }
 function syncAgentMode(){
  const id=$('#agentSelect').value,mode=$('#agentMode'),work=mode?.querySelector('option[value="work"]');
- const allowed=['humanale-orchestrator','github-copilot','codex','cursor','claude'].includes(id);
+ const selected=(latestAgentStatus?.agents||[]).find(agent=>agent.id===id);
+ const allowed=Boolean(selected&&WORK_AGENT_IDS.includes(id)&&selected.structuredReady===true);
  if(work)work.disabled=!allowed;
  if(mode&&!allowed&&mode.value==='work')mode.value='analyze';
- const runnable=(latestAgentStatus?.agents||[]).some(agent=>agent.id===id&&agent.canRun===true);
- $('#agentRun').disabled=!runnable||(mode?.value==='work'&&Boolean(workReadinessError(latestAgentStatus)));
+ const runnable=selected?.canRun===true;
+ $('#agentRun').disabled=!runnable||(mode?.value==='work'&&(!allowed||Boolean(workReadinessError(latestAgentStatus))));
 }
 function setEvolutionVisual(mode='start'){
  if(panelOnly){panelChannel?.postMessage({type:'evolution',mode});return;}
@@ -989,7 +1003,7 @@ async function runDeveloperAgent(event){
   if(mode==='work'){
    const status=await desktop.agents();latestAgentStatus=status;
    selectWorkAgent(status,aiProvider,id);
-   if(!(status.agents||[]).some(agent=>agent.id===id&&agent.canRun&&WORK_AGENT_IDS.includes(id)))throw new Error('Executor yang dipilih belum siap. Periksa koneksi di Developer agents.');
+   if(!(status.agents||[]).some(agent=>agent.id===id&&agent.canRun&&agent.structuredReady===true&&WORK_AGENT_IDS.includes(id)))throw new Error('Executor belum memiliki bukti sesi terverifikasi untuk Mode Kerja. Jalankan uji koneksi terlebih dahulu pada mode Analisis.');
   }
   selectedDeveloperAgentId=id;
   const payload=await createAgentTaskPayload({id,prompt,mode,prepareMemory:prepareEffectiveMemoryContext});
@@ -1017,6 +1031,7 @@ async function runDeveloperAgent(event){
   updateDesktopMemoryContextUi();
  }finally{
   if(mode==='work')setEvolutionVisual(workSucceeded?'complete':'stop');
+  if(mode==='analyze')await loadAgents().catch(()=>{});
   syncAgentMode();
  }
 }
