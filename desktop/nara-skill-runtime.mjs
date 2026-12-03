@@ -211,13 +211,21 @@ export function createNaraSkillRuntime({
 
   function snapshot() {
     const catalog = registry.snapshot();
-    const skills = catalog.skills.map(skill => ({
-      ...skill,
-      executable: registered.has(skill.id),
-      runtimeState: !registered.has(skill.id)
-        ? 'not-integrated'
-        : executor.describe(skill.id)?.enabled ? 'ready' : 'disabled'
-    }));
+    const skills = catalog.skills.map(skill => {
+      const executable = registered.has(skill.id);
+      const runtime = registry.get(skill.id);
+      return {
+        ...skill,
+        executable,
+        runtimeState: !executable
+          ? 'not-integrated'
+          : !runtime?.enabled ? 'disabled' : runtime.status,
+        runs: Number(runtime?.runs) || 0,
+        successes: Number(runtime?.successes) || 0,
+        failures: Number(runtime?.failures) || 0,
+        lastDurationMs: Number.isFinite(runtime?.lastDurationMs) ? runtime.lastDurationMs : null
+      };
+    });
     return Object.freeze({
       version: 1,
       mode: 'desktop-runtime',
