@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createNaraSkillRuntime } from '../desktop/nara-skill-runtime.mjs';
+import { createOrchestrator } from '../nara-core/brain/orchestrator.js';
+import { createNaraAgentCoordinator } from '../desktop/nara-agent-coordinator.mjs';
 
 function bridge(id, response = 'hasil uji') {
   const calls = [];
@@ -263,4 +265,57 @@ test('agent runtime uses the NARA coordinator rather than bypassing Goal and Aut
   assert.match(source, /agentCoordinator\.canRun\(\)/);
   assert.doesNotMatch(source, /await agentHub\.run\(/);
   assert.match(source, /timeoutMs: 31 \* 60 \* 1000/);
+});
+
+
+test('Agent skill completes through the real NARA Goal, Task, Autopilot and evidence lifecycle', async () => {
+  const nara = createOrchestrator();
+  nara.start();
+  const calls = [];
+  const agentHub = {
+    async projectRootReady() { return true; },
+    async availableStructuredExecutors() { return ['codex', 'github-copilot']; },
+    async run(value) {
+      calls.push(value);
+      return {
+        id: value.id,
+        name: 'Structured test agents',
+        mode: value.mode,
+        text: 'Pipeline analisis selesai dan direview.',
+        stages: [
+          { role: 'planner', agent: 'codex', text: 'Rencana tersusun.' },
+          { role: 'worker', agent: 'github-copilot', text: 'Analisis selesai.' },
+          { role: 'reviewer', agent: 'codex', text: 'Review selesai.' }
+        ]
+      };
+    }
+  };
+  const coordinator = createNaraAgentCoordinator({ nara, agentHub }).bind();
+  const { runtime } = createRuntime({ nara, agentHub, agentCoordinator: coordinator });
+
+  try {
+    const result = await runtime.execute({
+      skillId: 'agents',
+      input: { message: 'Verifikasi alur NARA Skill Runtime.' },
+      allowCloud: true
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(result.execution.status, 'COMPLETED');
+    assert.equal(result.output.provider, 'specialist-agents');
+    assert.equal(result.output.nara.goalStatus, 'complete');
+    assert.match(result.output.nara.goalId, /^agent-goal-analyze-/);
+    assert.match(result.output.nara.taskId, /^agent-task-analyze-/);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].mode, 'analyze');
+
+    const snapshot = nara.snapshot();
+    const goal = snapshot.engine.goals.goals.find(item => item.id === result.output.nara.goalId);
+    const task = snapshot.engine.autopilot.scheduler.tasks.find(item => item.id === result.output.nara.taskId);
+    assert.equal(goal?.status, 'complete');
+    assert.equal(task?.status, 'complete');
+    assert.equal(coordinator.snapshot().pending, 0);
+  } finally {
+    nara.stop();
+  }
 });
