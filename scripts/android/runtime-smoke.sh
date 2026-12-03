@@ -154,6 +154,9 @@ done
 test "$runtime_activity" = true || { echo "Native NARA Live RuntimeActivity did not become foreground for $app_id" >&2; exit 1; }
 echo 'PASS: Android NARA Live opened its isolated native runtime activity'
 adb_device shell input keyevent 4
+adb_device shell logcat -d -s HumanALE.RuntimeActivity:I > "$evidence/nara-live-back-callback.log" 2>&1
+grep -F "Native back callback invoked" "$evidence/nara-live-back-callback.log" >/dev/null || { echo "Android native Back callback was not invoked; inspect the captured callback log." >&2; exit 1; }
+grep -F "Finishing isolated NARA runtime viewer" "$evidence/nara-live-back-callback.log" >/dev/null || { echo "Native Back callback did not close failed runtime viewer; inspect the captured callback log." >&2; exit 1; }
 main_pattern="topResumedActivity=.*${package_regex}/\\.MainActivity|mResumedActivity:.*${package_regex}/\\.MainActivity"
 main_activity=false
 for unused in $(seq 1 40); do
