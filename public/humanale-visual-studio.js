@@ -172,6 +172,7 @@ export function createHumanALEVisualStudio({
  let testHistory=[];
  let testRunning=false;
  let selectedSkillId='';
+ let skillRunNotice={skillId:'',status:'',text:''};
  let realTestEvidence={};
  try{realTestEvidence=JSON.parse(storage?.getItem?.(HUMANALE_VISUAL_REAL_TEST_EVIDENCE_KEY)||'{}')||{};}catch{realTestEvidence={};}
 
@@ -228,7 +229,7 @@ export function createHumanALEVisualStudio({
    const runtimeSkill=current.skillRuntime.skills.find(item=>item.id===skill.id);
    const runtimeLabel=runtimeSkill?.executable?runtimeSkill.runtimeState.toUpperCase():'NOT_INTEGRATED';
    return {
-    text:skill.label+'\\n'+skill.state.toUpperCase()+' · '+skill.region+' · '+runtimeLabel,
+    text:skill.label+'\n'+skill.state.toUpperCase()+' · '+skill.region+' · '+runtimeLabel,
     dataset:{skillId:skill.id,state:skill.state,runtimeState:runtimeLabel},
     title:(skill.message||skill.label)+' · '+runtimeLabel
    };
@@ -280,7 +281,7 @@ export function createHumanALEVisualStudio({
      runButton.textContent='Jalankan skill';
      const result=root.createElement?.('p')||document.createElement('p');
      result.id='visualStudioSkillRunStatus';result.className='fine';
-     result.textContent='Handler tersedia. Eksekusi akan dicatat oleh NARA Skill Executor.';
+     result.textContent=skillRunNotice.skillId===selectedSkill.id&&skillRunNotice.text?skillRunNotice.status.toUpperCase()+' · '+skillRunNotice.text:'Handler tersedia. Eksekusi akan dicatat oleh NARA Skill Executor.';
      runPanel.append(prompt);
      if(['chatgpt','copilot','agents'].includes(selectedSkill.id)){
       const consentLabel=root.createElement?.('label')||document.createElement('label');
@@ -489,15 +490,15 @@ export function createHumanALEVisualStudio({
    if(status)status.textContent='RUNNING · '+skillId.toUpperCase()+' · NARA Skill Executor…';
    try{
     const result=await onRunSkill(skillId,{message:prompt},allowCloud);
-    if(status){
-     const output=String(result?.output?.text||'').trim();
-     const failure=String(result?.error||result?.execution?.reason||'Eksekusi belum berhasil.');
-     status.textContent=result?.ok?('COMPLETED · '+String(result.output.provider||'provider')+' · '+output.slice(0,1000)):('FAILED · '+failure);
-    }
+    const output=String(result?.output?.text||'').trim();
+    const failure=String(result?.error||result?.execution?.reason||'Eksekusi belum berhasil.');
+    skillRunNotice={skillId,status:result?.ok?'completed':'failed',text:result?.ok?(String(result.output.provider||'provider')+' · '+output.slice(0,1000)):failure};
+    if(status)status.textContent=skillRunNotice.status.toUpperCase()+' · '+skillRunNotice.text;
     try{await onRefresh(true);}catch{}
     render(liveSnapshot());
    }catch(error){
-    if(status)status.textContent='FAILED · '+String(error?.message||'Skill gagal dijalankan.').slice(0,500);
+    skillRunNotice={skillId,status:'failed',text:String(error?.message||'Skill gagal dijalankan.').slice(0,500)};
+    if(status)status.textContent='FAILED · '+skillRunNotice.text;
    }finally{
     testRunning=false;buttons.forEach(item=>item.disabled=false);
    }
