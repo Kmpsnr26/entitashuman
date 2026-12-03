@@ -580,5 +580,5 @@ test('ChatGPT bridge uses documented Codex exec sandbox and disables external to
   assert.ok(!source.includes("'--disable','skill_search'"));
   assert.ok(!source.includes('--dangerously-bypass-approvals-and-sandbox'));
   assert.ok(!source.includes("'--yolo'"));
-  assert.match(source, /'-c','web_search="disabled"','-c','skills\.bundled\.enabled=false','-c','skills\.include_instructions=false','-c','project_doc_max_bytes=0','--json'/);
+  assert.match(source, /'-c','web_search="disabled"','-c','skills\.bundled\.enabled=false','-c','skills\.include_instructions=false','-c','history\.persistence="none"','-c','project_doc_max_bytes=0','--json'/);
 });
