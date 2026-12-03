@@ -48,7 +48,7 @@ export class CopilotBridge{
   try{
    folder=await mkdtemp(join(tmpdir(),'dudidam-copilot-'));
    const prompt=humanaleSystemPrompt(data.message,'Provider percakapan saat ini adalah GitHub Copilot. Ini percakapan, bukan tugas mengedit kode. Jangan memakai alat, membuka file, menjalankan perintah, atau mengklaim telah mengubah proyek.',data.memoryContext)+'\nRiwayat dan pesan pengguna dalam JSON: '+JSON.stringify({history:data.history,message:data.message});
-   const args=['-p',prompt,'-s','--no-color','--no-ask-user','--no-auto-update','--no-custom-instructions','--disable-builtin-mcps','--no-remote-export','--output-format=text','--available-tools=view'];
+   const args=['-p',prompt,'-s','--no-color','--no-ask-user','--no-auto-update','--no-custom-instructions','--disable-builtin-mcps','--sync-session=off','--output-format=text','--available-tools=view'];
    const result=await this.run(await this.findExecutable(),args,{cwd:folder,children:this.children});
    if(result.code!==0||!result.stdout.trim()){
     const detail=(result.stderr+'\n'+result.stdout).trim();
