@@ -65,9 +65,12 @@ DATABASE_URL=postgresql://nara_app:REPLACE_WITH_URL_ENCODED_PASSWORD@127.0.0.1:5
 AUTH_SESSION_SECRET=GENERATE_UNIQUE_SECRET_A
 NARA_SESSION_SECRET=GENERATE_UNIQUE_SECRET_B
 TICKET_PEPPER=GENERATE_UNIQUE_SECRET_C
+AI_PROVIDER_ENCRYPTION_KEY=GENERATE_UNIQUE_32_BYTE_BASE64_MASTER_KEY
 ```
 
 The three secrets must be independently generated, at least 32 characters, and different. Replace every placeholder. If an AI provider is enabled, add its key only to the server environment. Do not place provider keys in HumanALE desktop or Android configuration.
+
+For the Owner-managed AI Provider Vault, generate `AI_PROVIDER_ENCRYPTION_KEY` as 32 random bytes encoded in base64 (for example, run `openssl rand -base64 32` on the server). The application accepts exactly 32 decoded bytes. Keep this master key only in the NARA server environment and in a separate secured recovery backup; never reuse a session secret or commit/paste the key. The Owner panel remains locked until this key is valid.
 
 The current environment validator requires HTTPS public origins in production and rejects wildcard bind addresses. Keep `BIND_HOST=127.0.0.1`.
 
@@ -115,6 +118,8 @@ After DNS and HTTPS are configured:
 - Owner login and one-time SSO callback succeed.
 - Auth and NARA cookies remain host-only, Secure, HttpOnly, and SameSite=Lax.
 - `/api/ai/providers` requires an authenticated NARA session.
+- The Owner AI Provider panel reports the vault ready after `AI_PROVIDER_ENCRYPTION_KEY` is configured.
+- A provider can be saved and explicitly tested from the Owner panel; provider credentials are never returned to browser or Android clients.
 - A controlled AI chat/stream request succeeds without exposing provider credentials.
 - HumanALE can open the configured Auth origin and then call the NARA origin.
 - Local avatar commands still work with cloud origin unset or cloud unreachable.
