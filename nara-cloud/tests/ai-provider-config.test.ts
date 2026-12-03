@@ -112,3 +112,16 @@ test("successful managed-provider refreshes are throttled and mutations bypass t
   assert.match(routes, /async function refreshGatewayAfterMutation\(\): Promise<void>/);
   assert.match(routes, /if \(Date\.now\(\) < managedRefreshRetryAt\) return/);
 });
+
+test("provider test rejects empty upstream responses and the UI verifies real responses", async () => {
+  const routes = await readFile(new URL("src/routes/ai.routes.ts", root), "utf8");
+  const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
+  assert.match(routes, /if \(!result\.text\.trim\(\)\) return res\.status\(502\)\.json\(\{ error: "AI_PROVIDER_EMPTY_RESPONSE" \}\)/);
+  assert.match(routes, /responseReceived: true/);
+  assert.match(ui, /result\.responseReceived !== true/);
+});
+
+test("changing the managed provider refreshes its test eligibility", async () => {
+  const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
+  assert.match(ui, /managed-provider".*addEventListener\("change",[\s\S]*?void loadProviderSettings\(\)/);
+});
