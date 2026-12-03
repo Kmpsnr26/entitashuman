@@ -104,7 +104,12 @@ public class RuntimeActivity extends Activity {
     }
 
     private void fail(String message) { failed = true; status.setText(message); }
-    private void goBack() { if (webView != null && webView.canGoBack()) webView.goBack(); else finish(); }
+    private void goBack() {
+        // A failed/blocked server page has no useful in-app history to navigate.
+        // Close the isolated viewer so Android Back always returns to HumanALE.
+        if (failed || webView == null || !webView.canGoBack()) { finish(); return; }
+        webView.goBack();
+    }
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onDestroy() {
         if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; }
