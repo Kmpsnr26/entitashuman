@@ -395,7 +395,7 @@ else{
   naraAgentCoordinator=createAleCoreAgentCoordinator({nara,agentHub}).bind();
   multiAiCoordinator=new AleCoreMultiAICoordinator({bridges,agentHub,agentCoordinator:naraAgentCoordinator});
   const {createNaraSkillRuntime}=await import('./nara-skill-runtime.mjs');
-  naraSkillRuntime=createNaraSkillRuntime({bridges,agentHub,nara});
+  naraSkillRuntime=createNaraSkillRuntime({bridges,agentHub,agentCoordinator:naraAgentCoordinator,nara});
   const savedProjectRoot=await readProjectRoot();if(savedProjectRoot)agentHub.setProjectRoot(savedProjectRoot);
   void bootstrapNaraConnections({bridges,agentHub,nara}).catch(()=>{
    try{nara.dispatch('startup.connections',{pending:false},{source:'startup-connections'});}catch{}
@@ -532,7 +532,7 @@ else{
   ipcMain.handle('dudidam:nara-skill-run',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    let memoryContext=null;
-   try{memoryContext=validateMemoryContext(value?.input?.memoryContext,{allowedTargets:['reasoner']});}
+   try{memoryContext=validateMemoryContext(value?.input?.memoryContext,{allowedTargets:value?.skillId==='agents'?['planner','agent']:['reasoner']});}
    catch(error){
     nara.dispatch('context.blocked',{target:'reasoner',reason:'invalid-skill-packet',source:'desktop-skill'});
     return {ok:false,error:error.message};
