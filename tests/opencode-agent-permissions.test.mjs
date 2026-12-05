@@ -5,9 +5,9 @@ import { readdirSync, readFileSync } from "node:fs";
 const agentsDirectory = new URL("../.opencode/agents/", import.meta.url);
 
 function deniesAll(frontmatter, action) {
-  const escaped = action.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(
-    `-\\s*action:\\s*${escaped}\\s*\\n\\s*resource:\\s*["']?\\*["']?\\s*\\n\\s*effect:\\s*deny`
+    "-\\\\s*action:\\\\s*" + action +
+      "\\\\s*\\\\n\\\\s*resource:\\\\s*[\"']?\\\\*[\"']?\\\\s*\\\\n\\\\s*effect:\\\\s*deny"
   ).test(frontmatter);
 }
 
