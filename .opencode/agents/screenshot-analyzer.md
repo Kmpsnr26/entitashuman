@@ -12,4 +12,7 @@ permissions:
   - action: external_directory
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
