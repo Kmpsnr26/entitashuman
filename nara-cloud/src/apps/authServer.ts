@@ -46,7 +46,7 @@ if (isProduction) {
 
 app.disable("x-powered-by");
 
-app.use(pageHelmet(isProduction, env.PUBLIC_NARA_ORIGIN));
+app.use(pageHelmet(isProduction));
 
 app.use(
   express.urlencoded({
