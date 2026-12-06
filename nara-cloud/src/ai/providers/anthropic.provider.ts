@@ -43,11 +43,11 @@ interface AnthropicResponse {
 
 function requestBody(
   request: AiRequest,
-  stream: boolean
+  stream: boolean,
+  model: string = env.ANTHROPIC_MODEL
 ): Record<string, unknown> {
   return {
-    model:
-      env.ANTHROPIC_MODEL,
+    model,
 
     max_tokens:
       env.AI_MAX_OUTPUT_TOKENS,

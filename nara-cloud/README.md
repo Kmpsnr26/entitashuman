@@ -337,3 +337,55 @@ Streaming keeps the B2 no-mix invariant: after any text delta is emitted, NARA w
 If a half-open probe is cancelled or abandoned by the client, NARA only releases the single-probe lease. The circuit remains half-open so a later request can perform a real provider-health probe without extending the cooldown because of client behavior.
 
 Each half-open probe receives an internal lease ID. Only the currently active probe lease may close or re-open the half-open circuit. A normal request that started before the circuit opened, or an older released probe that completes late, is still counted in bounded telemetry but cannot override the newer breaker state.
+
+
+## OpenRouter provider
+
+OpenRouter is available as an optional server-side provider through the existing authenticated NARA AI Gateway. It uses the OpenAI-compatible Chat Completions endpoint at `https://openrouter.ai/api/v1/chat/completions`.
+
+Configure only on the NARA server:
+
+```env
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=openai/gpt-4o
+AI_PROVIDER_ORDER=openai,openrouter,gemini,anthropic,compatible
+```
+
+The OpenRouter endpoint is fixed in the server adapter; requests from the browser cannot supply a URL or API key. Leave `OPENROUTER_API_KEY` empty to keep this provider unconfigured. It is skipped during automatic routing and does not replace existing providers. The API key must never be placed in HumanALE web assets, desktop renderer code, Android resources, logs, or source control.
+
+Automated provider tests use a mocked fetch implementation and do not require a real key or paid request.
+
+## Owner AI Provider Setup Panel
+
+After applying database migrations and signing in to the NARA Owner console, the **Pengaturan AI Provider** panel is available on the NARA home page.
+
+Before saving provider credentials, configure a dedicated 32-byte base64 master key in the NARA server environment:
+
+```bash
+openssl rand -base64 32
+```
+
+Set the resulting value as `AI_PROVIDER_ENCRYPTION_KEY` in the server environment. Never commit the value, put it in the Android app, or paste it into a public issue or chat. Keep a secure backup: changing or losing this key makes previously stored provider credentials undecryptable.
+
+Apply the schema with:
+
+```bash
+npm run db:migrate
+```
+
+The panel stores provider keys in PostgreSQL using AES-256-GCM authenticated encryption, random 96-bit IVs, and authentication tags. API keys are write-only: list/status responses return provider IDs, model names, activation state and timestamps, never the key or ciphertext. Owner API routes require the existing authenticated session, trusted origin and CSRF token. The panel supports OpenAI, Gemini, Anthropic, Groq and OpenRouter. Groq and OpenRouter use fixed HTTPS OpenAI-compatible endpoints; the browser cannot supply arbitrary upstream URLs.
+
+The **Uji koneksi** action sends a short test prompt to the selected provider and may consume provider quota or incur charges. It must be triggered deliberately. A successful save is not proof of a successful upstream inference; use the test action to verify the provider.
+
+HumanALE Desktop exposes this same-origin console through **Pengaturan → Login NARA Cloud**. After Owner SSO, the sandboxed Electron window stays open as the NARA Cloud console so the Owner can use **Pengaturan AI Provider** without copying credentials into the desktop renderer. The Android HumanALE Live viewer opens the same Cloud console when connected to the configured NARA application origin.
+
+Provider credentials remain on the NARA server. The existing root AlePrinting website and DNS records are not changed by this feature. The panel does not create provider accounts or provision cloud infrastructure.
+
+
+### Provider vault key lifecycle and recovery
+
+The vault uses AES-256-GCM records with the provider ID and model authenticated as additional authenticated data (AAD). Rows created by older builds without authenticated row binding (key_version 0) are deleted by the migration because they can be transplanted between provider IDs; owners must re-enter those provider credentials after migration. Only key_version 1 records are accepted for routing. Do not change or remove AI_PROVIDER_ENCRYPTION_KEY while managed-provider rows remain.
+
+This release does not perform an in-place master-key rotation. If the original key is still available, keep it unchanged, export a secure backup of the database and key, then re-save each provider through the Owner panel after a separately tested rotation mechanism is introduced. If the original key is permanently lost, the encrypted provider credentials cannot be recovered: stop NARA Cloud, take a database backup for audit, remove only the rows in ai_provider_secrets, configure a new dedicated 32-byte base64 key, restart, and re-enter provider credentials through the Owner panel. Do not delete other tables or reuse a session/ticket secret as the vault key.
+
+The application validates the vault key as exactly 32 decoded bytes. Provider credentials are never returned by status APIs. A provider mutation immediately removes the changed provider from the live gateway while preserving unrelated active providers. Gateway refreshes use a revision guard so an older in-flight database snapshot cannot restore a disabled or deleted provider. Startup recovery is single-flight and uses exponentially delayed retries capped at 30 seconds; retries remain eligible after repeated failures so a recovered database can restore managed providers without requiring a restart.

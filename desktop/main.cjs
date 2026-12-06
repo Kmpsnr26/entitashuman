@@ -581,11 +581,14 @@ else{
    const loginUrl=cloudMemory.loginUrl();
    cloudLoginWin=new BrowserWindow({
     width:720,height:820,minWidth:520,minHeight:600,
-    show:false,title:'NARA Cloud · Login',
+    show:false,title:'NARA Cloud · Login / Pengaturan AI Provider',
     webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}
    });
    cloudLoginWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-   cloudLoginWin.webContents.on('will-navigate',(event,url)=>{if(!safeCloudNavigation(url))event.preventDefault();});
+   const guardCloudNavigation=(event,navigation)=>{const url=event?.url??(typeof navigation==='string'?navigation:navigation?.url);if(!safeCloudNavigation(url))event.preventDefault();};
+   cloudLoginWin.webContents.on('will-navigate',guardCloudNavigation);
+   cloudLoginWin.webContents.on('will-frame-navigate',guardCloudNavigation);
+   cloudLoginWin.webContents.on('will-redirect',guardCloudNavigation);
    cloudLoginWin.on('closed',()=>{cloudLoginWin=null;});
    cloudLoginWin.loadURL(loginUrl).then(()=>{cloudLoginWin?.show();cloudLoginWin?.focus();}).catch(error=>{
     console.error('[NARA CLOUD LOGIN]',error.message);
@@ -594,7 +597,7 @@ else{
    cloudLoginWin.webContents.on('did-navigate',async()=>{
     try{
      const status=await cloudMemory.status();
-     if(status?.authenticated&&status?.available)cloudLoginWin?.close();
+     if(status?.authenticated&&status?.available)cloudLoginWin?.setTitle('NARA Cloud · Live AI & Pengaturan AI Provider');
     }catch{}
    });
    return {ok:true};

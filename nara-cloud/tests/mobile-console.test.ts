@@ -160,7 +160,8 @@ test("mobile page and assets preserve Owner auth and backend protected streaming
   assert.match(server, /"\/logout"[\s\S]*?requireApiAuth[\s\S]*?requireTrustedOrigin[\s\S]*?requireCsrf/);
   assert.doesNotMatch(ui, /location\.replace|location\.assign/);
   assert.match(ui, /signedOut = true[\s\S]*?checkController\?\.abort\(\)[\s\S]*?Sesi NARA telah ditutup/);
-  assert.doesNotMatch(ui, /innerHTML|localStorage|OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY|Authorization|type="password"/);
+  assert.doesNotMatch(ui, /innerHTML|localStorage|sessionStorage|OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY|Authorization/);
+  assert.match(ui, /type="password"[^>]*autocomplete="new-password"/);
   assert.match(mobileConsoleHtml, /script src="\/mobile-console\.js" defer/);
   assert.doesNotMatch(mobileConsoleHtml, /<script>[^<]|onclick=/);
 });
@@ -191,9 +192,9 @@ test("actual HTTP CSP permits local HTTP assets but retains production HTTPS upg
   assert.match(source, /app\.use\(pageHelmet\(isProduction\)\)/);
 });
 
-test("Owner SSO CSP allows only the configured app origin for login form redirect", async () => {
+test("Owner SSO CSP keeps login form submissions same-origin", async () => {
   const app = express();
-  app.use(pageHelmet(false, "http://127.0.0.1:4200"));
+  app.use(pageHelmet(false));
   app.get("/", (_req, res) => res.send("Owner login"));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -202,12 +203,12 @@ test("Owner SSO CSP allows only the configured app origin for login form redirec
     assert.ok(address && typeof address !== "string");
     const response = await fetch(`http://127.0.0.1:${address.port}/`);
     const csp = response.headers.get("content-security-policy")!;
-    assert.match(csp, /form-action 'self' http:\/\/127\.0\.0\.1:4200;/);
+    assert.match(csp, /form-action 'self';/);
     assert.doesNotMatch(csp, /form-action[^;]*\*/);
     assert.match(csp, /script-src 'self'/);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
   const source = await readFile(new URL("../src/apps/authServer.ts", import.meta.url), "utf8");
-  assert.match(source, /app\.use\(pageHelmet\(isProduction, env\.PUBLIC_NARA_ORIGIN\)\)/);
+  assert.match(source, /app\.use\(pageHelmet\(isProduction\)\)/);
 });

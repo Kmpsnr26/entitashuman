@@ -21,7 +21,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     # Dependent release-validation PRs and Neon integration need the native gates.
-    branches: [main, "codex/neon-cloud-integration", "codex/neon-opencode-integration-20261202", "codex/release-followup-*"]
+    branches: [main, "codex/neon-cloud-integration", "codex/neon-opencode-integration-20261202", "codex/nara-ai-provider-panel-20261202", "codex/release-followup-*"]
   push:
     branches: [main]
 
@@ -229,7 +229,7 @@ jobs:
         shell: pwsh
         run: Remove-Item (Join-Path $env:RUNNER_TEMP "humanale-signing.pfx") -Force -ErrorAction SilentlyContinue
       - name: Upload verified Windows artifacts
-        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 294) || (github.event_name == 'workflow_dispatch' && (inputs.build_signed_artifact || inputs.upload_test_artifact)) }}
+        if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.number == 294 || github.event.pull_request.number == 296)) || (github.event_name == 'workflow_dispatch' && (inputs.build_signed_artifact || inputs.upload_test_artifact)) }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: HumanALE-Windows-${{ github.sha }}

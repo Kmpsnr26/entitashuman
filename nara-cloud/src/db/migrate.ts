@@ -166,6 +166,30 @@ CREATE INDEX IF NOT EXISTS
 idx_messages_conversation_created
 ON messages(conversation_id, created_at ASC);
 
+CREATE TABLE IF NOT EXISTS ai_provider_secrets (
+  provider_id TEXT PRIMARY KEY CHECK (provider_id IN ('openai','gemini','anthropic','groq','openrouter')),
+  model TEXT NOT NULL CHECK (char_length(model) BETWEEN 1 AND 120),
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  encrypted_key BYTEA NOT NULL,
+  iv BYTEA NOT NULL CHECK (octet_length(iv) = 12),
+  auth_tag BYTEA NOT NULL CHECK (octet_length(auth_tag) = 16),
+  key_version SMALLINT NOT NULL DEFAULT 1 CHECK (key_version = 1),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE ai_provider_secrets
+  ADD COLUMN IF NOT EXISTS key_version SMALLINT NOT NULL DEFAULT 0;
+
+-- Legacy version-0 ciphertext has no authenticated provider binding. It must
+-- never be routed under a mutable provider_id; require owners to re-enter it.
+DELETE FROM ai_provider_secrets WHERE key_version = 0;
+ALTER TABLE ai_provider_secrets ALTER COLUMN key_version SET DEFAULT 1;
+ALTER TABLE ai_provider_secrets
+  DROP CONSTRAINT IF EXISTS ai_provider_secrets_key_version_check;
+ALTER TABLE ai_provider_secrets
+  ADD CONSTRAINT ai_provider_secrets_key_version_check CHECK (key_version = 1);
+
 CREATE TABLE IF NOT EXISTS ai_usage_logs (
   id BIGSERIAL PRIMARY KEY,
   request_id UUID NOT NULL,

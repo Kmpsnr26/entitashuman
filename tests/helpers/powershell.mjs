@@ -21,13 +21,15 @@ export function powershellEnv(extra={}){
   env.PSModulePath=path.join(process.env.SystemRoot||'C:\\Windows',
    'System32','WindowsPowerShell','v1.0','Modules');
  }else{
-  // Let pwsh discover its own cross-platform modules rather than inheriting
-  // a Windows PowerShell module path from the Node test runner.
+  // Node's test runner executes files in parallel worker processes. Give each
+  // worker its own PowerShell XDG directories: sharing one module-analysis
+  // cache across simultaneous pwsh processes can corrupt startup/module loads.
   delete env.PSModulePath;
   if(!windows){
-   env.XDG_CACHE_HOME ||= path.join(tmpdir(),'humanale-powershell-cache');
-   env.XDG_CONFIG_HOME ||= path.join(tmpdir(),'humanale-powershell-config');
-   env.XDG_DATA_HOME ||= path.join(tmpdir(),'humanale-powershell-data');
+   const cacheScope=`humanale-powershell-${process.pid}`;
+   env.XDG_CACHE_HOME=path.join(tmpdir(),cacheScope+'-cache');
+   env.XDG_CONFIG_HOME=path.join(tmpdir(),cacheScope+'-config');
+   env.XDG_DATA_HOME=path.join(tmpdir(),cacheScope+'-data');
   }
  }
  return env;
