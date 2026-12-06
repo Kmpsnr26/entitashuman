@@ -27,7 +27,7 @@ The exported `architecture-planner.md` contained an unrelated PowerShell bootstr
 
 ## Discovery and runtime status
 
-OpenCode can discover project agents from `.opencode/agents/` and skills from `.opencode/skills/<id>/SKILL.md`. The Agent Hub now exposes OpenCode as a read-only analysis executor through `opencode run --agent architecture-planner --format json`. It cannot enter Mode Kerja or the write-capable multi-agent maintenance pipeline. Each request requires an unchecked-by-default consent box because project files may be sent to the configured provider/model. HumanALE does not forward its separate memory context to OpenCode. The run can create a session in the local OpenCode session store.
+OpenCode can discover project agents from `.opencode/agents/` and skills from `.opencode/skills/<id>/SKILL.md`. The Agent Hub now exposes OpenCode as a read-only analysis executor through `opencode run --agent humanale-readonly-analyzer --format json`. This is a separate primary-capable HumanALE profile; the imported `architecture-planner` remains a subagent for use by OpenCode primary agents. It cannot enter Mode Kerja or the write-capable multi-agent maintenance pipeline. Each request requires an unchecked-by-default consent box because project files may be sent to the configured provider/model. HumanALE does not forward its separate memory context to OpenCode. The run can create a session in the local OpenCode session store.
 
 CLI detection and catalog inventory still do not prove live provider authentication or successful inference. The provider round-trip, cancellation, unchanged-worktree check, and session review remain manual acceptance gates. See [the preflight guide](../../docs/opencode-runtime-preflight.md).
 
