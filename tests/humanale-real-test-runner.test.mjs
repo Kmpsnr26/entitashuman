@@ -30,7 +30,8 @@ test('Windows real-test runner remains operator-driven and fail-closed',async()=
 
 test('Phase 1 candidate uploads Windows test artifacts without enabling release publication',async()=>{
   const workflow=await readFile(new URL('.github/workflows/verify.yml',root),'utf8');
-  assert.match(workflow,/github\\.event\\.pull_request\\.number == 309/);
-  assert.match(workflow,/name: Upload verified Windows artifacts[\\s\\S]*?HumanALE-Windows-\\$\\{\\{ github\\.sha \\}\\}/);
-  assert.match(workflow,/if: github\\.event_name == 'workflow_dispatch' && inputs\\.publish_release/);
+  assert.ok(workflow.includes('github.event.pull_request.number == 309'));
+  assert.ok(workflow.includes('name: Upload verified Windows artifacts'));
+  assert.ok(workflow.includes('HumanALE-Windows-${{ github.sha }}'));
+  assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.publish_release"));
 });
