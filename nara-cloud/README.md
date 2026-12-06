@@ -41,6 +41,8 @@ The Owner login route is:
 
 ```text
 https://auth.aleprinting.my.id/ownernara/login
+
+The login route belongs to the **Auth subdomain**, not the existing root website. A 404 from `https://aleprinting.my.id/ownernara/login` is not a valid NARA Auth test while the root domain is still serving AlePrinting; test the `auth.aleprinting.my.id` origin after DNS and hosting are configured.
 ```
 
 The prepared `../render.yaml` Blueprint targets a managed Render deployment in Singapore: one Node web service for Auth, one for NARA API, and one private PostgreSQL database. It is configuration only; no Render resources, billing, DNS changes, or deployment are initiated by committing it. Review `DEPLOYMENT-RENDER.md` before manually creating the Blueprint.
@@ -50,7 +52,7 @@ Keep the existing `https://aleprinting.my.id/` AlePrinting website on its curren
 ## Development commands
 
 ```bash
-npm install
+npm ci
 npm run build
 npm run db:migrate
 npm test
