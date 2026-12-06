@@ -38,9 +38,9 @@ The normal OpenCode service and configured MCP processes may start or connect wh
 
 HumanALE's Agent Hub exposes OpenCode as an **analysis-only** executor. It launches:
 
-`opencode run --agent architecture-planner --format json`
+`opencode run --agent humanale-readonly-analyzer --format json`
 
-The selected `architecture-planner` profile denies file edits, shell commands, external-directory access, and nested subagents. HumanALE does not pass OpenCode's `--auto` or other auto-approval flags. OpenCode is not eligible as a Mode Kerja worker or a member of the write-capable Planner/Worker/Reviewer maintenance pipeline.
+The selected `humanale-readonly-analyzer` profile is a primary-capable agent whose permission rules deny every action by default and allow only `read`, `glob`, and `grep`. HumanALE does not pass OpenCode's `--auto` or other auto-approval flags. OpenCode is not eligible as a Mode Kerja worker or a member of the write-capable Planner/Worker/Reviewer maintenance pipeline.
 
 Every task requires a fresh, unchecked consent box because the prompt and files read by OpenCode may be sent to the currently configured provider/model. HumanALE deliberately does not send its separate memory-context packet to OpenCode. A run may create a session in the local OpenCode session store; the output is not copied into HumanALE's raw conversation memory. CLI discovery and the consent checkbox do not prove provider authentication or a successful model round-trip.
 
