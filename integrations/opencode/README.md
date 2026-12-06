@@ -27,7 +27,7 @@ The exported `architecture-planner.md` contained an unrelated PowerShell bootstr
 
 ## Discovery and runtime status
 
-OpenCode can discover project agents from `.opencode/agents/` and skills from `.opencode/skills/<id>/SKILL.md`. The files in this PR are catalog assets only. They do not, by themselves, make NARA call the agents. The NARA/OpenCode runtime adapter, live provider authentication, dynamic UI catalog, cancellation, and end-to-end delegation remain separate implementation and acceptance work.
+OpenCode can discover project agents from `.opencode/agents/` and skills from `.opencode/skills/<id>/SKILL.md`. The imported user assets remain catalog definitions; they are not automatically delegated by NARA. HumanALE includes a separate project-owned `humanale-readonly` primary profile for a bounded Agent Hub analysis route. The profile denies actions by default and then allows only repository reads, globbing, and grep; shell, edits, external directories, subagents, MCP, web tools, and Code Mode remain denied. Agent Hub invokes it with `opencode run --standalone --agent humanale-readonly` and requires an explicit one-request consent checkbox before the prompt can leave the desktop process. OpenCode is analysis-only in this integration; it is not an executor for project edits and is not included in the Planner → Worker → Reviewer work pipeline. Provider authentication and a real model round-trip must still be tested separately.
 
 ## Privacy and execution
 
