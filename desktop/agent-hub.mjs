@@ -102,7 +102,7 @@ export function parseOpenCodeJsonOutput(stdout=''){
 export function buildOpenCodeAnalysisArgs(prompt=''){
  const message=String(prompt||'').trim();
  if(!message||message.length>4000)throw new Error('Prompt OpenCode harus berisi 1–4000 karakter.');
- return ['run','--agent','architecture-planner','--format','json',message];
+ return ['run','--agent','humanale-readonly-analyzer','--format','json',message];
 }
 export function agentTimeoutMs(mode='analyze',env=process.env){
  const fallback=mode==='work'?600000:120000;
