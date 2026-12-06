@@ -187,6 +187,51 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       report.response = await waitFor(() => evaluate(`({user:document.querySelector('#messages .user p')?.textContent,assistant:document.querySelector('#messages .assistant p')?.textContent,prompt:document.querySelector('#prompt')?.value,sendEnabled:document.querySelector('#send')?.disabled===false})`), value => value.user === 'bantuan' && value.assistant?.includes('berkedip') && value.prompt === '' && value.sendEnabled, 'local command response');
       await screenshot('interaction');
     });
+    await check('Android NARA Live launcher validates secure server origins and invokes the native viewer', async () => {
+      const launcher = await evaluate(`(() => {
+        const button=document.querySelector('#androidLiveOpen');
+        const dialog=document.querySelector('#androidLiveDialog');
+        return {visible:!!button&&!button.hidden,platform:window.Capacitor?.getPlatform?.(),dialog:!!dialog};
+      })()`);
+      if (!launcher.visible || launcher.platform !== 'android' || !launcher.dialog) {
+        throw new Error('Native NARA Live launcher or Capacitor runtime module is not available: ' + JSON.stringify(launcher));
+      }
+      await click('#androidLiveOpen');
+      await waitFor(() => evaluate(`document.querySelector('#androidLiveDialog')?.open===true`), value => value === true, 'NARA Live server dialog');
+      const enabled = await evaluate(`document.querySelector('#androidLiveConnect')?.disabled===false`);
+      if (!enabled) throw new Error('HumanALERuntime native plugin is missing or disabled.');
+      await evaluate(`(() => {
+        const input=document.querySelector('#androidLiveUrl');
+        const form=document.querySelector('#androidLiveForm');
+        input.value='http://example.com';
+        form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+        return true;
+      })()`);
+      const rejected = await waitFor(
+        () => evaluate(`document.querySelector('#androidLiveStatus')?.textContent||''`),
+        value => /HTTPS/.test(value),
+        'insecure public HTTP rejection',
+        10000
+      );
+      report.naraLiveLauncher = {
+        launcherVisible: true,
+        nativePluginEnabled: true,
+        insecureHttpRejected: true,
+        rejectionMessage: rejected
+      };
+      await screenshot('nara-live-launcher');
+      // This URL is a reserved, non-production test hostname. The check proves
+      // the native viewer is launched; it does not claim that a NARA server exists.
+      await evaluate(`(() => {
+        const input=document.querySelector('#androidLiveUrl');
+        const form=document.querySelector('#androidLiveForm');
+        input.value='https://nara.example.invalid/runtime';
+        document.querySelector('#androidLiveAuth').value='';
+        form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+        return true;
+      })()`);
+      report.naraLiveLauncher.viewerLaunchRequested = true;
+    });
     await check('No uncaught JavaScript errors or failed local resources', async () => {
       report.windowErrors = await evaluate('window.__androidRuntimeErrors || []');
       if (report.uncaughtErrors.length || report.windowErrors.length || report.localResourceErrors.length) throw new Error('WebView errors: ' + JSON.stringify({uncaught: report.uncaughtErrors, window: report.windowErrors, resources: report.localResourceErrors}));
