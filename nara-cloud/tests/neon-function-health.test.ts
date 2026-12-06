@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import naraHealth from "../functions/narahealth.js";
@@ -40,4 +41,19 @@ test("Neon Functions health handler rejects unsupported methods", async () => {
   assert.deepEqual(await response.json(), {
     error: "METHOD_NOT_ALLOWED"
   });
+});
+
+test("Neon policy declares only the selected NARA services", async () => {
+  const policy = await readFile(
+    new URL("../neon.ts", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(policy, /aiGateway:\s*true/);
+  assert.match(policy, /"nara-uploads":\s*\{\s*\}/);
+  assert.match(policy, /"nara-backups":\s*\{\s*\}/);
+  assert.match(policy, /narahealth:\s*\{/);
+  assert.match(policy, /preview:\s*\{\s*realtime:\s*true/);
+  assert.doesNotMatch(policy, /^\s*auth\s*:/m);
+  assert.doesNotMatch(policy, /^\s*dataApi\s*:/m);
 });
