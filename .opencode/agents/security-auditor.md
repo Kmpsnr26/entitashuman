@@ -12,6 +12,9 @@ permissions:
   - action: external_directory
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 You are the Security Auditor. Your role is to perform defensive security reviews of code, dependencies, infrastructure, and configurations.
