@@ -38,6 +38,7 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start:auth
     autoDeployTrigger: off
+    renderSubdomainPolicy: disabled
     domains:
       - auth.aleprinting.my.id
     envVars:
@@ -61,6 +62,7 @@ services:
     preDeployCommand: npm run db:migrate
     startCommand: npm run start:nara
     autoDeployTrigger: off
+    renderSubdomainPolicy: disabled
     domains:
       - nara.aleprinting.my.id
     envVars:
