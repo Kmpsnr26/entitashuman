@@ -61,5 +61,12 @@ test("OpenCode backend rejects missing consent and all work-mode attempts before
     () => hub.run({ id: "opencode", prompt: "Edit", mode: "work", allowExternalData: true }),
     /OpenCode hanya tersedia untuk Analisis read-only/
   );
+  await assert.rejects(
+    () => hub.run({
+      id: "opencode", prompt: "Review", mode: "analyze", allowExternalData: true,
+      memoryContext: { target: "agent", text: "PRIVATE-HUMANALE-MEMORY" }
+    }),
+    /OpenCode tidak menerima memory context HumanALE/
+  );
   assert.equal(hub.pending, false);
 });
