@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {validateMemoryContext,memoryContextBlock} from '../desktop/memory-context.mjs';
 import {validateChat} from '../desktop/bridge.mjs';
 import {humanaleSystemPrompt} from '../desktop/humanale-brain.mjs';
+import {buildOpenCodeAnalysisArgs} from '../desktop/agent-hub.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -208,6 +209,26 @@ test('desktop IPC validates context before provider or agent use and records con
   assert.match(runtimeHost,/DEFAULT_RENDERER_EVENTS=NARA_UNIFIED_RUNTIME_CONTRACT\.rendererEvents/);
   const allowlist=(runtimeContract.match(/rendererEvents:Object\.freeze\(\[([\s\S]*?)\]\)/)||[])[1]||'';
   assert.doesNotMatch(allowlist,/context\.used|context\.approved|memory\.write/);
+});
+
+test('OpenCode Agent Hub uses a per-run trusted read-only profile independent of the selected project',async()=>{
+  const hub=await read('desktop/agent-hub.mjs');
+  assert.deepEqual(
+    buildOpenCodeAnalysisArgs('Inspect architecture','humanale-readonly-test'),
+    ['run','--agent','humanale-readonly-test','--format','json','Inspect architecture']
+  );
+  assert.deepEqual(
+    buildOpenCodeAnalysisArgs('Inspect architecture'),
+    ['run','--agent','humanale-readonly-analyzer','--format','json','Inspect architecture']
+  );
+  assert.throws(()=>buildOpenCodeAnalysisArgs('Inspect','invalid agent id'),/profil OpenCode tepercaya/i);
+  assert.match(hub,/const agentId='humanale-readonly-'\+randomUUID\(\)/);
+  assert.match(hub,/OPENCODE_CONFIG_DIR:openCodeProfile\.directory/);
+  assert.match(hub,/action: "\*"\s+resource: "\*"\s+effect: deny/);
+  assert.match(hub,/action: read[\s\S]*?effect: allow/);
+  assert.match(hub,/action: glob[\s\S]*?effect: allow/);
+  assert.match(hub,/action: grep[\s\S]*?effect: allow/);
+  assert.match(hub,/finally\{[\s\S]*?rm\(openCodeProfile\.directory/);
 });
 
 test('desktop UI loads shared memory modules and requests permission before chat or agent use',async()=>{
