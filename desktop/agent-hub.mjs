@@ -350,6 +350,7 @@ export class DeveloperAgentHub{
   }
   const safeWorkPrompt=mode==='work'?buildMaintenanceWorkPrompt(prompt):prompt;
   const timeoutMs=this.timeoutForMode(mode);
+  if(signal?.aborted)throw aborted();
   const openCodeProfile=id==='opencode'?await createTrustedOpenCodeProfile():null;
   const args=id==='opencode'?buildOpenCodeAnalysisArgs(prompt,openCodeProfile.agentId)
    :id==='continue'?['-p',prompt,'--readonly']
@@ -363,7 +364,6 @@ export class DeveloperAgentHub{
    :id==='claude'&&mode==='work'?['-p',safeWorkPrompt,'--model','claude-fable-5','--permission-mode','dontAsk','--tools','Read,Glob,Grep,Edit,Write,Bash','--allowedTools','Read,Glob,Grep,Edit,Write,Bash(npm test:*),Bash(npm run verify:*)','--output-format','text','--no-session-persistence']
    :id==='claude'?['-p',prompt,'--model','claude-fable-5','--permission-mode','plan','--tools','Read,Glob,Grep','--output-format','text','--no-session-persistence']
    :['-p',prompt,'--mode=ask','--output-format','text'];
-  if(signal?.aborted)throw aborted();
   let directResult;
   try{
    directResult=await new Promise((resolve,reject)=>{
