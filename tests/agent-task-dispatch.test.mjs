@@ -86,7 +86,7 @@ test('renderer uses readiness and shared payload policy for both manual and chat
  assert.match(app,/if\(!image&&isExplicitProjectWorkRequest\(text\)\)/);
  assert.doesNotMatch(app,/aiProvider==='copilot'&&!image&&isExplicitProjectWorkRequest/);
  assert.match(app,/selectWorkAgent\(status,aiProvider,selectedDeveloperAgentId\)/);
- assert.match(app,/createAgentTaskPayload\(\{id,prompt,mode,prepareMemory:prepareEffectiveMemoryContext\}\)/);
+ assert.match(app,/createAgentTaskPayload\(\{id,prompt,mode,allowExternalData,prepareMemory:prepareEffectiveMemoryContext\}\)/);
  assert.match(app,/workSucceeded=hasAppliedWorkChanges\(result\)/);
  assert.match(app,/Mode Kerja diblokir:/);
  assert.doesNotMatch(app,/Project checkout siap:/);
