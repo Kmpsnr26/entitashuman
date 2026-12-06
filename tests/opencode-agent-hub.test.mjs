@@ -14,8 +14,8 @@ test('OpenCode bridge always selects the HumanALE read-only primary profile in s
   assert.match(args[4],/read-only analysis/i);
   assert.match(args[4],/Do not edit, write, patch, run shell commands/);
   assert.match(args[4],/auth boundary regressions/);
-  assert.match(args[4],/User task:\\nAudit the current project/);
-  assert.doesNotMatch(args[4],/User task:\\\\n/);
+  assert.ok(args[4].includes('User task:\nAudit the current project'));
+  assert.equal(args[4].includes('User task:\\nAudit the current project'),false);
   assert.doesNotMatch(args.join(' '),/--auto|--yolo|dangerously-bypass-approvals-and-sandbox/);
 });
 
