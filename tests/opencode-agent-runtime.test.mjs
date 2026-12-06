@@ -17,7 +17,7 @@ test("OpenCode CLI is listed as a separate read-only Agent Hub entry", () => {
 test("OpenCode analysis argv selects the hardened planner and never auto-approves", () => {
   const args = buildOpenCodeAnalysisArgs("Review the sample project.");
   assert.deepEqual(args, [
-    "run", "--agent", "architecture-planner", "--format", "json",
+    "run", "--agent", "humanale-readonly-analyzer", "--format", "json",
     "Review the sample project."
   ]);
   assert.equal(args.includes("--auto"), false);
