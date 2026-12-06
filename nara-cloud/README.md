@@ -30,20 +30,22 @@ For a self-managed VPS, keep `BIND_HOST=127.0.0.1` and place an HTTPS reverse pr
 
 Copy `.env.example` to `.env` outside source control and replace every placeholder secret.
 
-Production target origins (planned; configure only after the VPS and DNS are ready):
+Planned production origins:
 
 ```text
 PUBLIC_AUTH_ORIGIN=https://auth.aleprinting.my.id
 PUBLIC_NARA_ORIGIN=https://nara.aleprinting.my.id
 ```
 
-The Owner login route will be:
+The Owner login route is:
 
 ```text
 https://auth.aleprinting.my.id/ownernara/login
 ```
 
-Keep the existing `https://aleprinting.my.id/` AlePrinting website on its current hosting. Do not repoint the root domain or change its nameservers for this NARA deployment. The two NARA subdomains should be pointed to the VPS only after its actual public IP is known.
+The prepared `../render.yaml` Blueprint targets a managed Render deployment in Singapore: one Node web service for Auth, one for NARA API, and one private PostgreSQL database. It is configuration only; no Render resources, billing, DNS changes, or deployment are initiated by committing it. Review `DEPLOYMENT-RENDER.md` before manually creating the Blueprint.
+
+Keep the existing `https://aleprinting.my.id/` AlePrinting website on its current hosting. Do not repoint the root domain or change its nameservers for NARA. Only the `auth` and `nara` subdomains are intended to move after Render provides their service DNS targets and the owner approves provisioning.
 
 ## Development commands
 
