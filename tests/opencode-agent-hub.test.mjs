@@ -14,7 +14,7 @@ test('OpenCode bridge always selects the HumanALE read-only primary profile in s
   assert.match(args[4],/read-only analysis/i);
   assert.match(args[4],/Do not edit, write, patch, run shell commands/);
   assert.match(args[4],/auth boundary regressions/);
-  assert.ok(args[4].includes('User task:\nAudit the current project'));
+  assert.ok(args[4].includes('User task:\n\nAudit the current project'));
   assert.equal(args[4].includes('User task:\\nAudit the current project'),false);
   assert.doesNotMatch(args.join(' '),/--auto|--yolo|dangerously-bypass-approvals-and-sandbox/);
 });
@@ -28,7 +28,7 @@ test('HumanALE OpenCode profile is primary, read-only, bounded and denies tool e
   const profile=await readFile(new URL('../.opencode/agents/humanale-readonly.md',import.meta.url),'utf8');
   assert.match(profile,/^mode: primary$/m);
   assert.match(profile,/^steps: 8$/m);
-  const permissionLines=profile.split(/\\r?\\n/);
+  const permissionLines=profile.split(/\r?\n/);
   const denyAll=permissionLines.findIndex(line=>line.trim()==='- action: "*"');
   assert.ok(denyAll>=0);
   assert.equal(permissionLines[denyAll+1].trim(),'resource: "*"');
@@ -41,8 +41,11 @@ test('HumanALE OpenCode profile is primary, read-only, bounded and denies tool e
   for(const action of ['edit','shell','external_directory','subagent','execute','webfetch','websearch']){
     assert.equal(permissionLines.some(line=>line.trim()==='- action: '+action),false,action+' must not be allowlisted');
   }
-  assert.ok(profile.includes('    resource: "*.env"\\n    effect: deny'));
-  assert.ok(profile.includes('    resource: "*.env.*"\\n    effect: deny'));
+  const envRule=permissionLines.findIndex(line=>line.trim()==='resource: "*.env"');
+  const envWildcardRule=permissionLines.findIndex(line=>line.trim()==='resource: "*.env.*"');
+  assert.ok(envRule>0&&envWildcardRule>0);
+  assert.equal(permissionLines[envRule+1].trim(),'effect: deny');
+  assert.equal(permissionLines[envWildcardRule+1].trim(),'effect: deny');
 });
 
 test('OpenCode requests fail closed without one-request consent and cannot enter Work mode',async()=>{
