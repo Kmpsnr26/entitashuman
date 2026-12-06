@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';
-import {access,realpath,stat} from 'node:fs/promises';
+import {access,readFile,realpath,stat} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {validateMemoryContext,memoryContextBlock} from './memory-context.mjs';
@@ -104,7 +104,31 @@ export function buildOpenCodeAnalysisArgs(prompt='',agentId='humanale-readonly-a
  const message=String(prompt||'').trim();
  if(!message||message.length>4000)throw new Error('Prompt OpenCode harus berisi 1–4000 karakter.');
  if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(agentId))throw new Error('Profil OpenCode tepercaya tidak valid.');
- return ['run','--agent',agentId,'--format','json',message];
+ return ['run','--standalone','--pure','--agent',agentId,'--format','json',message];
+}
+
+export async function assertOpenCodeProjectIsolation(projectRoot){
+ const root=await realpath(projectRoot);
+ for(const relative of ['.opencode/plugin','.opencode/plugins']){
+  try{
+   await stat(join(root,relative));
+   throw new Error('OpenCode read-only diblokir: checkout memiliki plugin lokal yang dapat berjalan di luar permission agent. Isolasi plugin proyek sebelum menggunakan OpenCode.');
+  }catch(error){
+   if(error?.code!=='ENOENT'&&error?.code!=='ENOTDIR')throw error;
+  }
+ }
+ for(const relative of ['opencode.json','opencode.jsonc','.opencode/opencode.json','.opencode/opencode.jsonc']){
+  let source;
+  try{source=await readFile(join(root,relative),'utf8');}
+  catch(error){
+   if(error?.code==='ENOENT'||error?.code==='ENOTDIR')continue;
+   throw error;
+  }
+  if(/(?:^|[,{]\\s*)["']?plugins?["']?\\s*:/mi.test(source)){
+   throw new Error('OpenCode read-only diblokir: konfigurasi proyek mendaftarkan plugin eksternal. Isolasi plugin proyek sebelum menggunakan OpenCode.');
+  }
+ }
+ return true;
 }
 
 export function buildOpenCodeReadonlyConfig(agentId='humanale-readonly-analyzer'){
@@ -357,7 +381,12 @@ export class DeveloperAgentHub{
    const maintenanceEnv=sanitizeMaintenanceEnvironment(process.env,{
     isolatedHome:this.maintenanceTransaction?.isolatedHome||''
    }).env;
-   const child=spawn(executable,args,{cwd,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe'],env:{...maintenanceEnv,...(openCodeProfile?{OPENCODE_CONFIG_CONTENT:openCodeProfile.configContent}:{})}});
+   const child=spawn(executable,args,{cwd,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe'],env:{...maintenanceEnv,...(openCodeProfile?{
+     OPENCODE_CONFIG_CONTENT:openCodeProfile.configContent,
+     OPENCODE_DISABLE_PROJECT_CONFIG:'1',
+     OPENCODE_DISABLE_EXTERNAL_SKILLS:'1',
+     OPENCODE_PURE:'1'
+    }:{})}});
    this.child=child;let stdout='',stderr='',settled=false,stopping=false,stopPromise=null,terminationUnconfirmed=false;
    const finish=(error,value)=>{
     if(settled)return;settled=true;clearTimeout(timer);signal?.removeEventListener('abort',onAbort);
@@ -569,6 +598,7 @@ export class DeveloperAgentHub{
   if(id==='opencode'&&value?.allowExternalData!==true)throw new Error('OpenCode memerlukan persetujuan eksplisit per tugas untuk mengirim prompt dan file proyek ke provider/model aktif.');
   if(id==='opencode'&&value?.memoryContext!=null)throw new Error('OpenCode tidak menerima memory context HumanALE; hanya prompt dan file proyek yang boleh dibagikan setelah persetujuan per tugas.');
   if(id==='opencode'&&!await this.projectRootReady())throw new Error('Pilih folder checkout Git proyek sebelum menjalankan OpenCode.');
+  if(id==='opencode')await assertOpenCodeProjectIsolation(this.getProjectRoot());
 
   this.pending=true;
   let transaction=null;
