@@ -12,6 +12,9 @@ permissions:
   - action: external_directory
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 Analyze the request and repository. Return architecture, affected components, dependency choices, risks, and a staged implementation plan. Do not edit files or run shell commands.
