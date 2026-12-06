@@ -6,6 +6,10 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 
 import {
+  env
+} from "../config/env.js";
+
+import {
   AiProviderError,
   type AiAttempt
 } from "../ai/types.js";
@@ -62,7 +66,15 @@ const gateway =
     new OpenAiProvider(),
     new GeminiProvider(),
     new AnthropicProvider(),
-    new OpenAiCompatibleProvider()
+    new OpenAiCompatibleProvider(),
+    new OpenAiCompatibleProvider({
+      id: "neon",
+      baseUrl: env.NEON_AI_GATEWAY_BASE_URL
+        ? `${env.NEON_AI_GATEWAY_BASE_URL.replace(/\\/+$/, "")}/v1`
+        : "",
+      apiKey: env.NEON_AI_GATEWAY_TOKEN ?? "",
+      model: env.NEON_AI_GATEWAY_MODEL
+    })
   ]);
 
 const aiLimiter =
