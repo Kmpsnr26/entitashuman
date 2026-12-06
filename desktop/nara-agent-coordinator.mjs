@@ -51,7 +51,8 @@ export class NaraAgentCoordinator{
       id,
       prompt,
       mode,
-      memoryContext:value.memoryContext||null
+      memoryContext:value.memoryContext||null,
+      ...(id==='opencode'?{allowExternalAI:value.allowExternalAI===true}:{})
     };
   }
 
@@ -96,6 +97,7 @@ export class NaraAgentCoordinator{
         prompt:meta.prompt,
         mode:meta.mode,
         memoryContext:meta.memoryContext,
+        ...(meta.id==='opencode'?{allowExternalAI:meta.allowExternalAI===true}:{}),
         signal
       });
       heartbeat();
