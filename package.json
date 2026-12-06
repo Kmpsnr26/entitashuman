@@ -15,10 +15,11 @@
     "nara:studio": "node nara-core/studio/server.mjs",
     "test:nara": "node --test tests/nara-core.test.mjs tests/nara-studio.test.mjs tests/nara-voice.test.mjs",
     "smoke:neural-live": "electron scripts/nara-neural-live-smoke.cjs",
-    "smoke:neural-gpu": "electron scripts/nara-neural-live-smoke.cjs"
+    "smoke:neural-gpu": "electron scripts/nara-neural-live-smoke.cjs",
+    "opencode:preflight": "node scripts/opencode/runtime-preflight.mjs"
   },
   "devDependencies": {
-    "electron": "44.11.5"
+    "electron": "44.11.6"
   },
   "main": "desktop/main.cjs",
   "dependencies": {
