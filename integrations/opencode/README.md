@@ -2,7 +2,8 @@
 
 ## Imported from the user export
 
-- 27 Markdown agent definitions are installed in `.opencode/agents/`.
+- 27 Markdown agent definitions from the user export are tracked in the import manifest.
+- One separate HumanALE runtime profile, `humanale-readonly-analyzer.md`, is installed alongside them for consent-gated, read-only Agent Hub analysis.
 - 12 user-configured skills are installed in `.opencode/skills/`.
 - The exact inventory and model assignments are recorded in `integrations/opencode/user-assets-manifest.json`.
 
