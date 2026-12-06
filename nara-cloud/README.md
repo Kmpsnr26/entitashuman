@@ -393,3 +393,8 @@ The vault uses AES-256-GCM records with the provider ID and model authenticated 
 This release does not perform an in-place master-key rotation. If the original key is still available, keep it unchanged, export a secure backup of the database and key, then re-save each provider through the Owner panel after a separately tested rotation mechanism is introduced. If the original key is permanently lost, the encrypted provider credentials cannot be recovered: stop NARA Cloud, take a database backup for audit, remove only the rows in ai_provider_secrets, configure a new dedicated 32-byte base64 key, restart, and re-enter provider credentials through the Owner panel. Do not delete other tables or reuse a session/ticket secret as the vault key.
 
 The application validates the vault key as exactly 32 decoded bytes. Provider credentials are never returned by status APIs. A provider mutation immediately removes the changed provider from the live gateway while preserving unrelated active providers. Gateway refreshes use a revision guard so an older in-flight database snapshot cannot restore a disabled or deleted provider. Startup recovery is single-flight and uses exponentially delayed retries capped at 30 seconds; retries remain eligible after repeated failures so a recovered database can restore managed providers without requiring a restart.
+
+
+### Initial hosted database sizing
+
+The Render Blueprint starts PostgreSQL at `0.5c-1g` (1 GB RAM) rather than the minimum 256 MB plan. NARA uses PostgreSQL for Owner sessions, NARA sessions, SSO tickets, memory, conversation metadata, audit logs, AI usage metrics, and encrypted provider configuration. Revisit this size after measuring connection count, memory pressure, and storage on a staging workload.
