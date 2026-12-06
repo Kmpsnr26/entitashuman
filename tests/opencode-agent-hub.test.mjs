@@ -28,18 +28,21 @@ test('HumanALE OpenCode profile is primary, read-only, bounded and denies tool e
   const profile=await readFile(new URL('../.opencode/agents/humanale-readonly.md',import.meta.url),'utf8');
   assert.match(profile,/^mode: primary$/m);
   assert.match(profile,/^steps: 8$/m);
-  const denyAll=profile.indexOf('action: "*"');
-  const allowRead=profile.indexOf('action: read');
-  const allowGlob=profile.indexOf('action: glob');
-  const allowGrep=profile.indexOf('action: grep');
-  assert.ok(denyAll>=0&&allowRead>denyAll&&allowGlob>denyAll&&allowGrep>denyAll);
-  // A global deny is the default. Only repository read, glob, and grep are allowlisted.
+  const permissionLines=profile.split(/\\r?\\n/);
+  const denyAll=permissionLines.findIndex(line=>line.trim()==='- action: "*"');
+  assert.ok(denyAll>=0);
+  assert.equal(permissionLines[denyAll+1].trim(),'resource: "*"');
+  assert.equal(permissionLines[denyAll+2].trim(),'effect: deny');
+  const allowRead=permissionLines.findIndex(line=>line.trim()==='- action: read');
+  const allowGlob=permissionLines.findIndex(line=>line.trim()==='- action: glob');
+  const allowGrep=permissionLines.findIndex(line=>line.trim()==='- action: grep');
+  assert.ok(allowRead>denyAll&&allowGlob>denyAll&&allowGrep>denyAll);
+  // No later rule overrides the default deny for execution-capable actions.
   for(const action of ['edit','shell','external_directory','subagent','execute','webfetch','websearch']){
-    assert.equal(profile.includes('  - action: '+action+'\\n'),false,action+' must not have a specific allow rule');
+    assert.equal(permissionLines.some(line=>line.trim()==='- action: '+action),false,action+' must not be allowlisted');
   }
-  assert.match(profile,/action: "\\*"\\n\\s+resource: "\\*"\\n\\s+effect: deny/);
-  assert.match(profile,/action: read[\s\S]*resource: "\*\.env"[\s\S]*effect: deny/);
-  assert.match(profile,/action: read[\s\S]*resource: "\*\.env\.\*"[\s\S]*effect: deny/);
+  assert.ok(profile.includes('    resource: "*.env"\\n    effect: deny'));
+  assert.ok(profile.includes('    resource: "*.env.*"\\n    effect: deny'));
 });
 
 test('OpenCode requests fail closed without one-request consent and cannot enter Work mode',async()=>{
