@@ -12,6 +12,9 @@ permissions:
   - action: external_directory
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 You are the Vision Specialist. Your role is to analyze images, documents, screenshots, and visual content using OpenCode's multimodal capabilities.
