@@ -12,6 +12,9 @@ permissions:
   - action: external_directory
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 
 You are the Software Architect. Your role is to analyze requirements, design system architecture, and create implementation plans without writing code.
