@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {
   buildOpenCodeReadOnlyArgs,
   buildOpenCodeReadOnlyPrompt,
+  hasSafeOpenCodeProfile,
   DeveloperAgentHub
 } from '../desktop/agent-hub.mjs';
 
@@ -13,6 +14,8 @@ test('OpenCode bridge always selects the HumanALE read-only primary profile in s
   assert.match(args[4],/read-only analysis/i);
   assert.match(args[4],/Do not edit, write, patch, run shell commands/);
   assert.match(args[4],/auth boundary regressions/);
+  assert.match(args[4],/User task:\\nAudit the current project/);
+  assert.doesNotMatch(args[4],/User task:\\\\n/);
   assert.doesNotMatch(args.join(' '),/--auto|--yolo|dangerously-bypass-approvals-and-sandbox/);
 });
 
@@ -56,4 +59,23 @@ test('Agent Hub status keeps OpenCode outside the structured Work executor allow
   assert.match(source,/id:'opencode',name:'OpenCode · Read-only'/);
   assert.match(source,/const structuredExecutors=rows\.filter\(row=>\['github-copilot','codex','cursor','claude'\]/);
   assert.match(source,/agent\.id!=='opencode'\|\|opencodeReady/);
+});
+
+test('OpenCode profile path rejects symlinked profile files',async t=>{
+  const fs=await import('node:fs/promises');
+  const os=await import('node:os');
+  const path=await import('node:path');
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'humanale-opencode-profile-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const directory=path.join(root,'.opencode','agents');
+  await fs.mkdir(directory,{recursive:true});
+  const profile=path.join(directory,'humanale-readonly.md');
+  await fs.writeFile(profile,'safe profile\\n');
+  assert.equal(await hasSafeOpenCodeProfile(root),true);
+  if(process.platform==='win32')return;
+  const outside=path.join(root,'outside.md');
+  await fs.writeFile(outside,'not the approved profile\\n');
+  await fs.rm(profile);
+  await fs.symlink(outside,profile);
+  assert.equal(await hasSafeOpenCodeProfile(root),false);
 });
