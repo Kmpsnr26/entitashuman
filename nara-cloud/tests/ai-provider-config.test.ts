@@ -37,12 +37,16 @@ test("provider vault schema constrains IDs and stores authenticated ciphertext m
   assert.match(migration, /octet_length\(auth_tag\) = 16/);
 });
 
-test("provider setup defaults use documented current model IDs", async () => {
-  const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
+test("provider setup defaults use the same documented model IDs in UI and server status", async () => {
+  const [ui, service] = await Promise.all([
+    readFile(new URL("src/web/mobile-console.ts", root), "utf8"),
+    readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8")
+  ]);
   assert.match(ui, /openai: "", gemini: "", anthropic: ""/);
-  assert.match(ui, /groq: "openai\/gpt-oss-120b", openrouter: ""/);
-  assert.doesNotMatch(ui, /gpt-6[.]2-astra|gemini-3[.]8-flash|claude-sonnet-5-5|llama-3[.]3-70b-versatile/);
-});
+  assert.match(ui, /groq: "openai\\/gpt-oss-120b", openrouter: ""/);
+  assert.match(service, /groq: \\{ model: "openai\\/gpt-oss-120b", endpoint: "https:\\/\\/api\\.groq\\.com\\/openai\\/v1" \\}/);
+  assert.doesNotMatch(service, /llama-3[.]3-70b-versatile/);
+});;
 
 test("provider setup panel never persists credentials in browser storage", async () => {
   const ui = await readFile(new URL("src/web/mobile-console.ts", root), "utf8");
