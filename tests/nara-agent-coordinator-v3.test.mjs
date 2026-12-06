@@ -55,6 +55,18 @@ test('V3.2 coordinator turns a HumanALE agent request into Goal → Task → Aut
   nara.stop();
 });
 
+test('OpenCode one-request consent survives NARA Goal/Task normalization and reaches Agent Hub',async()=>{
+  let received=null;
+  const nara=createOrchestrator();nara.start();
+  const coordinator=createNaraAgentCoordinator({nara,agentHub:{async run(value){received=value;return {id:value.id,mode:value.mode,text:'Read-only report'};}}});
+  const result=await coordinator.run({id:'opencode',mode:'analyze',prompt:'Review the auth boundary',allowExternalAI:true});
+  assert.equal(result.text,'Read-only report');
+  assert.equal(received.id,'opencode');
+  assert.equal(received.allowExternalAI,true);
+  assert.equal(received.memoryContext,null);
+  nara.stop();
+});
+
 test('V3.2 work mode remains inside registered Agent Hub handler and returns Core metadata',async()=>{
   let received=null;
   const agentHub={
