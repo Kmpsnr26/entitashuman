@@ -215,11 +215,11 @@ test('OpenCode Agent Hub injects a unique trusted read-only profile without repl
   const hub=await read('desktop/agent-hub.mjs');
   assert.deepEqual(
     buildOpenCodeAnalysisArgs('Inspect architecture','humanale-readonly-test'),
-    ['run','--agent','humanale-readonly-test','--format','json','Inspect architecture']
+    ['run','--standalone','--pure','--agent','humanale-readonly-test','--format','json','Inspect architecture']
   );
   assert.deepEqual(
     buildOpenCodeAnalysisArgs('Inspect architecture'),
-    ['run','--agent','humanale-readonly-analyzer','--format','json','Inspect architecture']
+    ['run','--standalone','--pure','--agent','humanale-readonly-analyzer','--format','json','Inspect architecture']
   );
   assert.throws(()=>buildOpenCodeAnalysisArgs('Inspect','invalid agent id'),/profil OpenCode tepercaya/i);
   const config=JSON.parse(buildOpenCodeReadonlyConfig('humanale-readonly-test'));
