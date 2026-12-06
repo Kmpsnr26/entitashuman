@@ -70,7 +70,7 @@ const gateway =
     new OpenAiCompatibleProvider({
       id: "neon",
       baseUrl: env.NEON_AI_GATEWAY_BASE_URL
-        ? `${env.NEON_AI_GATEWAY_BASE_URL.replace(/\\/+$/, "")}/v1`
+        ? `${new URL(env.NEON_AI_GATEWAY_BASE_URL).origin}/v1`
         : "",
       apiKey: env.NEON_AI_GATEWAY_TOKEN ?? "",
       model: env.NEON_AI_GATEWAY_MODEL
