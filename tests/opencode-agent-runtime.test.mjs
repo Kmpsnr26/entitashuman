@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtemp,mkdir,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {readFile} from "node:fs/promises";
 import {
   agentDefinitions,
   assertOpenCodeProjectIsolation,
@@ -56,6 +57,10 @@ test("OpenCode JSONL parser fails closed on explicit error or missing text", () 
 });
 
 test("OpenCode refuses project plugins and project plugin declarations before launching the server", async () => {
+  const runner = await readFile(new URL("../desktop/agent-hub.mjs", import.meta.url), "utf8");
+  assert.match(runner, /OPENCODE_DISABLE_PROJECT_CONFIG:'1'/);
+  assert.match(runner, /OPENCODE_DISABLE_EXTERNAL_SKILLS:'1'/);
+  assert.match(runner, /OPENCODE_PURE:'1'/);
   const root = await mkdtemp(join(tmpdir(), "humanale-opencode-isolation-"));
   try {
     assert.equal(await assertOpenCodeProjectIsolation(root), true);
