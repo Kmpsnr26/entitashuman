@@ -89,10 +89,28 @@ const BaseEnvSchema = z.object({
     .max(100)
     .optional(),
 
+  // Neon AI Gateway uses the branch-scoped credential pulled by the Neon CLI.
+  // The base URL must be the bare branch host; the provider adds /v1.
+  NEON_AI_GATEWAY_BASE_URL: z
+    .string()
+    .url()
+    .optional(),
+
+  NEON_AI_GATEWAY_TOKEN: z
+    .string()
+    .min(1)
+    .optional(),
+
+  NEON_AI_GATEWAY_MODEL: z
+    .string()
+    .min(1)
+    .max(100)
+    .default("gpt-5-mini"),
+
   AI_PROVIDER_ORDER: z
     .string()
     .min(1)
-    .default("openai,gemini,anthropic,compatible"),
+    .default("openai,gemini,anthropic,compatible,neon"),
 
   AI_REQUEST_TIMEOUT_MS:
     z.coerce
@@ -333,6 +351,40 @@ const EnvSchema =
         });
       }
 
+      const neonGatewayConfigured =
+        [
+          value.NEON_AI_GATEWAY_BASE_URL,
+          value.NEON_AI_GATEWAY_TOKEN
+        ].filter(Boolean).length;
+
+      if (
+        neonGatewayConfigured !== 0 &&
+        neonGatewayConfigured !== 2
+      ) {
+        context.addIssue({
+          code:
+            z.ZodIssueCode.custom,
+          message:
+            "NEON_AI_GATEWAY_BASE_URL dan NEON_AI_GATEWAY_TOKEN harus diisi bersama.",
+          path:
+            ["NEON_AI_GATEWAY_BASE_URL"]
+        });
+      }
+
+      if (
+        value.NEON_AI_GATEWAY_BASE_URL &&
+        !isBareOrigin(value.NEON_AI_GATEWAY_BASE_URL)
+      ) {
+        context.addIssue({
+          code:
+            z.ZodIssueCode.custom,
+          message:
+            "NEON_AI_GATEWAY_BASE_URL harus berupa origin branch tanpa path/query/hash.",
+          path:
+            ["NEON_AI_GATEWAY_BASE_URL"]
+        });
+      }
+
       if (
         value.NODE_ENV ===
         "production"
@@ -397,6 +449,20 @@ const EnvSchema =
               "COMPAT_API_BASE_URL wajib HTTPS di production.",
             path:
               ["COMPAT_API_BASE_URL"]
+          });
+        }
+
+        if (
+          value.NEON_AI_GATEWAY_BASE_URL &&
+          new URL(value.NEON_AI_GATEWAY_BASE_URL).protocol !== "https:"
+        ) {
+          context.addIssue({
+            code:
+              z.ZodIssueCode.custom,
+            message:
+              "NEON_AI_GATEWAY_BASE_URL wajib HTTPS di production.",
+            path:
+              ["NEON_AI_GATEWAY_BASE_URL"]
           });
         }
 
