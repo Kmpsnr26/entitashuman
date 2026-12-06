@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {validateMemoryContext,memoryContextBlock} from '../desktop/memory-context.mjs';
 import {validateChat} from '../desktop/bridge.mjs';
 import {humanaleSystemPrompt} from '../desktop/humanale-brain.mjs';
-import {buildOpenCodeAnalysisArgs} from '../desktop/agent-hub.mjs';
+import {buildOpenCodeAnalysisArgs,buildOpenCodeReadonlyConfig} from '../desktop/agent-hub.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -211,7 +211,7 @@ test('desktop IPC validates context before provider or agent use and records con
   assert.doesNotMatch(allowlist,/context\.used|context\.approved|memory\.write/);
 });
 
-test('OpenCode Agent Hub uses a per-run trusted read-only profile independent of the selected project',async()=>{
+test('OpenCode Agent Hub injects a unique trusted read-only profile without replacing provider config',async()=>{
   const hub=await read('desktop/agent-hub.mjs');
   assert.deepEqual(
     buildOpenCodeAnalysisArgs('Inspect architecture','humanale-readonly-test'),
@@ -222,13 +222,16 @@ test('OpenCode Agent Hub uses a per-run trusted read-only profile independent of
     ['run','--agent','humanale-readonly-analyzer','--format','json','Inspect architecture']
   );
   assert.throws(()=>buildOpenCodeAnalysisArgs('Inspect','invalid agent id'),/profil OpenCode tepercaya/i);
+  const config=JSON.parse(buildOpenCodeReadonlyConfig('humanale-readonly-test'));
+  assert.deepEqual(config.agents['humanale-readonly-test'].permissions,[
+    {action:'*',resource:'*',effect:'deny'},
+    {action:'read',resource:'*',effect:'allow'},
+    {action:'glob',resource:'*',effect:'allow'},
+    {action:'grep',resource:'*',effect:'allow'}
+  ]);
   assert.match(hub,/const agentId='humanale-readonly-'\+randomUUID\(\)/);
-  assert.match(hub,/OPENCODE_CONFIG_DIR:openCodeProfile\.directory/);
-  assert.match(hub,/action: "\*"\s+resource: "\*"\s+effect: deny/);
-  assert.match(hub,/action: read[\s\S]*?effect: allow/);
-  assert.match(hub,/action: glob[\s\S]*?effect: allow/);
-  assert.match(hub,/action: grep[\s\S]*?effect: allow/);
-  assert.match(hub,/finally\{[\s\S]*?rm\(openCodeProfile\.directory/);
+  assert.match(hub,/OPENCODE_CONFIG_CONTENT:openCodeProfile\.configContent/);
+  assert.doesNotMatch(hub,/OPENCODE_CONFIG_DIR/);
 });
 
 test('desktop UI loads shared memory modules and requests permission before chat or agent use',async()=>{
