@@ -159,7 +159,7 @@ export function buildOpenCodeReadOnlyPrompt(prompt=''){
   'Do not edit, write, patch, run shell commands, access external directories, call MCP or web tools, use Code Mode, or delegate to subagents. Report concrete findings with repository-relative paths and line references when available.',
   'User task:',
   task
- ].join('\\n\\n');
+ ].join('\n\n');
 }
 
 export function buildOpenCodeReadOnlyArgs(prompt=''){
