@@ -46,6 +46,6 @@ Every task requires a fresh, unchecked consent box because the prompt and files 
 
 ## Required manual acceptance test
 
-After the preflight report, select a non-confidential sample Git project in HumanALE Developer agents, choose **OpenCode**, and explicitly check the one-task data-sharing consent. Run a short read-only analysis. Confirm the selected `architecture-planner` agent, active model/provider, project directory, non-empty response, and process cancellation. Verify the worktree remains unchanged. Inspect the resulting OpenCode session locally. Do not submit customer records, personal information, private keys, tokens, or confidential source to trial/free model endpoints.
+After the preflight report, select a non-confidential sample Git project in HumanALE Developer agents, choose **OpenCode**, and explicitly check the one-task data-sharing consent. Run a short read-only analysis. Confirm the per-run HumanALE read-only agent, active model/provider, project directory, non-empty response, and process cancellation. Verify the worktree remains unchanged. Inspect the resulting OpenCode session locally. Do not submit customer records, personal information, private keys, tokens, or confidential source to trial/free model endpoints.
 
 The preflight output always leaves \`agentExecutionVerified\` false because it does not execute an agent. Runtime acceptance must be recorded separately from static asset presence and successful CLI inventory commands.
