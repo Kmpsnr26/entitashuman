@@ -91,15 +91,15 @@ const BaseEnvSchema = z.object({
 
   // Neon AI Gateway uses the branch-scoped credential pulled by the Neon CLI.
   // The base URL must be the bare branch host; the provider adds /v1.
-  NEON_AI_GATEWAY_BASE_URL: z
-    .string()
-    .url()
-    .optional(),
+  NEON_AI_GATEWAY_BASE_URL: z.preprocess(
+    value => value === "" ? undefined : value,
+    z.string().url().optional()
+  ),
 
-  NEON_AI_GATEWAY_TOKEN: z
-    .string()
-    .min(1)
-    .optional(),
+  NEON_AI_GATEWAY_TOKEN: z.preprocess(
+    value => value === "" ? undefined : value,
+    z.string().min(1).optional()
+  ),
 
   NEON_AI_GATEWAY_MODEL: z
     .string()
