@@ -16,10 +16,12 @@ const agentFiles = files(agentDir).filter((entry) => entry.isFile() && entry.nam
 const skillFiles = files(skillDir).filter((entry) => entry.isDirectory()).map((entry) => path.join(skillDir, entry.name, "SKILL.md"));
 const readAgent = (id) => fs.readFileSync(path.join(agentDir, `${id}.md`), "utf8");
 
-test("imports exactly 27 unique agents and 12 unique skills", () => {
-  assert.equal(agentFiles.length, 27);
+test("imports 27 user agents plus one HumanALE runtime profile and 12 unique skills", () => {
+  assert.equal(agentFiles.length, 28);
+  assert.ok(agentFiles.some((entry) => entry.name === "humanale-readonly-analyzer.md"));
   assert.equal(manifest.agents.length, 27);
   assert.equal(new Set(manifest.agents.map((item) => item.id)).size, 27);
+  assert.equal(manifest.agents.some((item) => item.id === "humanale-readonly-analyzer"), false);
   assert.equal(skillFiles.length, 12);
   assert.equal(manifest.skills.length, 12);
   assert.equal(new Set(manifest.skills.map((item) => item.id)).size, 12);

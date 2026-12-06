@@ -20,11 +20,18 @@ export function selectWorkAgent(status={},provider='chatgpt',selectedId=''){
  throw new Error('Tidak ada executor CLI yang siap untuk Mode Kerja. Buka Developer agents, periksa koneksi, lalu login ke executor yang tersedia.');
 }
 
-export async function createAgentTaskPayload({id,prompt,mode='analyze',prepareMemory=async()=>null}={}){
+export async function createAgentTaskPayload({id,prompt,mode='analyze',allowExternalData=false,prepareMemory=async()=>null}={}){
  const payload={id,prompt,mode:mode==='work'?'work':'analyze'};
+ if(id==='opencode'){
+  if(payload.mode!=='analyze')throw new Error('OpenCode hanya tersedia untuk Analisis read-only.');
+  if(allowExternalData!==true)throw new Error('Persetujuan pengiriman data OpenCode wajib diberikan untuk setiap tugas.');
+  payload.allowExternalData=true;
+ }
  // Worker memory remains behind the trusted maintenance boundary. Analysis may
  // receive the user-approved context packet; work must not even prepare one.
- if(payload.mode==='analyze')payload.memoryContext=await prepareMemory(prompt,'planner');
+ // OpenCode deliberately receives no HumanALE memory packet; only its prompt and
+ // project files can be shared after the separate per-task consent above.
+ if(payload.mode==='analyze')payload.memoryContext=id==='opencode'?null:await prepareMemory(prompt,'planner');
  return payload;
 }
 

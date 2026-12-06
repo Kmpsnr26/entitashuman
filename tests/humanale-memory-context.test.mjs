@@ -217,7 +217,7 @@ test('desktop UI loads shared memory modules and requests permission before chat
   assert.match(html,/id="memoryContextMode"/);
   assert.match(html,/id="memoryContextStatus"/);
   assert.match(app,/prepareEffectiveMemoryContext\(text,'reasoner'\)/);
-  assert.match(app,/createAgentTaskPayload\(\{id,prompt,mode,prepareMemory:prepareEffectiveMemoryContext\}\)/);
+  assert.match(app,/createAgentTaskPayload\(\{id,prompt,mode,allowExternalData,prepareMemory:prepareEffectiveMemoryContext\}\)/);
   const taskHelper=await read('public/agent-task.js');
   assert.match(taskHelper,/if\(payload.mode==='analyze'\)payload.memoryContext=await prepareMemory\(prompt,'planner'\)/);
   assert.doesNotMatch(taskHelper,/prepareMemory\([^\n]*'agent'/);
