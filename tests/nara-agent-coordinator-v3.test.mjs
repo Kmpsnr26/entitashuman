@@ -16,6 +16,13 @@ test('OpenCode requires per-task data-sharing consent before NARA creates a Goal
       ()=>coordinator.run({id:'opencode',prompt:'Review a sample project',mode:'analyze'}),
       /persetujuan eksplisit per tugas/
     );
+    await assert.rejects(
+      ()=>coordinator.run({
+        id:'opencode',prompt:'Review a sample project',mode:'analyze',allowExternalData:true,
+        memoryContext:{target:'agent',text:'PRIVATE-HUMANALE-MEMORY'}
+      }),
+      /OpenCode tidak menerima memory context HumanALE/
+    );
     assert.equal(nara.snapshot().engine.goals.total,0);
     const result=await coordinator.run({
       id:'opencode',prompt:'Review a sample project',mode:'analyze',allowExternalData:true
