@@ -67,6 +67,7 @@ After Render creates the services and displays their actual `onrender.com` targe
 
 - Add the Render-provided CNAME target for `auth.aleprinting.my.id` to the Auth service.
 - Add the Render-provided CNAME target for `nara.aleprinting.my.id` to the NARA API service.
+- The Blueprint disables the default public `onrender.com` aliases; use only the verified custom hostnames for acceptance testing.
 - For Cloudflare, use **DNS only** while Render verifies the domains and issues certificates. Set SSL/TLS encryption mode to **Full**.
 - Remove stale AAAA records for those two subdomains during setup; do not remove unrelated root-domain records.
 - Only after Render shows both certificates as valid should Cloudflare proxying be considered. Keep the root website's DNS records unchanged.
