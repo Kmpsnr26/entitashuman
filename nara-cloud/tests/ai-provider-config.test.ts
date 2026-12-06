@@ -42,10 +42,10 @@ test("provider setup defaults use the same documented model IDs in UI and server
     readFile(new URL("src/web/mobile-console.ts", root), "utf8"),
     readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8")
   ]);
-  assert.match(ui, /openai: "", gemini: "", anthropic: ""/);
-  assert.match(ui, /groq: "openai\\/gpt-oss-120b", openrouter: ""/);
-  assert.match(service, /groq: \\{ model: "openai\\/gpt-oss-120b", endpoint: "https:\\/\\/api\\.groq\\.com\\/openai\\/v1" \\}/);
-  assert.doesNotMatch(service, /llama-3[.]3-70b-versatile/);
+  assert.ok(ui.includes('openai: "", gemini: "", anthropic: ""'));
+  assert.ok(ui.includes('groq: "openai/gpt-oss-120b", openrouter: ""'));
+  assert.ok(service.includes('groq: { model: "openai/gpt-oss-120b", endpoint: "https://api.groq.com/openai/v1" }'));
+  assert.equal(service.includes("llama-3.3-70b-versatile"), false);
 });;
 
 test("provider setup panel never persists credentials in browser storage", async () => {
