@@ -567,6 +567,7 @@ export class DeveloperAgentHub{
   if(externalSignal?.aborted)throw Object.assign(new Error('Agent Hub task aborted.'),{code:'ABORTED'});
   if(id==='opencode'&&mode!=='analyze')throw new Error('OpenCode hanya tersedia untuk Analisis read-only; Mode Kerja tidak diizinkan.');
   if(id==='opencode'&&value?.allowExternalData!==true)throw new Error('OpenCode memerlukan persetujuan eksplisit per tugas untuk mengirim prompt dan file proyek ke provider/model aktif.');
+  if(id==='opencode'&&value?.memoryContext!=null)throw new Error('OpenCode tidak menerima memory context HumanALE; hanya prompt dan file proyek yang boleh dibagikan setelah persetujuan per tugas.');
   if(id==='opencode'&&!await this.projectRootReady())throw new Error('Pilih folder checkout Git proyek sebelum menjalankan OpenCode.');
 
   this.pending=true;
