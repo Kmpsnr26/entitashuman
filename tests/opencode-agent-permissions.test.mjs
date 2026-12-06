@@ -44,13 +44,17 @@ test("read-only OpenCode subagents cannot launch child agents", () => {
 });
 
 
-test("OpenCode Agent Hub invokes only the hardened architecture planner", () => {
+test("OpenCode Agent Hub invokes only the primary, fail-closed HumanALE reader", () => {
   const runner = readFileSync(new URL("../desktop/agent-hub.mjs", import.meta.url), "utf8");
-  const planner = readFileSync(new URL("../.opencode/agents/architecture-planner.md", import.meta.url), "utf8");
-  assert.ok(runner.includes("'--agent','architecture-planner'"));
+  const reader = readFileSync(new URL("../.opencode/agents/humanale-readonly-analyzer.md", import.meta.url), "utf8");
+  assert.ok(runner.includes("'--agent','humanale-readonly-analyzer'"));
   assert.ok(runner.includes("value?.allowExternalData!==true"));
-  assert.ok(planner.includes("mode: subagent"));
-  for (const action of ["edit", "shell", "external_directory", "subagent"]) {
-    assert.ok(planner.includes("action: "+action) && planner.includes("effect: deny"), "Missing deny rule: "+action);
+  assert.ok(reader.includes("mode: primary"));
+  assert.match(reader, /action: "\*"\s+resource: "\*"\s+effect: deny/s);
+  for (const action of ["read", "glob", "grep"]) {
+    assert.match(reader, new RegExp("action: "+action+"[\\s\\S]{0,60}effect: allow"));
+  }
+  for (const action of ["edit", "shell", "external_directory", "subagent", "execute"]) {
+    assert.doesNotMatch(reader, new RegExp("action: "+action+"[\\s\\S]{0,60}effect: allow"));
   }
 });
