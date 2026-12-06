@@ -42,3 +42,15 @@ test("read-only OpenCode subagents cannot launch child agents", () => {
 
   assert.ok(readOnlyProfiles.length >= 2, "Expected to audit the read-only agent profiles");
 });
+
+
+test("OpenCode Agent Hub invokes only the hardened architecture planner", () => {
+  const runner = readFileSync(new URL("../desktop/agent-hub.mjs", import.meta.url), "utf8");
+  const planner = readFileSync(new URL("../.opencode/agents/architecture-planner.md", import.meta.url), "utf8");
+  assert.ok(runner.includes("'--agent','architecture-planner'"));
+  assert.ok(runner.includes("value?.allowExternalData!==true"));
+  assert.ok(planner.includes("mode: subagent"));
+  for (const action of ["edit", "shell", "external_directory", "subagent"]) {
+    assert.ok(planner.includes("action: "+action) && planner.includes("effect: deny"), "Missing deny rule: "+action);
+  }
+});

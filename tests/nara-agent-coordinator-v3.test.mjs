@@ -4,6 +4,27 @@ import assert from 'node:assert/strict';
 import {createOrchestrator} from '../nara-core/brain/orchestrator.js';
 import {createNaraAgentCoordinator,NARA_AGENT_HANDLER_TIMEOUTS} from '../desktop/nara-agent-coordinator.mjs';
 
+test('OpenCode requires per-task data-sharing consent before NARA creates a Goal',async()=>{
+  const nara=createOrchestrator();nara.start();
+  let received=null;
+  const coordinator=createNaraAgentCoordinator({
+    nara,
+    agentHub:{run:async value=>{received=value;return {mode:'analyze',text:'Read-only analysis completed.'};}}
+  });
+  try{
+    await assert.rejects(
+      ()=>coordinator.run({id:'opencode',prompt:'Review a sample project',mode:'analyze'}),
+      /persetujuan eksplisit per tugas/
+    );
+    assert.equal(nara.snapshot().engine.goals.total,0);
+    const result=await coordinator.run({
+      id:'opencode',prompt:'Review a sample project',mode:'analyze',allowExternalData:true
+    });
+    assert.equal(received?.allowExternalData,true);
+    assert.equal(result.text,'Read-only analysis completed.');
+  }finally{nara.stop();}
+});
+
 test('write refusal with zero changes blocks work instead of claiming completion or retrying',async()=>{
   let calls=0;const nara=createOrchestrator();nara.start();
   try{

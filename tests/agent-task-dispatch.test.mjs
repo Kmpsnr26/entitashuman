@@ -53,6 +53,24 @@ test('analysis keeps user-approved planner memory context',async()=>{
  assert.deepEqual(payload,{id:'codex',prompt:'Audit bug',mode:'analyze',memoryContext:context});
 });
 
+test('OpenCode analysis requires explicit per-task data-sharing consent and excludes HumanALE memory',async()=>{
+ let prepared=0;
+ await assert.rejects(
+  ()=>createAgentTaskPayload({id:'opencode',prompt:'Review project files',mode:'analyze',prepareMemory:async()=>{prepared++;return {private:true};}}),
+  /Persetujuan pengiriman data OpenCode wajib/
+ );
+ const payload=await createAgentTaskPayload({
+  id:'opencode',prompt:'Review project files',mode:'analyze',allowExternalData:true,
+  prepareMemory:async()=>{prepared++;return {private:true};}
+ });
+ assert.deepEqual(payload,{id:'opencode',prompt:'Review project files',mode:'analyze',allowExternalData:true,memoryContext:null});
+ assert.equal(prepared,0);
+ await assert.rejects(
+  ()=>createAgentTaskPayload({id:'opencode',prompt:'Edit the project',mode:'work',allowExternalData:true}),
+  /OpenCode hanya tersedia untuk Analisis read-only/
+ );
+});
+
 test('completion visual requires confirmed changed files and a successful work result',()=>{
  assert.equal(hasAppliedWorkChanges({mode:'work',maintenance:{changedFiles:2}}),true);
  for(const result of [undefined,{}, {mode:'analyze',maintenance:{changedFiles:2}}, {mode:'work'}, {mode:'work',maintenance:{changedFiles:0}}, {mode:'work',maintenance:{changedFiles:'2'}}, {mode:'work',error:'rolled back',maintenance:{changedFiles:2}}])assert.equal(hasAppliedWorkChanges(result),false);

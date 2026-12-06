@@ -47,11 +47,15 @@ export class NaraAgentCoordinator{
     if(!id)throw new Error('Agent ID wajib diisi.');
     if(!prompt||prompt.length>4000)throw new Error('Prompt agent harus berisi 1–4000 karakter.');
     const mode=value.mode==='work'?'work':'analyze';
+    const allowExternalData=value.allowExternalData===true;
+    if(id==='opencode'&&mode!=='analyze')throw new Error('OpenCode hanya tersedia untuk Analisis read-only; Mode Kerja tidak diizinkan.');
+    if(id==='opencode'&&!allowExternalData)throw new Error('OpenCode memerlukan persetujuan eksplisit per tugas untuk mengirim prompt dan file proyek ke provider/model aktif.');
     return {
       id,
       prompt,
       mode,
-      memoryContext:value.memoryContext||null
+      memoryContext:value.memoryContext||null,
+      ...(id==='opencode'?{allowExternalData}: {})
     };
   }
 
@@ -96,6 +100,7 @@ export class NaraAgentCoordinator{
         prompt:meta.prompt,
         mode:meta.mode,
         memoryContext:meta.memoryContext,
+        ...(meta.id==='opencode'?{allowExternalData:meta.allowExternalData}: {}),
         signal
       });
       heartbeat();

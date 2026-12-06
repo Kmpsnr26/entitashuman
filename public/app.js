@@ -918,10 +918,16 @@ async function loadAgents(){
 function syncAgentMode(){
  const id=$('#agentSelect').value,mode=$('#agentMode'),work=mode?.querySelector('option[value="work"]');
  const allowed=['humanale-orchestrator','github-copilot','codex','cursor','claude'].includes(id);
+ const isOpenCode=id==='opencode';
+ const consentRow=$('#agentDataConsentRow'),consentNote=$('#agentDataConsentNote');
+ if(consentRow)consentRow.hidden=!isOpenCode;
+ if(consentNote)consentNote.hidden=!isOpenCode;
  if(work)work.disabled=!allowed;
  if(mode&&!allowed&&mode.value==='work')mode.value='analyze';
  const runnable=(latestAgentStatus?.agents||[]).some(agent=>agent.id===id&&agent.canRun===true);
- $('#agentRun').disabled=!runnable||(mode?.value==='work'&&Boolean(workReadinessError(latestAgentStatus)));
+ const projectReady=!isOpenCode||latestAgentStatus?.projectRootReady===true;
+ const externalDataApproved=!isOpenCode||$('#agentDataConsent')?.checked===true;
+ $('#agentRun').disabled=!runnable||!projectReady||!externalDataApproved||(mode?.value==='work'&&Boolean(workReadinessError(latestAgentStatus)));
 }
 function setEvolutionVisual(mode='start'){
  if(panelOnly){panelChannel?.postMessage({type:'evolution',mode});return;}
@@ -932,7 +938,10 @@ function setEvolutionVisual(mode='start'){
 async function runDeveloperAgent(event){
  event.preventDefault();if(!desktop)return;
  const id=$('#agentSelect').value,prompt=$('#agentPrompt').value.trim(),mode=$('#agentMode').value;
+ const allowExternalData=id==='opencode'&&$('#agentDataConsent')?.checked===true;
  if(!id||!prompt)return;
+ if(id==='opencode'&&!allowExternalData){toast('Setujui pengiriman data untuk tugas OpenCode ini terlebih dahulu.');return;}
+ if($('#agentDataConsent'))$('#agentDataConsent').checked=false;
  if(mode==='work'&&!['humanale-orchestrator','github-copilot','codex','cursor','claude'].includes(id)){toast('Mode Kerja hanya tersedia untuk HumanALE Orchestrator, GitHub Copilot, OpenAI Codex, Cursor, atau Claude Code.');return;}
  $('#agentRun').disabled=true;$('#agentOutput').hidden=false;
  $('#agentOutput').textContent=mode==='work'?'Agent sedang melanjutkan pekerjaan proyek…':'Agent sedang menganalisis…';
@@ -945,7 +954,7 @@ async function runDeveloperAgent(event){
    if(!(status.agents||[]).some(agent=>agent.id===id&&agent.canRun&&WORK_AGENT_IDS.includes(id)))throw new Error('Executor yang dipilih belum siap. Periksa koneksi di Developer agents.');
   }
   selectedDeveloperAgentId=id;
-  const payload=await createAgentTaskPayload({id,prompt,mode,prepareMemory:prepareEffectiveMemoryContext});
+  const payload=await createAgentTaskPayload({id,prompt,mode,allowExternalData,prepareMemory:prepareEffectiveMemoryContext});
   const result=await desktop.runAgent(payload);
   if(result?.error)throw new Error(result.error);
   $('#agentOutput').textContent=result?.text||'Agent selesai tanpa output.';
@@ -1243,6 +1252,7 @@ $('#agentRefresh').onclick=loadAgents;
 $('#projectPick').onclick=chooseProjectFolder;
 $('#agentSelect').onchange=()=>{selectedDeveloperAgentId=$('#agentSelect').value;syncAgentMode();};
 $('#agentMode').onchange=syncAgentMode;
+$('#agentDataConsent').onchange=syncAgentMode;
 $('#agentForm').onsubmit=runDeveloperAgent;
 $('#audioMic').onclick=startMicrophoneVisual;$('#systemAudio').onclick=startSystemAudio;$('#stopAudio').onclick=stopReactiveAudio;$('#musicFile').onchange=e=>playMusic(e.target.files?.[0]);$('#musicPlayer').onended=stopReactiveAudio;
 $('#popup').onclick=()=>{const pop=window.open(location.origin+'/?popup=1','dudidam-presence','popup=yes,width=420,height=480,left='+Math.round((screen.width-420)/2)+',top='+Math.round((screen.height-480)/2));if(!pop)toast('Browser memblokir pop-up. Izinkan pop-up untuk situs ini.');else toast('Widget pop-up dibuka dengan permukaan transparan. Transparansi hingga menembus desktop tersedia di HumanALE god egine Desktop.');};

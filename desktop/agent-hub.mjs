@@ -30,6 +30,7 @@ const agents=[
  {id:'github-copilot',name:'GitHub Copilot',method:'CLI + custom agents',commands:['copilot'],envPath:'GITHUB_COPILOT_CLI_PATH',configEnvs:['COPILOT_GITHUB_TOKEN','GH_TOKEN','GITHUB_TOKEN'],canRun:true,url:'https://docs.github.com/en/copilot/how-tos/copilot-cli'},
  {id:'agent-copilot',name:'Agent / Copilot',method:'GitHub Copilot custom agent',commands:['copilot'],envPath:'GITHUB_COPILOT_CLI_PATH',url:'https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-custom-agents'},
  {id:'codex',name:'OpenAI Codex',method:'CLI + MCP',commands:['codex'],envPath:'CODEX_CLI_PATH',canRun:true,url:'https://developers.openai.com/codex/cli'},
+ {id:'opencode',name:'OpenCode',method:'OpenCode CLI · read-only analysis',commands:['opencode'],envPath:'OPENCODE_CLI_PATH',canRun:true,url:'https://opencode.ai/docs/cli/commands/'},
  {id:'openai-api',name:'OpenAI API',method:'HumanALE god egine runtime API provider',runtime:true,configEnvs:['OPENAI_API_KEY'],url:'https://developers.openai.com/api/'},
  {id:'visual-copilot',name:'Visual Copilot',method:'Design-to-code external',external:true,url:'https://www.builder.io/c/docs/visual-copilot'},
  {id:'qodo',name:'Qodo',method:'IDE / review agent',commands:['qodo'],envPath:'QODO_CLI_PATH',url:'https://docs.qodo.ai/'},
@@ -81,6 +82,27 @@ export function parseCodexJsonOutput(stdout=''){
   }catch{}
  }
  return {text:text.trim(),failure:failure||!completed||!text.trim()};
+}
+export function parseOpenCodeJsonOutput(stdout=''){
+ let text='',failure=false,sessionID='';
+ for(const line of String(stdout).split(/\r?\n/)){
+  if(!line.trim())continue;
+  try{
+   const event=JSON.parse(line);
+   if(!sessionID&&typeof event.sessionID==='string')sessionID=event.sessionID;
+   if(event.type==='text'&&typeof event.part?.text==='string'){
+    const part=event.part.text.trim();
+    if(part)text+=(text?'\n':'')+part;
+   }
+   if(event.type==='error')failure=true;
+  }catch{}
+ }
+ return {text:text.trim(),failure:failure||!text.trim(),sessionID};
+}
+export function buildOpenCodeAnalysisArgs(prompt=''){
+ const message=String(prompt||'').trim();
+ if(!message||message.length>4000)throw new Error('Prompt OpenCode harus berisi 1–4000 karakter.');
+ return ['run','--agent','architecture-planner','--format','json',message];
 }
 export function agentTimeoutMs(mode='analyze',env=process.env){
  const fallback=mode==='work'?600000:120000;
@@ -213,6 +235,7 @@ export class DeveloperAgentHub{
    const configNames=[agent.configEnv,...(agent.configEnvs||[])].filter(Boolean);
    const configured=configNames.length?Boolean(configNames.some(name=>(process.env[name]||'').trim())&&(!agent.secondaryEnv||(process.env[agent.secondaryEnv]||'').trim())):false;
    const codexAuth=agent.id==='codex'&&executable?await codexLoginStatus(executable,projectRoot):null;
+   const openCodeProbe=agent.id==='opencode'&&executable?await runProcess(executable,['--version'],{cwd:projectRoot,timeout:8000}):null;
    let state='available',detail='';
    if(agent.external){state='external';detail='Terdaftar di Agent Hub sebagai konektor eksternal; HumanALE god egine tidak menjalankannya langsung.';}
    else if(agent.runtime){state=configured?'configured':executable?'installed':'setup';detail=configured?'Kredensial provider runtime terdeteksi dari environment.':executable?'CLI lokal terdeteksi; provider runtime masih memerlukan kredensial environment.':'Provider tersedia di HumanALE god egine tetapi belum dikonfigurasi di environment.';}
@@ -220,9 +243,14 @@ export class DeveloperAgentHub{
    else if(agent.id==='pieces'){state=configured?'configured':executable?'installed':'setup';detail=configured?'PIECES_MCP_URL terdeteksi.':executable?'PiecesOS terdeteksi; salin URL MCP ke PIECES_MCP_URL bila ingin dipakai lintas agent.':'Install PiecesOS lalu ambil URL MCP lokal.';}
    else if(agent.id==='askcodi'){state=configured?'configured':'setup';detail=configured?'AskCodi API siap dipakai dari provider HumanALE god egine.':'Atur ASKCODI_API_KEY dan ASKCODI_MODEL.';}
    else if(agent.id==='codex'&&executable){state=codexAuth?.ready?'configured':'installed';detail=codexAuth?.ready?'Codex CLI terdeteksi dan login aktif.':codexProbeMessage(codexAuth);}
+   else if(agent.id==='opencode'&&executable){
+    const ready=openCodeProbe?.code===0&&!openCodeProbe?.timedOut;
+    state=ready?'installed':'setup';
+    detail=ready?'OpenCode CLI terdeteksi. Provider/model dan inferensi belum diverifikasi; Analisis memerlukan persetujuan data per tugas.':'OpenCode CLI ditemukan tetapi pemeriksaan versi gagal.';
+   }
    else if(executable){state='installed';detail='CLI/aplikasi lokal terdeteksi.';}
    else{state='setup';detail=agent.method.includes('MCP')?'Belum terdeteksi lokal; integrasi MCP tetap didukung oleh produknya.':'Belum dikonfigurasi.';}
-   return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun:Boolean(agent.canRun&&executable&&(agent.id!=='codex'||codexAuth?.ready)),url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
+   return {id:agent.id,name:agent.name,method:agent.method,state,detail,canRun:Boolean(agent.canRun&&executable&&(agent.id!=='codex'||codexAuth?.ready)&&(agent.id!=='opencode'||(openCodeProbe?.code===0&&!openCodeProbe?.timedOut))),url:agent.url,executable:executable?true:false,...(codexAuth?.errorCode?{errorCode:codexAuth.errorCode}:{})};
   }));
   const structuredExecutors=rows.filter(row=>['github-copilot','codex','cursor','claude'].includes(row.id)&&row.canRun);
   const orchestrator=rows.find(row=>row.id==='humanale-orchestrator');
@@ -259,13 +287,16 @@ export class DeveloperAgentHub{
   }
   return result;
  }
- async runDirect(id,prompt,mode='analyze'){
+ async runDirect(id,prompt,mode='analyze',{allowExternalData=false}={}){
   const signal=this.maintenanceSignal;
   const aborted=()=>Object.assign(new Error('Maintenance worker aborted.'),{code:'ABORTED'});
   if(signal?.aborted)throw aborted();
   const agent=agents.find(item=>item.id===id&&item.canRun&&!item.internal);
   if(!agent)throw new Error('Executor agent tidak tersedia.');
   if(mode==='work'&&!['github-copilot','codex','cursor','claude'].includes(id))throw new Error('Mode Kerja executor tidak didukung.');
+  if(id==='opencode'&&mode!=='analyze')throw new Error('OpenCode hanya tersedia untuk Analisis read-only; Mode Kerja tidak diizinkan.');
+  if(id==='opencode'&&allowExternalData!==true)throw new Error('OpenCode memerlukan persetujuan eksplisit per tugas untuk mengirim prompt dan file proyek ke provider/model aktif.');
+  if(id==='opencode'&&!await this.projectRootReady())throw new Error('Pilih folder checkout Git proyek sebelum menjalankan OpenCode.');
   const executable=await locate(agent);
   if(!executable)throw new Error(agent.name+' belum ditemukan di PATH atau environment path khusus.');
   const cwd=this.getProjectRoot();
@@ -280,7 +311,8 @@ export class DeveloperAgentHub{
    }
   }
   const safeWorkPrompt=mode==='work'?buildMaintenanceWorkPrompt(prompt):prompt;
-  const args=id==='continue'?['-p',prompt,'--readonly']
+  const args=id==='opencode'?buildOpenCodeAnalysisArgs(prompt)
+   :id==='continue'?['-p',prompt,'--readonly']
    :id==='cody'?['chat','-m',prompt]
    :id==='github-copilot'&&mode==='work'?['-p',safeWorkPrompt,'-s','--available-tools=view,grep,glob,edit,create,apply_patch','--allow-tool=write','--disable-builtin-mcps','--no-ask-user','--no-auto-update','--disallow-temp-dir']
    :id==='github-copilot'?['-p',prompt,'-s','--available-tools=view,grep,glob','--disable-builtin-mcps','--no-ask-user','--no-auto-update','--disallow-temp-dir']
@@ -345,6 +377,11 @@ export class DeveloperAgentHub{
    child.on('error',()=>{if(!stopping)finish(new Error(agent.name+' tidak dapat dijalankan.'));});
    child.on('close',code=>{
     if(stopping)return;
+    if(id==='opencode'){
+     const parsed=parseOpenCodeJsonOutput(stdout);
+     if(code===0&&!parsed.failure&&parsed.text)return finish(null,{id,name:agent.name,mode,text:parsed.text,sessionID:parsed.sessionID});
+     return finish(new Error(parsed.failure?'OpenCode tidak menyelesaikan analisis atau melaporkan error. Periksa provider/model dan sesi OpenCode.':'OpenCode gagal menjalankan analisis read-only. Periksa instalasi CLI dan autentikasi provider.'));
+    }
     if(id==='codex'){
      const parsed=parseCodexJsonOutput(stdout);
      const combined=(stderr+'\n'+stdout).trim();
@@ -501,6 +538,9 @@ export class DeveloperAgentHub{
   let prompt=String(value?.prompt||'').trim();
   if(!prompt||prompt.length>4000)throw new Error('Prompt agent harus berisi 1–4000 karakter.');
   if(externalSignal?.aborted)throw Object.assign(new Error('Agent Hub task aborted.'),{code:'ABORTED'});
+  if(id==='opencode'&&mode!=='analyze')throw new Error('OpenCode hanya tersedia untuk Analisis read-only; Mode Kerja tidak diizinkan.');
+  if(id==='opencode'&&value?.allowExternalData!==true)throw new Error('OpenCode memerlukan persetujuan eksplisit per tugas untuk mengirim prompt dan file proyek ke provider/model aktif.');
+  if(id==='opencode'&&!await this.projectRootReady())throw new Error('Pilih folder checkout Git proyek sebelum menjalankan OpenCode.');
 
   this.pending=true;
   let transaction=null;
@@ -531,7 +571,7 @@ export class DeveloperAgentHub{
     ?await this.runStructured(prompt,mode)
     :mode==='work'
      ?await this.runStructured(prompt,mode,id)
-     :await this.runDirect(id,prompt,mode);
+     :await this.runDirect(id,prompt,mode,{allowExternalData:value?.allowExternalData===true});
    // Every work-mode route, including a directly selected executor, must pass
    // through Planner → Worker → Reviewer and the final reviewer gate.
    if(mode==='work')requireIndependentWorkReview(result);
