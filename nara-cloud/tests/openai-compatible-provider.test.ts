@@ -515,3 +515,47 @@ test(
     );
   }
 );
+
+test(
+  "Neon AI Gateway can use its branch-scoped OpenAI-compatible endpoint",
+  async () => {
+    let url = "";
+    let authorization = "";
+
+    const provider = new OpenAiCompatibleProvider({
+      id: "neon",
+      baseUrl: "https://br-example-api.ai.example.neon.tech/v1",
+      apiKey: "test-neon-gateway-token",
+      model: "gpt-5-mini",
+      fetchImpl: (async (input, init) => {
+        url = String(input);
+        authorization = (init?.headers as Record<string, string>).Authorization;
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "Neon Gateway OK" } }],
+            usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 }
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" }
+          }
+        );
+      }) as typeof fetch
+    });
+
+    const result = await provider.generate(
+      { message: "test", history: [] },
+      new AbortController().signal
+    );
+
+    assert.equal(
+      url,
+      "https://br-example-api.ai.example.neon.tech/v1/chat/completions"
+    );
+    assert.equal(authorization, "Bearer test-neon-gateway-token");
+    assert.equal(result.provider, "neon");
+    assert.equal(result.model, "gpt-5-mini");
+    assert.equal(result.text, "Neon Gateway OK");
+    assert.equal(JSON.stringify(result).includes("test-neon-gateway-token"), false);
+  }
+);
