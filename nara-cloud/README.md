@@ -24,7 +24,7 @@ NARA identity is independent from ChatGPT/OpenAI login.
 127.0.0.1:5432   PostgreSQL
 ```
 
-Production should place an HTTPS reverse proxy/tunnel in front of 4100/4200. Do not expose those Node ports directly to the Internet.
+For a self-managed VPS, keep `BIND_HOST=127.0.0.1` and place an HTTPS reverse proxy in front of ports 4100/4200. Do not expose those Node ports directly to the Internet. For a managed platform such as Render, set `BIND_HOST=0.0.0.0` and `PLATFORM_INGRESS=true` only because the platform ingress terminates public HTTPS and shields the service port; the application rejects all-interface production binding unless this explicit opt-in is present.
 
 ## Environment
 
