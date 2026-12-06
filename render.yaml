@@ -79,7 +79,7 @@ services:
 databases:
   - name: nara-cloud-db
     region: singapore
-    plan: 0.1c-256mb
+    plan: 0.5c-1g
     databaseName: nara
     user: nara
     postgresMajorVersion: "17"
