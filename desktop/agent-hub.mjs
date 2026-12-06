@@ -124,7 +124,7 @@ export async function assertOpenCodeProjectIsolation(projectRoot){
    if(error?.code==='ENOENT'||error?.code==='ENOTDIR')continue;
    throw error;
   }
-  if(/(?:^|[,{]\\s*)["']?plugins?["']?\\s*:/mi.test(source)){
+  if(/(?:^|[,{]\s*)["']?plugins?["']?\\s*:/mi.test(source)){
    throw new Error('OpenCode read-only diblokir: konfigurasi proyek mendaftarkan plugin eksternal. Isolasi plugin proyek sebelum menggunakan OpenCode.');
   }
  }
