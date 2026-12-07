@@ -23,6 +23,9 @@ It can repeat meaningful repair cycles up to six times per root-cause cluster. I
 
 ## Permission model
 
+The repository-level `opencode.jsonc` applies a shared baseline to every OpenCode agent, including child agents. It requires approval for grep (because OpenCode matches grep permission against the search pattern rather than the file path), GitHub/MCP calls, web access, shell commands, and external directories unless a specific agent rule narrows that behavior. A hard-deny policy blocks reading or editing secret/credential paths and destructive Git/deploy commands even if an individual agent or saved approval would otherwise allow them. Only the curated 12 project skills are allowed.
+
+
 The agent profiles explicitly allow ordinary in-workspace edits and routine, non-destructive inspection/test commands. They deny external-directory access and direct reads or edits of secrets/credentials, private keys, token files, and password files; safe `.env.example` templates remain readable. They require approval for dependency manifests, CI workflows, OpenCode configuration/agent/skill definitions, and non-allowlisted shell commands. Destructive Git commands, pushes, merges, releases, and deployments are denied.
 
 The parent agent may launch only the named project specialist agents. Child agents retain their own permission rules; parent permissions do not widen child permissions. OpenCode permissions are ordered rules and the last matching rule wins. This project policy is an additional safety layer, not a replacement for HumanALE/NARA authorization.
