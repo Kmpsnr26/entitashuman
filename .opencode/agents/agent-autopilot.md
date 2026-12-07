@@ -63,19 +63,31 @@ permissions:
     resource: "*"
     effect: ask
   - action: shell
-    resource: "git status *"
+    resource: "git status --short"
     effect: allow
   - action: shell
-    resource: "git diff *"
+    resource: "git status"
     effect: allow
   - action: shell
-    resource: "git log *"
+    resource: "git diff --stat"
+    effect: allow
+  - action: shell
+    resource: "git diff --check"
+    effect: allow
+  - action: shell
+    resource: "git diff"
+    effect: allow
+  - action: shell
+    resource: "git log -5 --oneline"
     effect: allow
   - action: shell
     resource: "git branch --show-current"
     effect: allow
   - action: shell
-    resource: "git rev-parse *"
+    resource: "git rev-parse HEAD"
+    effect: allow
+  - action: shell
+    resource: "git rev-parse HEAD"
     effect: allow
   - action: shell
     resource: "npm test"
@@ -87,10 +99,7 @@ permissions:
     resource: "npm run verify"
     effect: allow
   - action: shell
-    resource: "npm run test *"
-    effect: allow
-  - action: shell
-    resource: "node --test *"
+    resource: "node --test tests/opencode-god-engineer-autopilot.test.mjs"
     effect: allow
   - action: shell
     resource: "git push *"
