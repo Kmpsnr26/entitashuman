@@ -1,6 +1,6 @@
 ---
 description: Delegate a complex engineering request to ALECORE GOD ENGINEER
-agent: orchestrator
+agent: god-engineer
 subagent: false
 ---
 
