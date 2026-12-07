@@ -240,6 +240,9 @@ permissions:
     resource: "network-engineer"
     effect: allow
   - action: subagent
+    resource: "screenshot-analyzer"
+    effect: allow
+  - action: subagent
     resource: "plugin-manager"
     effect: allow
   - action: subagent
