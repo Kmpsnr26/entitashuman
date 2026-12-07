@@ -17,6 +17,34 @@ const autopilot = read(".opencode/agents/project/agent-autopilot.md");
 const godCommand = read(".opencode/commands/god.md");
 const autopilotCommand = read(".opencode/commands/autopilot.md");
 const guide = read("docs/opencode-god-engineer-autopilot.md");
+const globalConfig = JSON.parse(read("opencode.jsonc"));
+
+test("project-wide OpenCode policy protects every child agent from secret access and unsafe operations", () => {
+  const permissions = globalConfig.permissions;
+  const policies = globalConfig.policies;
+  const permission = (action, resource, effect) => permissions.some((rule) => rule.action === action && rule.resource === resource && rule.effect === effect);
+  const policy = (resource, effect) => policies.some((rule) => rule.action === "tool.use" && rule.resource === resource && rule.effect === effect);
+
+  assert.ok(permission("grep", "*", "ask"), "grep must ask because its permission matches the search expression, not the file path");
+  for (const action of ["github_*", "mcp_*", "websearch", "webfetch", "external_directory", "shell", "subagent"]) {
+    assert.ok(permission(action, "*", "ask"), action + " must require approval by default");
+  }
+  assert.ok(permission("skill", "*", "deny"));
+  assert.ok(permission("skill", "testing-debugging", "allow"));
+
+  for (const resource of [
+    "read:*.env", "read:*.env.*", "read:*.pem", "read:*.key", "read:*secret*",
+    "read:*credential*", "read:*token*", "read:*password*", "read:**/.git/**",
+    "edit:*.env", "edit:*.env.*", "edit:*.pem", "edit:*.key", "edit:**/.git/**"
+  ]) assert.ok(policy(resource, "deny"), resource + " must be hard-denied for every agent");
+
+  assert.ok(policy("read:*.env.example", "allow"), "safe environment templates remain readable");
+  for (const command of [
+    "shell:git push *", "shell:git merge *", "shell:git rebase *", "shell:git reset *",
+    "shell:git clean *", "shell:gh pr merge *", "shell:npm publish *",
+    "shell:vercel deploy*", "shell:wrangler deploy*", "shell:firebase deploy*"
+  ]) assert.ok(policy(command, "deny"), command + " must be hard-denied");
+});
 
 test("ALECORE GOD ENGINEER remains a primary orchestrator with bounded specialist delegation", () => {
   const meta = frontmatter(orchestrator);
