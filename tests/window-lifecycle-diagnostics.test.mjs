@@ -30,7 +30,7 @@ function createMockApp(userDataPath) {
 function createMockBrowserWindow() {
   return {
     fromWebContents: contents => ({
-      getTitle: () => contents.windowTitle
+      id: contents.id + 1000
     })
   };
 }
@@ -75,9 +75,9 @@ test('records renderer lifecycle and process replacement without logging URLs or
     assert.equal(records[2].reason, 'crashed');
     assert.equal(records[2].exitCode, 23);
     assert.equal(records[3].osProcessId, 9876);
-    assert.equal(records[0].windowTitle, 'HumanALE god egine · Panel');
+    assert.equal(records[0].windowId, 1017);
     assert.ok(records.every(record => record.webContentsId === 17));
-    assert.doesNotMatch(raw, /https?:\/\/|password|token|api[_-]?key/i);
+    assert.doesNotMatch(raw, /https?:\/\/|password|token|api[_-]?key|SECRET-PAGE-TITLE/i);
 
     diagnostics.dispose();
     assert.equal(app.listenerCount('web-contents-created'), 0);
