@@ -12,11 +12,10 @@ function readProcessId(contents) {
   }
 }
 
-function readWindowTitle(BrowserWindow, contents) {
+function readWindowId(BrowserWindow, contents) {
   try {
-    const value = BrowserWindow.fromWebContents(contents)?.getTitle?.();
-    if (typeof value !== 'string' || !value) return null;
-    return value.replace(/[\r\n\t]/g, ' ').slice(0, 100);
+    const value = BrowserWindow.fromWebContents(contents)?.id;
+    return Number.isInteger(value) && value > 0 ? value : null;
   } catch {
     return null;
   }
@@ -99,7 +98,7 @@ function createWindowLifecycleDiagnostics({
       event,
       webContentsId: Number.isInteger(contents?.id) ? contents.id : null,
       osProcessId: readProcessId(contents),
-      windowTitle: readWindowTitle(BrowserWindow, contents),
+      windowId: readWindowId(BrowserWindow, contents),
       ...details
     };
     const line = JSON.stringify(record) + '\n';
