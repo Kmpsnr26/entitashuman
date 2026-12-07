@@ -12,7 +12,7 @@ const frontmatter = (source) => {
   return match[1];
 };
 
-const orchestrator = read(".opencode/agents/orchestrator.md");
+const orchestrator = read(".opencode/agents/project/god-engineer.md");
 const autopilot = read(".opencode/agents/project/agent-autopilot.md");
 const godCommand = read(".opencode/commands/god.md");
 const autopilotCommand = read(".opencode/commands/autopilot.md");
@@ -21,6 +21,7 @@ const guide = read("docs/opencode-god-engineer-autopilot.md");
 test("ALECORE GOD ENGINEER remains a primary orchestrator with bounded specialist delegation", () => {
   const meta = frontmatter(orchestrator);
   assert.match(meta, /^mode: primary$/m);
+  assert.match(meta, /^name: god-engineer$/m);
   assert.match(orchestrator, /ALECORE — GOD ENGINEER/);
   assert.match(orchestrator, /Critical analysis/);
   assert.match(orchestrator, /single-writer rule/i);
@@ -68,7 +69,7 @@ test("AutoPilot and God Engineer slash commands bind to their intended primary a
   const godMeta = frontmatter(godCommand);
   assert.match(autoMeta, /^agent: agent-autopilot$/m);
   assert.match(autoMeta, /^subagent: false$/m);
-  assert.match(godMeta, /^agent: orchestrator$/m);
+  assert.match(godMeta, /^agent: god-engineer$/m);
   assert.match(godMeta, /^subagent: false$/m);
   assert.match(autopilotCommand, /\$ARGUMENTS/);
   assert.match(godCommand, /\$ARGUMENTS/);
