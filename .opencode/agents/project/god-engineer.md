@@ -62,7 +62,7 @@ permissions:
     effect: allow
   - action: grep
     resource: "*"
-    effect: allow
+    effect: ask
   - action: edit
     resource: "*"
     effect: allow
