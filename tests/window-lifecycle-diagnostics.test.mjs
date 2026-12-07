@@ -9,7 +9,7 @@ import { readFile as readSource } from 'node:fs/promises';
 
 const { createWindowLifecycleDiagnostics } = diagnosticsModule;
 
-function createMockContents(id, processId, title = 'HumanALE god egine · Panel') {
+function createMockContents(id, processId, title = 'SECRET-PAGE-TITLE') {
   const contents = new EventEmitter();
   contents.id = id;
   contents.processId = processId;
