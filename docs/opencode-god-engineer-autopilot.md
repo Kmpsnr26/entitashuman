@@ -7,7 +7,7 @@ This phase adds two OpenCode primary agents to the HumanALE asset set:
 - `orchestrator`: ALECORE GOD ENGINEER, the master engineering lead and multi-agent coordinator.
 - `agent-autopilot`: an autonomous diagnose → implement → test → repair → independent-review workflow.
 
-The commands `/god` and `/autopilot` select these profiles directly in the OpenCode TUI. They do not require a new runtime adapter or a change to the existing consent-gated, read-only Agent Hub route.
+The project-owned AutoPilot profile is stored at `.opencode/agents/project/agent-autopilot.md` with an explicit `name: agent-autopilot` frontmatter ID, so it does not collide with or alter the 27 user-imported root-level agents. The commands `/god` and `/autopilot` select these profiles directly in the OpenCode TUI. They do not require a new runtime adapter or a change to the existing consent-gated, read-only Agent Hub route.
 
 ## Use
 
