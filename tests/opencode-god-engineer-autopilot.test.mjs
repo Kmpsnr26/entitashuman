@@ -13,7 +13,7 @@ const frontmatter = (source) => {
 };
 
 const orchestrator = read(".opencode/agents/orchestrator.md");
-const autopilot = read(".opencode/agents/agent-autopilot.md");
+const autopilot = read(".opencode/agents/project/agent-autopilot.md");
 const godCommand = read(".opencode/commands/god.md");
 const autopilotCommand = read(".opencode/commands/autopilot.md");
 const guide = read("docs/opencode-god-engineer-autopilot.md");
