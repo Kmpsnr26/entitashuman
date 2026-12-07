@@ -53,7 +53,10 @@ test("Agent AutoPilot is a primary profile that must finish, verify, repair, and
   assert.match(meta, /action: shell\s+resource: "npm test"\s+effect: allow/);
   assert.match(meta, /action: shell\s+resource: "git push \*"\s+effect: deny/);
   assert.match(meta, /action: shell\s+resource: "git merge \*"\s+effect: deny/);
-  assert.match(meta, /action: edit\s+resource: "\.env"\s+effect: deny/);
+  const allowedShellCommands = [...meta.matchAll(/action: shell\s+resource: "([^"]+)"\s+effect: allow/g)].map((m) => m[1]);
+  assert.ok(allowedShellCommands.length > 0);
+  assert.ok(allowedShellCommands.every((command) => !command.includes("*")), "shell allowlist must contain exact commands only");
+  assert.match(meta, /action: edit\s+resource: "\*\.env"\s+effect: deny/);
   assert.match(meta, /action: edit\s+resource: "\.opencode/);
 });
 
