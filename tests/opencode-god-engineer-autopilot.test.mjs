@@ -26,7 +26,7 @@ test("project-wide OpenCode policy protects every child agent from secret access
   const policy = (resource, effect) => policies.some((rule) => rule.action === "tool.use" && rule.resource === resource && rule.effect === effect);
 
   assert.ok(permission("grep", "*", "ask"), "grep must ask because its permission matches the search expression, not the file path");
-  for (const action of ["github_*", "mcp_*", "websearch", "webfetch", "external_directory", "shell", "subagent"]) {
+  for (const action of ["github_*", "mcp_*", "*_*", "websearch", "webfetch", "external_directory", "shell", "subagent"]) {
     assert.ok(permission(action, "*", "ask"), action + " must require approval by default");
   }
   assert.ok(permission("skill", "*", "deny"));
