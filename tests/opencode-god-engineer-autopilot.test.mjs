@@ -49,6 +49,9 @@ test("Agent AutoPilot is a primary profile that must finish, verify, repair, and
     /Never change your own agent configuration/
   ]) assert.match(autopilot, required);
   assert.match(meta, /action: edit\s+resource: "\*"\s+effect: allow/);
+  assert.match(meta, /action: read\s+resource: "\*\.env"\s+effect: deny/);
+  assert.match(meta, /action: read\s+resource: "\*\*\/\*secret\*"\s+effect: deny/);
+  assert.match(meta, /action: read\s+resource: "\*\.env\.example"\s+effect: allow/);
   assert.match(meta, /action: external_directory\s+resource: "\*"\s+effect: deny/);
   assert.match(meta, /action: shell\s+resource: "npm test"\s+effect: allow/);
   assert.match(meta, /action: shell\s+resource: "git push \*"\s+effect: deny/);
