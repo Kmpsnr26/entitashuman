@@ -25,7 +25,7 @@ test("ALECORE GOD ENGINEER remains a primary orchestrator with bounded specialis
   assert.match(orchestrator, /ALECORE — GOD ENGINEER/);
   assert.match(orchestrator, /Critical analysis/);
   assert.match(orchestrator, /single-writer rule/i);
-  assert.match(orchestrator, /independent reviewer/i);
+  assert.match(orchestrator, /independent review/i);
   assert.match(orchestrator, /Never rewrite your own permissions/i);
   assert.match(meta, /action: subagent[\s\S]*?resource: "\*"\s+effect: deny/);
   for (const id of ["architecture-planner","debugging-specialist","backend-developer","frontend-developer","database-engineer","code-reviewer","security-auditor","test-engineer","quality-controller"]) {
