@@ -16,7 +16,7 @@ function readWindowTitle(BrowserWindow, contents) {
   try {
     const value = BrowserWindow.fromWebContents(contents)?.getTitle?.();
     if (typeof value !== 'string' || !value) return null;
-    return value.replace(/[\\r\\n\\t]/g, ' ').slice(0, 100);
+    return value.replace(/[\r\n\t]/g, ' ').slice(0, 100);
   } catch {
     return null;
   }
@@ -47,7 +47,7 @@ async function writeBoundedLine(filePath, line, maxBytes) {
 
   let retained = buffer.subarray(start).toString('utf8');
   while (Buffer.byteLength(retained, 'utf8') > maxBytes) {
-    const boundary = retained.indexOf('\\n');
+    const boundary = retained.indexOf('\n');
     if (boundary < 0) {
       retained = line;
       break;
@@ -55,8 +55,8 @@ async function writeBoundedLine(filePath, line, maxBytes) {
     retained = retained.slice(boundary + 1);
   }
 
-  if (!retained.endsWith('\\n')) {
-    const boundary = retained.lastIndexOf('\\n');
+  if (!retained.endsWith('\n')) {
+    const boundary = retained.lastIndexOf('\n');
     retained = boundary >= 0 ? retained.slice(0, boundary + 1) : '';
   }
 
@@ -102,7 +102,7 @@ function createWindowLifecycleDiagnostics({
       windowTitle: readWindowTitle(BrowserWindow, contents),
       ...details
     };
-    const line = JSON.stringify(record) + '\\n';
+    const line = JSON.stringify(record) + '\n';
 
     pendingWrites = pendingWrites
       .then(() => writeBoundedLine(logPath, line, byteLimit))
