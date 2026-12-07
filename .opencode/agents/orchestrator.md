@@ -5,6 +5,57 @@ permissions:
   - action: read
     resource: "*"
     effect: allow
+  - action: read
+    resource: "*.env"
+    effect: deny
+  - action: read
+    resource: "*.env.*"
+    effect: deny
+  - action: read
+    resource: "**/.env"
+    effect: deny
+  - action: read
+    resource: "**/.env.*"
+    effect: deny
+  - action: read
+    resource: "**/*.pem"
+    effect: deny
+  - action: read
+    resource: "**/*.key"
+    effect: deny
+  - action: read
+    resource: "**/*.p12"
+    effect: deny
+  - action: read
+    resource: "**/*.pfx"
+    effect: deny
+  - action: read
+    resource: "**/*secret*"
+    effect: deny
+  - action: read
+    resource: "**/*credential*"
+    effect: deny
+  - action: read
+    resource: "**/*token*"
+    effect: deny
+  - action: read
+    resource: "**/*password*"
+    effect: deny
+  - action: read
+    resource: "**/.ssh/**"
+    effect: deny
+  - action: read
+    resource: "**/.npmrc"
+    effect: deny
+  - action: read
+    resource: "**/.netrc"
+    effect: deny
+  - action: read
+    resource: "*.env.example"
+    effect: allow
+  - action: read
+    resource: "**/.env.example"
+    effect: allow
   - action: glob
     resource: "*"
     effect: allow
@@ -75,16 +126,10 @@ permissions:
     resource: "git diff --check"
     effect: allow
   - action: shell
-    resource: "git diff"
-    effect: allow
-  - action: shell
     resource: "git log -5 --oneline"
     effect: allow
   - action: shell
     resource: "git branch --show-current"
-    effect: allow
-  - action: shell
-    resource: "git rev-parse HEAD"
     effect: allow
   - action: shell
     resource: "git rev-parse HEAD"
