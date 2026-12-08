@@ -20,7 +20,7 @@ on:
         type: boolean
   pull_request:
     # Dependent release-validation PRs also need the native Windows gates.
-    branches: [main, "codex/release-followup-*"]
+    branches: [main, "codex/release-followup-*", "codex/opencode-assets-phase2-mainline-20261123"]
   push:
     branches: [main]
 
