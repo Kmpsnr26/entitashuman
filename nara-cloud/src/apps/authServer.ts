@@ -1,6 +1,6 @@
 import express from "express";
 import { bodyParserError } from "../middleware/bodyParserError.js";
-import { isTrustedRequestOrigin } from "../security/origin.js";
+import { inspectTrustedRequestOrigin } from "../security/origin.js";
 import { pageHelmet } from "../security/page-helmet.js";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -141,11 +141,27 @@ function setNoStore(
 function validOrigin(
   request: express.Request
 ): boolean {
-  return isTrustedRequestOrigin({
+  const decision = inspectTrustedRequestOrigin({
     origin: request.get("origin"),
     referer: request.get("referer"),
     secFetchSite: request.get("sec-fetch-site")
   }, env.PUBLIC_AUTH_ORIGIN, isProduction);
+
+  if (!decision.trusted) {
+    console.warn(
+      "[AUTH_ORIGIN_REJECTED]",
+      JSON.stringify({
+        reason: decision.reason,
+        requestOrigin: decision.requestOrigin,
+        refererOrigin: decision.refererOrigin,
+        secFetchSite: decision.secFetchSite,
+        expectedOrigin: new URL(env.PUBLIC_AUTH_ORIGIN).origin,
+        production: isProduction
+      })
+    );
+  }
+
+  return decision.trusted;
 }
 
 function loginPage(
