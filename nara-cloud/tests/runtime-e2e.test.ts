@@ -406,6 +406,11 @@ test(
     const html =
       await loginPage.text();
 
+    assert.match(
+      html,
+      /<form\\s+method="POST"\\s+action="\\/ownernara\\/login"/
+    );
+
     const csrfMatch =
       html.match(
         /name="csrf_token"\s+value="([^"]+)"/
@@ -430,6 +435,10 @@ test(
           headers: {
             Cookie:
               ownerCookie,
+            Origin:
+              AUTH_ORIGIN,
+            "Sec-Fetch-Site":
+              "same-origin",
             "Content-Type":
               "application/x-www-form-urlencoded"
           },
@@ -464,6 +473,10 @@ test(
           headers: {
             Cookie:
               ownerCookie,
+            Origin:
+              AUTH_ORIGIN,
+            "Sec-Fetch-Site":
+              "same-origin",
             "Content-Type":
               "application/x-www-form-urlencoded"
           },
