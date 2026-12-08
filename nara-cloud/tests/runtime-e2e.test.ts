@@ -408,7 +408,7 @@ test(
 
     assert.match(
       html,
-      /<form\\s+method="POST"\\s+action="\\/ownernara\\/login"/
+      /<form\s+method="POST"\s+action="\/ownernara\/login"/
     );
 
     const csrfMatch =
