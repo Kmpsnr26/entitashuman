@@ -114,6 +114,22 @@ test("development permits missing origin evidence but rejects explicit hostile e
   assert.equal(isTrustedRequestOrigin({origin: expected}, expected, false), true);
 });
 
+test("configured trailing slash is normalized before matching browser origin evidence", () => {
+  const configuredOrigin = expected + "/";
+
+  assert.equal(
+    isTrustedRequestOrigin({ origin: expected, secFetchSite: "same-origin" }, configuredOrigin, true),
+    true
+  );
+  assert.equal(
+    isTrustedRequestOrigin({ referer: expected + "/ownernara/login" }, configuredOrigin, true),
+    true
+  );
+  assert.equal(
+    isTrustedRequestOrigin({ origin: "https://other.example.test" }, configuredOrigin, true),
+    false
+  );
+});
 
 test("origin diagnostics explain browser rejection without retaining sensitive URL data", () => {
   const crossSite = inspectTrustedRequestOrigin(
