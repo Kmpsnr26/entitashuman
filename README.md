@@ -18,6 +18,10 @@ Jalankan HumanALE-God-Engine.exe dalam folder output HumanALE-God-Engine-Desktop
 
 Klik kanan/dobel klik wajah atau H: kontrol. Enter: percakapan. B/N/G: kedip/angguk/geleng. 1–5: gaya partikel. M: mikrofon. R: tengahkan. Esc: tutup panel dan hentikan suara. Alt+F4 menutup aplikasi. Tombol minimalkan/tutup juga ada di kontrol.
 
+## AleCore Local dan NARA Cloud
+
+Penyiapan runtime lokal Ollama, model `qwen3.5:2b`, pilihan direktori model, dan aturan persetujuan pesan NARA Cloud dijelaskan di [Panduan AleCore Local Windows](docs/alecore-local-setup.md). Skrip penyiapan: `scripts/Setup-AleCore-Local.ps1`.
+
 ## ChatGPT tanpa API key
 Versi desktop menggunakan Codex CLI resmi yang sudah login dengan ChatGPT. Login ini dapat memakai akun ChatGPT yang sama di komputer, tetapi riwayat/sesi percakapan ChatGPT yang sedang terbuka tidak otomatis disalin ke HumanALE god egine. Pemeriksaan memakai codex login status. Tombol Login ChatGPT menjalankan alur resmi codex login melalui browser. Tidak ada pembacaan/copy auth.json, cookie, password, atau token login. Tidak menggunakan API key. Mengikuti batas penggunaan akun ChatGPT/Codex. Ini bukan sinkronisasi riwayat chatgpt.com.
 

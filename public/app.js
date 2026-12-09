@@ -310,7 +310,7 @@ async function prepareDesktopMemoryContext(task,target='reasoner'){
  updateDesktopMemoryContextUi();
  return packet;
 }
-async function prepareCloudMemoryContext(target='reasoner'){
+async function prepareCloudMemoryContext(target='reasoner',provider=aiProvider){
  if(!desktop?.cloudContext)return null;
  const mode=desktopContextBridge?.snapshot()?.mode||'off';
  if(mode==='off')return null;
@@ -327,20 +327,20 @@ async function prepareCloudMemoryContext(target='reasoner'){
  const excerpt=preview.text.length>900?preview.text.slice(0,899)+'…':preview.text;
  const approved=window.confirm(
   'NARA Cloud menemukan '+preview.count+' memori ('+preview.chars+' karakter).\n\n'+
-  excerpt+'\n\nGunakan context cloud ini untuk '+target+'?'
+   excerpt+'\n\nGunakan context cloud ini untuk '+target+' melalui '+({chatgpt:'ChatGPT',copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok / xAI',gemini:'Gemini',claude:'Claude / Anthropic',deepseek:'DeepSeek',askcodi:'AskCodi','alecore-local':'AleCore Local'}[provider]||'AI provider')+'?'
  );
  if(!approved){toast('Memory context cloud tidak digunakan.');return null;}
  const confirmed=await desktop.cloudContext({target,mode,approved:true,entryIds:preview.entryIds});
  if(confirmed?.error){toast('NARA Cloud: '+confirmed.error);return null;}
  return confirmed?.context||null;
 }
-async function prepareEffectiveMemoryContext(task,target='reasoner'){
+async function prepareEffectiveMemoryContext(task,target='reasoner',provider=aiProvider){
  if(!desktopContextBridge||!desktopMemory)return null;
  desktopMemory.load?.();
  const storedMode=localStorage.getItem(window.HumanALEContextBridge?.key||'humanale.nara.context-mode.v1');
  if(storedMode&&storedMode!==desktopContextBridge.snapshot().mode)desktopContextBridge.setMode(storedMode);
  if(desktopContextBridge.snapshot().mode==='off')return null;
- if(selectedMemorySource()==='cloud')return prepareCloudMemoryContext(target);
+ if(selectedMemorySource()==='cloud')return prepareCloudMemoryContext(target,provider);
  return prepareDesktopMemoryContext(task,target);
 }
 if(!document.documentElement.classList.contains('stage-surface'))document.querySelector('#chatDialog')?.removeAttribute('open');
@@ -383,7 +383,7 @@ themeObserver.observe(document.body,{attributes:true,attributeFilter:['class','d
 applyVisualTheme('auto');
 if(panelOnly)assistantPopup.hide();else assistantPopup.show();
 if(panelOnly)avatar.setPaused?.(true);
-const apiProviders=['copilot','openai','grok','gemini','claude','deepseek','askcodi'];
+const apiProviders=['nara-cloud','alecore-local','copilot','openai','grok','gemini','claude','deepseek','askcodi'];
 const SUMMON_DURATION_MS=4200;
 const DISMISS_DURATION_MS=3000;
 const DEFAULT_AVATAR_SIZE=420;
@@ -845,13 +845,46 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
   }
   return;
  }
- if(!aiReady){const missing={copilot:'GitHub Copilot CLI belum tersedia. Pasang dan login Copilot, lalu tekan Periksa lagi.',openai:'OpenAI API belum aktif. Atur OPENAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',grok:'Grok belum aktif. Atur XAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',gemini:'Gemini belum aktif. Atur GEMINI_API_KEY atau GOOGLE_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',claude:'Claude belum aktif. Atur ANTHROPIC_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',deepseek:'DeepSeek belum aktif. Atur DEEPSEEK_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',askcodi:'AskCodi belum aktif. Atur ASKCODI_API_KEY dan ASKCODI_MODEL, buka ulang HumanALE god egine, lalu tekan Periksa lagi.'}[aiProvider]||'Silakan pilih Login ChatGPT pada kontrol avatar, selesaikan login di browser, lalu Periksa lagi.';message(missing,'assistant',false);return;}
- busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Berpikir…');const providerName={copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok',gemini:'Gemini',claude:'Claude',deepseek:'DeepSeek',askcodi:'AskCodi'}[aiProvider]||'ChatGPT';$('#liveText').textContent=providerName+' sedang merespons…';
- try{const memoryContext=await prepareEffectiveMemoryContext(text,'reasoner');const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);}
- catch(e){message(e.message||('Koneksi '+providerName+' gagal. Coba lagi.'),'assistant',false);}finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
+ if(!aiReady){const missing={'nara-cloud':'NARA Cloud belum login/aktif dan AleCore Local belum siap. Periksa NARA Cloud atau aktifkan Ollama beserta model lokal.','alecore-local':'AleCore Local belum siap. Jalankan Ollama dan pastikan model qwen3.5:2b tersedia.',copilot:'GitHub Copilot CLI belum tersedia. Pasang dan login Copilot, lalu tekan Periksa lagi.',openai:'OpenAI API belum aktif. Atur OPENAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',grok:'Grok belum aktif. Atur XAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',gemini:'Gemini belum aktif. Atur GEMINI_API_KEY atau GOOGLE_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',claude:'Claude belum aktif. Atur ANTHROPIC_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',deepseek:'DeepSeek belum aktif. Atur DEEPSEEK_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',askcodi:'AskCodi belum aktif. Atur ASKCODI_API_KEY dan ASKCODI_MODEL, buka ulang HumanALE god egine, lalu tekan Periksa lagi.'}[aiProvider]||'Silakan pilih Login ChatGPT pada kontrol avatar, selesaikan login di browser, lalu Periksa lagi.';message(missing,'assistant',false);return;}
+ busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Berpikir…');const providerName={ 'nara-cloud':'NARA Cloud','alecore-local':'AleCore Local',copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok',gemini:'Gemini',claude:'Claude',deepseek:'DeepSeek',askcodi:'AskCodi'}[aiProvider]||'ChatGPT';$('#liveText').textContent=providerName+' sedang merespons…';
+ let streamedText='';
+ const stopChatDelta=aiProvider==='nara-cloud'?desktop.onChatDelta?.(payload=>{if(typeof payload?.text==='string'&&payload.text){streamedText+=payload.text;$('#liveText').textContent=streamedText;}}):null;
+ const allowCloud=aiProvider==='nara-cloud'&&$('#naraCloudConsent')?.checked===true;
+ if($('#naraCloudConsent'))$('#naraCloudConsent').checked=false;
+ try{const memoryContext=aiProvider==='nara-cloud'?(selectedMemorySource()==='local'?await prepareDesktopMemoryContext(text,'reasoner'):null):await prepareEffectiveMemoryContext(text,'reasoner',aiProvider);if(aiProvider==='nara-cloud')$('#liveText').textContent='NARA Cloud sedang mengalirkan jawaban…';const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,allowCloud,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);if(result.collaboration?.summary){const note=document.createElement('p');note.className='fine';note.textContent=result.collaboration.summary;$('#messages').append(note);$('#messages').scrollTop=$('#messages').scrollHeight;}}
+ catch(e){message(e.message||('Koneksi '+providerName+' gagal. Coba lagi.'),'assistant',false);}finally{stopChatDelta?.();busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
+}
+function syncNaraCloudConsentUi(){
+ const active=aiProvider==='nara-cloud';
+ const row=$('#naraCloudConsentRow'),note=$('#naraCloudConsentNote');
+ if(row)row.hidden=!active;
+ if(note)note.hidden=!active;
+ if(!active&&$('#naraCloudConsent'))$('#naraCloudConsent').checked=false;
 }
 async function checkAI(){
  try{
+  if(aiProvider==='nara-cloud'){
+   const [cloud,local]=desktop?await Promise.all([desktop.cloudStatus(),desktop.status('alecore-local')]):[{},{}];
+   const cloudReady=cloud?.configured===true&&cloud?.authenticated===true&&cloud?.available===true;
+   const localReady=local?.configured===true;
+   aiReady=Boolean(desktop)&&(cloudReady||localReady);
+   $('#login').hidden=true;$('#chatgptLink').hidden=true;$('#camera').disabled=!localReady;
+   $('#aiStatus').textContent=cloudReady?'NARA Cloud · Owner terhubung':localReady?'NARA Cloud belum siap · AleCore Local tersedia':'NARA Cloud / AleCore Local belum siap';
+   $('#apiDetail').textContent=cloudReady?'Sesi Owner aktif. AI online siap digunakan setelah persetujuan berbagi per pesan. Provider server dikelola melalui Konsol NARA Cloud.':localReady?(cloud?.loginRequired?'Login NARA Cloud diperlukan; AleCore Local siap menjadi jalur cadangan.':'NARA Cloud belum tersedia; pesan akan diproses lokal kecuali layanan Cloud pulih.'):'Aktifkan login NARA Cloud atau siapkan Ollama beserta model AleCore Local di komputer ini.';
+   $('#chatNote').textContent='NARA Cloud streaming · persetujuan berlaku untuk setiap pesan. Riwayat, foto, dan memory context tetap lokal; fallback otomatis hanya sebelum token pertama. Sumber Memory Cloud tidak diambil untuk percakapan ini; gunakan Memory Lokal bila konteks diperlukan oleh fallback.';
+   syncNaraCloudConsentUi();
+   return;
+  }
+  if(aiProvider==='alecore-local'){
+   const data=desktop?await desktop.status('alecore-local'):{configured:false};
+   aiReady=Boolean(desktop)&&data?.configured===true;
+   $('#login').hidden=true;$('#chatgptLink').hidden=true;$('#camera').disabled=!aiReady;
+   $('#aiStatus').textContent=aiReady?'AleCore Local · Ollama siap':'AleCore Local · belum siap';
+   $('#apiDetail').textContent=aiReady?'Percakapan dan foto diproses pada Ollama loopback di komputer ini. Data tidak dikirim ke NARA Cloud.':'Jalankan Ollama pada komputer ini dan pastikan model AleCore Local tersedia.';
+   $('#chatNote').textContent='Mode lokal · riwayat dan foto tetap di perangkat; tidak memerlukan NARA Cloud.';
+   syncNaraCloudConsentUi();
+   return;
+  }
   const data=desktop?await desktop.status(aiProvider):await (await fetch('/api/status',{cache:'no-store'})).json();
   aiReady=!!data.configured&&!!desktop;
  const hasLogin=aiProvider==='chatgpt'||aiProvider==='copilot';
@@ -1247,7 +1280,7 @@ $('#wakeToggle').onchange=e=>{if(panelOnly){panelChannel?.postMessage({type:'wak
 $('#camera').onclick=toggleCamera;
 $('#center').onclick=center;
 $('#refreshStatus').onclick=()=>{checkAI();refreshCloudMemoryStatus();};
-$('#provider').onchange=e=>{aiProvider=['chatgpt',...apiProviders].includes(e.target.value)?e.target.value:'chatgpt';localStorage.setItem('dudidam-provider',aiProvider);history=[];stopCamera();setPersona(aiProvider);checkAI();};
+$('#provider').onchange=e=>{aiProvider=['chatgpt',...apiProviders].includes(e.target.value)?e.target.value:'chatgpt';localStorage.setItem('dudidam-provider',aiProvider);history=[];stopCamera();setPersona(aiProvider);syncNaraCloudConsentUi();checkAI();};
 $('#agentHub').onclick=async()=>{if(!desktop)return;showDialog('#agentDialog');await loadAgents();};
 $('#agentRefresh').onclick=loadAgents;
 $('#projectPick').onclick=chooseProjectFolder;
@@ -1367,4 +1400,4 @@ window.dudidamAvatar=Object.freeze({
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPassthrough(true);suspendWakeListening('ALE · wake mic dijeda');stopListening(false);stopSpeech(false);stopCamera();stopReactiveAudio();}else resumeWakeSoon(500);});
 window.addEventListener('pagehide',()=>{setPassthrough(true);wakeEnabled=false;suspendWakeListening('ALE · wake mic berhenti');stopListening(false);stopSpeech(false);stopCamera();stopReactiveAudio();assistantPopup.destroy?.();avatar.destroy?.();themeObserver.disconnect();systemThemeQuery.removeEventListener?.('change',syncSystemTheme);});
-applyBrainZoom(1,false);refreshIndonesianVoices();if(window.speechSynthesis){speechSynthesis.addEventListener?.('voiceschanged',refreshIndonesianVoices);}if(desktop)setPassthrough(true);setPersona(aiProvider);checkAI();if(desktop){refreshCloudMemoryStatus();setWakeStatus(!SR?'ALE · SpeechRecognition tidak tersedia':wakeEnabled?'ALE · menyalakan wake mic…':'ALE · wake mic nonaktif',false);if(wakeEnabled)startWakeListening();}
+applyBrainZoom(1,false);refreshIndonesianVoices();if(window.speechSynthesis){speechSynthesis.addEventListener?.('voiceschanged',refreshIndonesianVoices);}if(desktop)setPassthrough(true);setPersona(aiProvider);syncNaraCloudConsentUi();checkAI();if(desktop){refreshCloudMemoryStatus();setWakeStatus(!SR?'ALE · SpeechRecognition tidak tersedia':wakeEnabled?'ALE · menyalakan wake mic…':'ALE · wake mic nonaktif',false);if(wakeEnabled)startWakeListening();}
