@@ -458,7 +458,7 @@ app.post(
         return res
           .status(403)
           .send(
-            "Invalid request origin."
+            "Permintaan login ditolak karena origin tidak cocok. Pastikan halaman dibuka melalui alamat Auth yang sama dengan PUBLIC_AUTH_ORIGIN pada server."
           );
       }
 
