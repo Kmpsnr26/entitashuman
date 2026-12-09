@@ -423,6 +423,33 @@ test(
     const loginCsrf =
       csrfMatch[1]!;
 
+    const rejectedOriginLogin =
+      await fetch(
+        AUTH_ORIGIN +
+        "/ownernara/login",
+        {
+          method: "POST",
+          redirect: "manual",
+          headers: {
+            Origin: "https://attacker.example.test",
+            "Sec-Fetch-Site": "cross-site",
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: new URLSearchParams({
+            email: OWNER_EMAIL,
+            password: OWNER_PASSWORD,
+            csrf_token: loginCsrf,
+            return_to: CALLBACK
+          })
+        }
+      );
+
+    assert.equal(rejectedOriginLogin.status, 403);
+    assert.match(
+      await rejectedOriginLogin.text(),
+      /PUBLIC_AUTH_ORIGIN/
+    );
+
     const rejectedCsrfLogin =
       await fetch(
         AUTH_ORIGIN +
