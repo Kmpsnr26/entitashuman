@@ -118,10 +118,10 @@
 <label for="androidLiveUrl">Alamat server NARA</label>
 <input id="androidLiveUrl" type="url" value="http://127.0.0.1:4178" maxlength="2048" required autocomplete="off" spellcheck="false">
 <p class="fine">Studio di Termux: http://127.0.0.1:4178. Untuk server online, gunakan alamat HTTPS Anda.</p>
-<details><summary>Alamat login Owner terpisah</summary>
-<label for="androidLiveAuth">Alamat server login (opsional)</label>
-<input id="androidLiveAuth" type="url" maxlength="2048" placeholder="http://127.0.0.1:4100" autocomplete="off" spellcheck="false">
-<p class="fine">Isi untuk NARA Cloud jika halaman login berada di server lain. Login Studio lokal tidak memerlukannya.</p></details>
+<details><summary>Alamat Auth Owner (wajib bila host berbeda)</summary>
+<label for="androidLiveAuth">Origin server login Owner</label>
+<input id="androidLiveAuth" type="url" maxlength="2048" placeholder="https://auth.domain-anda.id" autocomplete="off" spellcheck="false">
+<p class="fine">Isi origin publik yang sama persis dengan PUBLIC_AUTH_ORIGIN, misalnya https://auth.domain-anda.id. Masukkan origin saja, tanpa /ownernara/login, query, atau token. Jika NARA dan Auth benar-benar memakai origin yang sama, kolom ini boleh kosong. Jika host berbeda dan kolom ini kosong atau salah, redirect login akan diblokir.</p></details>
 <div class="live-actions"><button id="androidLiveConnect" type="submit">Buka runtime</button><button id="androidLiveClose" type="button">Kembali</button></div>
 <p id="androidLiveStatus" role="status" aria-live="polite">Belum tersambung ke server.</p>
 </form></dialog>
