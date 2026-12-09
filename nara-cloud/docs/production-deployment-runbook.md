@@ -127,6 +127,20 @@ After DNS and HTTPS are configured:
 
 Keep the previous application build and database backup until the new version passes these checks. If a deployment check fails, restore the previous service build and investigate; do not delete data or run an unreviewed destructive migration.
 
-## 9. Explicitly not done
+## 9. Troubleshoot Owner login "Invalid request origin"
+
+Do not weaken the Origin or CSRF checks to bypass this response. The Auth service compares the browser's Origin (or, when Origin is absent, Referer) with the canonical origin in `PUBLIC_AUTH_ORIGIN`.
+
+1. Confirm the login page was opened on the public Auth host, not the NARA application host.
+2. Confirm `PUBLIC_AUTH_ORIGIN` is only the scheme, host, and optional port for the Auth service (no path, query, or fragment).
+3. Compare the browser's request Origin with the server's `[AUTH_ORIGIN_REJECTED]` log. The log records only the rejection reason and origin values; it does not record cookies, credentials, query strings, or request bodies.
+4. Interpret `origin-mismatch` as a host/scheme/port configuration mismatch, `cross-site` as a browser cross-site request, and `missing-origin-evidence` as a request with neither trusted Origin nor Referer evidence. Correct the public URL or reverse-proxy routing; do not allow arbitrary origins.
+5. In Android NARA Live, set "Alamat server NARA" to `PUBLIC_NARA_ORIGIN` and, when different, set "Alamat Auth Owner" to `PUBLIC_AUTH_ORIGIN`. Enter origins only, without the login path.
+6. In HumanALE Desktop, configure `NARA_CLOUD_ORIGIN` as `PUBLIC_NARA_ORIGIN` and `NARA_AUTH_ORIGIN` as `PUBLIC_AUTH_ORIGIN`. Both values must use the deployed HTTPS origins.
+7. Retry login only after the two public health endpoints and the Auth-to-NARA callback route are reachable. A successful page load alone does not prove Owner authentication.
+
+The message does not indicate that an arbitrary email address is a valid Owner. The first Owner must be provisioned by an administrator with `npm run create-owner` after database migration and service health checks; use that Owner email and password.
+
+## 10. Explicitly not done
 
 This plan does not provision or pay for hosting, change DNS, issue production secrets, create the Owner account, run a public deployment, or claim that NARA Cloud is live. Those steps require a real VPS address and an authorized adult account holder to handle any hosting purchase or billing.
