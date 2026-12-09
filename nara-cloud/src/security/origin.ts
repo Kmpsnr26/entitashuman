@@ -47,6 +47,9 @@ export function inspectTrustedRequestOrigin(
   const secFetchSite = headers.secFetchSite?.trim().toLowerCase() || null;
   const requestOrigin = parseOrigin(origin);
   const refererOrigin = parseOrigin(referer);
+  // URL.origin removes the optional trailing slash accepted by env validation.
+  // Compare browser evidence to the canonical origin, not the raw env string.
+  const normalizedExpectedOrigin = parseOrigin(expectedOrigin) ?? "";
 
   if (secFetchSite === "cross-site") {
     return {
@@ -59,13 +62,13 @@ export function inspectTrustedRequestOrigin(
   }
 
   if (origin) {
-    const trusted = origin === expectedOrigin;
+    const trusted = origin === normalizedExpectedOrigin;
 
     return {
       trusted,
       reason: trusted
         ? "trusted-origin"
-        : requestOrigin === expectedOrigin
+        : requestOrigin === normalizedExpectedOrigin
           ? "origin-format-mismatch"
           : "origin-mismatch",
       requestOrigin,
@@ -96,7 +99,7 @@ export function inspectTrustedRequestOrigin(
     };
   }
 
-  const trusted = refererOrigin === expectedOrigin;
+  const trusted = refererOrigin === normalizedExpectedOrigin;
 
   return {
     trusted,
