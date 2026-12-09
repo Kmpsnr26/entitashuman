@@ -12,12 +12,13 @@ const skillDir = path.join(root, ".opencode", "skills");
 const manifestPath = path.join(root, "integrations", "opencode", "user-assets-manifest.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 const files = (dir) => fs.readdirSync(dir, { withFileTypes: true });
-const agentFiles = files(agentDir).filter((entry) => entry.isFile() && entry.name.endsWith(".md"));
+const agentFiles = files(agentDir).filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "humanale-readonly.md");
 const skillFiles = files(skillDir).filter((entry) => entry.isDirectory()).map((entry) => path.join(skillDir, entry.name, "SKILL.md"));
 const readAgent = (id) => fs.readFileSync(path.join(agentDir, `${id}.md`), "utf8");
 
 test("imports exactly 27 unique agents and 12 unique skills", () => {
   assert.equal(agentFiles.length, 27);
+  assert.ok(fs.statSync(path.join(agentDir, "humanale-readonly.md")).isFile(), "project-owned OpenCode bridge profile must exist");
   assert.equal(manifest.agents.length, 27);
   assert.equal(new Set(manifest.agents.map((item) => item.id)).size, 27);
   assert.equal(skillFiles.length, 12);
