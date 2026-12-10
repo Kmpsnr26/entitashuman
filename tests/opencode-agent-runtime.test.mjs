@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {
   agentDefinitions,
+  buildOpenCodeReadonlyConfig,
   assertOpenCodeProjectIsolation,
   buildOpenCodeAnalysisArgs,
   DeveloperAgentHub,
@@ -28,6 +29,17 @@ test("OpenCode analysis argv selects the hardened planner and never auto-approve
   assert.equal(args.includes("--yolo"), false);
   assert.throws(() => buildOpenCodeAnalysisArgs(""), /1–4000 karakter/);
   assert.throws(() => buildOpenCodeAnalysisArgs("x".repeat(4001)), /1–4000 karakter/);
+});
+
+test("OpenCode runtime profile protects secret paths and does not enable unscoped grep", () => {
+ const profile = JSON.parse(buildOpenCodeReadonlyConfig("humanale-readonly-test")).agents["humanale-readonly-test"];
+ const rules = profile.permissions;
+ const has = (action,resource,effect) => rules.some(rule => rule.action===action && rule.resource===resource && rule.effect===effect);
+ assert.equal(has("grep","*","allow"),false);
+ for (const pattern of ["*.env","*.env.*","*.npmrc","*.pypirc","*.netrc","*.pem","*.key","*.p12","*.pfx","*.keystore","*credentials*","*secret*",".git/*"]) {
+  assert.equal(has("read",pattern,"deny"),true,pattern);
+ }
+ assert.equal(has("read","*.env.example","allow"),true);
 });
 
 test("OpenCode JSONL parser collects answer text and local session identity", () => {
