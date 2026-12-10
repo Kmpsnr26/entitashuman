@@ -227,21 +227,20 @@ test('OpenCode Agent Hub injects a unique trusted read-only profile without repl
     {action:'*',resource:'*',effect:'deny'},
     {action:'read',resource:'*',effect:'allow'},
     {action:'glob',resource:'*',effect:'allow'},
-    {action:'read',resource:'*.env',effect:'deny'},
-    {action:'read',resource:'*.env.*',effect:'deny'},
+    ...[
+      '*.env','*.env.*','*.npmrc','*.pypirc','*.netrc','*.pem','*.key','*.p8','*.p12','*.pfx','*.crt','*.asc','*.gpg','*.jks','*.keystore','*.kdbx',
+      '*credentials*','*secret*','.git/*','.git-credentials','.ssh/*','.aws/*','.azure/*','.config/gcloud/*','.docker/config.json','id_rsa*','id_ed25519*'
+    ].flatMap(resource=>[
+      {action:'read',resource,effect:'deny'},
+      {action:'glob',resource,effect:'deny'}
+    ]),
     {action:'read',resource:'*.env.example',effect:'allow'},
-    {action:'read',resource:'*.npmrc',effect:'deny'},
-    {action:'read',resource:'*.pypirc',effect:'deny'},
-    {action:'read',resource:'*.netrc',effect:'deny'},
-    {action:'read',resource:'*.pem',effect:'deny'},
-    {action:'read',resource:'*.key',effect:'deny'},
-    {action:'read',resource:'*.p12',effect:'deny'},
-    {action:'read',resource:'*.pfx',effect:'deny'},
-    {action:'read',resource:'*.keystore',effect:'deny'},
-    {action:'read',resource:'*credentials*',effect:'deny'},
-    {action:'read',resource:'*secret*',effect:'deny'},
-    {action:'read',resource:'.git/*',effect:'deny'},
-    {action:'glob',resource:'.git/*',effect:'deny'}
+    {action:'external_directory',resource:'*',effect:'deny'},
+    {action:'edit',resource:'*',effect:'deny'},
+    {action:'shell',resource:'*',effect:'deny'},
+    {action:'subagent',resource:'*',effect:'deny'},
+    {action:'webfetch',resource:'*',effect:'deny'},
+    {action:'websearch',resource:'*',effect:'deny'}
   ]);
   assert.match(hub,/const agentId='humanale-readonly-'\+randomUUID\(\)/);
   assert.match(hub,/OPENCODE_CONFIG_CONTENT:openCodeProfile\.configContent/);
