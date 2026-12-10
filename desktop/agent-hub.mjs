@@ -370,9 +370,9 @@ export class DeveloperAgentHub{
   const executable=await locate(agent);
   if(!executable)throw new Error(agent.name+' belum ditemukan di PATH atau environment path khusus.');
   const cwd=this.getProjectRoot();
-  this.beforeExecutorSpawn(Object.freeze({executable,id,mode,cwd}));
   if(mode==='work'&&!await this.projectRootReady())throw new Error('Folder proyek belum dipilih atau bukan checkout Git. Buka Developer agents → Pilih folder proyek, lalu pilih folder repo entitashuman.');
   if(id==='opencode')await assertOpenCodeProjectIsolation(cwd);
+  this.beforeExecutorSpawn(Object.freeze({executable,id,mode,cwd}));
   if(mode==='work'&&!this.maintenanceTransaction)throw new Error('Mode kerja agent wajib berjalan di dalam AI maintenance transaction.');
   if(id==='codex'){
    const auth=await codexLoginStatus(executable,cwd);
