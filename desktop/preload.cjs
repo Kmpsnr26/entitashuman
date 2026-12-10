@@ -2,6 +2,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('dudidamDesktop',Object.freeze({
  status:provider=>ipcRenderer.invoke('dudidam:status',provider),
  ask:payload=>ipcRenderer.invoke('dudidam:ask',payload),
+ onChatDelta:callback=>{if(typeof callback!=='function')return()=>{};const handler=(_event,payload)=>callback(payload);ipcRenderer.on('dudidam:chat-delta',handler);return()=>ipcRenderer.removeListener('dudidam:chat-delta',handler);},
  login:()=>ipcRenderer.invoke('dudidam:login'),
  loginCopilot:()=>ipcRenderer.invoke('dudidam:login-copilot'),
  ownerStatus:()=>ipcRenderer.invoke('dudidam:owner-status'),
