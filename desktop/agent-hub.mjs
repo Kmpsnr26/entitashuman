@@ -245,7 +245,7 @@ const OPENCODE_SECRET_PATH_RESOURCES=Object.freeze([
  '*serviceaccount*.json',
  '**/*serviceaccount*.json',
  '*firebase-adminsdk*.json',
- '**/*firebase-adminsdk*.json'
+ '**/*firebase-adminsdk*.json',
  '**/token.json',
  '**/tokens.json',
  '**/access_token.json',
