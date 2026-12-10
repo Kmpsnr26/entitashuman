@@ -31,7 +31,7 @@ const agents=[
  {id:'github-copilot',name:'GitHub Copilot',method:'CLI + custom agents',commands:['copilot'],envPath:'GITHUB_COPILOT_CLI_PATH',configEnvs:['COPILOT_GITHUB_TOKEN','GH_TOKEN','GITHUB_TOKEN'],canRun:true,url:'https://docs.github.com/en/copilot/how-tos/copilot-cli'},
  {id:'agent-copilot',name:'Agent / Copilot',method:'GitHub Copilot custom agent',commands:['copilot'],envPath:'GITHUB_COPILOT_CLI_PATH',url:'https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-custom-agents'},
  {id:'codex',name:'OpenAI Codex',method:'CLI + MCP',commands:['codex'],envPath:'CODEX_CLI_PATH',canRun:true,url:'https://developers.openai.com/codex/cli'},
- {id:'opencode',name:'OpenCode · Read-only',method:'OpenCode CLI · HumanALE Read-only Profile',commands:['opencode'],envPath:'OPENCODE_CLI_PATH',canRun:true,url:'https://opencode.ai/docs/cli/commands'},
+ {id:'opencode',name:'OpenCode · Read-only',method:'OpenCode CLI · HumanALE read-only analysis',commands:['opencode'],envPath:'OPENCODE_CLI_PATH',canRun:true,url:'https://opencode.ai/docs/cli/commands'},
  {id:'openai-api',name:'OpenAI API',method:'HumanALE god egine runtime API provider',runtime:true,configEnvs:['OPENAI_API_KEY'],url:'https://developers.openai.com/api/'},
  {id:'visual-copilot',name:'Visual Copilot',method:'Design-to-code external',external:true,url:'https://www.builder.io/c/docs/visual-copilot'},
  {id:'qodo',name:'Qodo',method:'IDE / review agent',commands:['qodo'],envPath:'QODO_CLI_PATH',url:'https://docs.qodo.ai/'},
@@ -162,7 +162,7 @@ export function buildOpenCodeAnalysisArgs(prompt='',agentId='humanale-readonly-a
 
 export async function assertOpenCodeProjectIsolation(projectRoot){
  const root=await realpath(String(projectRoot||''));
- const blocked=()=>new Error('OpenCode read-only diblokir: checkout memiliki plugin, symlink, atau konfigurasi proyek yang tidak dapat diisolasi dengan aman.');
+ const blocked=()=>new Error('OpenCode read-only diblokir: checkout memiliki plugin lokal atau symlink yang tidak dapat diisolasi dengan aman.');
  const optionalLstat=async path=>{
   try{return await lstat(path);}
   catch(error){if(error?.code==='ENOENT'||error?.code==='ENOTDIR')return null;throw error;}
@@ -184,7 +184,7 @@ export async function assertOpenCodeProjectIsolation(projectRoot){
   if(!projectOpenCodeDir)continue;
   const path=join(root,relative);
   const info=await optionalLstat(path);
-  if(info)throw blocked();
+  if(info)throw new Error('OpenCode read-only diblokir: checkout memiliki plugin lokal yang dapat berjalan di luar permission agent.');
  }
  for(const relative of ['opencode.json','opencode.jsonc','.opencode/opencode.json','.opencode/opencode.jsonc']){
   const parts=relative.split('/');
@@ -198,9 +198,9 @@ export async function assertOpenCodeProjectIsolation(projectRoot){
   const path=join(parent,parts.at(-1));
   const info=await optionalLstat(path);
   if(!info)continue;
-  if(info.isSymbolicLink()||!info.isFile())throw blocked();
+  if(info.isSymbolicLink()||!info.isFile())throw new Error('OpenCode read-only diblokir: konfigurasi proyek menggunakan symlink atau file yang tidak aman.');
   const source=await readFile(path,'utf8');
-  if(/["']?plugins?["']?\\s*:/i.test(source))throw blocked();
+  if(/["']?plugins?["']?\\s*:/i.test(source))throw new Error('OpenCode read-only diblokir: konfigurasi proyek mendaftarkan plugin eksternal.');
  }
  return true;
 }
