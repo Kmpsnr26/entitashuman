@@ -229,7 +229,7 @@ test('OpenCode Agent Hub injects a unique trusted read-only profile without repl
     {action:'glob',resource:'*',effect:'allow'},
     ...[
       '*.env','*.env.*','*.npmrc','*.pypirc','*.netrc','*.pem','*.key','*.p8','*.p12','*.pfx','*.crt','*.asc','*.gpg','*.jks','*.keystore','*.kdbx',
-      '*credentials*','*secret*','.git/*','.git-credentials','.ssh/*','.aws/*','.azure/*','.config/gcloud/*','.docker/config.json','id_rsa*','id_ed25519*'
+      '*credentials*','*secret*','.git/*','.git-credentials','.ssh/*','.aws/*','.azure/*','.config/gcloud/*','.docker/config.json','id_rsa*','id_ed25519*','key.properties','**/key.properties','signing.properties','**/signing.properties','keystore.properties','**/keystore.properties','*signing*.properties','**/*signing*.properties','*service-account*.json','**/*service-account*.json','*serviceaccount*.json','**/*serviceaccount*.json','*firebase-adminsdk*.json','**/*firebase-adminsdk*.json'
     ].flatMap(resource=>[
       {action:'read',resource,effect:'deny'},
       {action:'glob',resource,effect:'deny'}
