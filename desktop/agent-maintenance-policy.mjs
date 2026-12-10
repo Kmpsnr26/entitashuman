@@ -81,7 +81,14 @@ export const AI_MAINTENANCE_READ_DENIED_AREAS=Object.freeze([
  '**/secrets.*.json',
  '**/.git-credentials',
  '**/.netrc',
- '**/auth.json'
+ '**/auth.json',
+ '**/key.properties',
+ '**/signing.properties',
+ '**/keystore.properties',
+ '**/*signing*.properties',
+ '**/*service-account*.json',
+ '**/*serviceaccount*.json',
+ '**/*firebase-adminsdk*.json'
 ]);
 
 export const AI_MAINTENANCE_PROTECTED_AREAS=Object.freeze([
@@ -94,6 +101,13 @@ export const AI_MAINTENANCE_PROTECTED_AREAS=Object.freeze([
  '**/*.pfx',
  '**/*.jks',
  '**/*.keystore',
+ '**/key.properties',
+ '**/signing.properties',
+ '**/keystore.properties',
+ '**/*signing*.properties',
+ '**/*service-account*.json',
+ '**/*serviceaccount*.json',
+ '**/*firebase-adminsdk*.json'
  '.github/workflows/**',
  '.gitignore',
  '.gitattributes',
