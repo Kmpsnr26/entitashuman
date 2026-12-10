@@ -248,7 +248,7 @@ test('OpenCode Agent Hub injects a unique trusted read-only profile without repl
 });
 
 test('desktop UI loads shared memory modules and requests permission before chat or agent use',async()=>{
-  const [html,app]=await Promise.all([read('public/index.html'),read('public/app.js')]);
+  const [html,app,taskHelper]=await Promise.all([read('public/index.html'),read('public/app.js'),read('public/agent-task.js')]);
   assert.match(html,/\/humanale\/nara-memory\.js/);
   assert.match(html,/\/humanale\/nara-context-bridge\.js/);
   assert.match(html,/id="memoryContextMode"/);
