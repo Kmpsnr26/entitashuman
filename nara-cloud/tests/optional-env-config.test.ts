@@ -55,6 +55,66 @@ test(
 );
 
 
+test("public auth and NARA origins are canonicalized after bare-origin validation", () => {
+  const cwd = fileURLToPath(new URL("..", import.meta.url));
+  const env = {
+    ...process.env,
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://nara:test@127.0.0.1:5432/nara",
+    PUBLIC_AUTH_ORIGIN: "http://127.0.0.1:4100/",
+    PUBLIC_NARA_ORIGIN: "http://127.0.0.1:4200/",
+    AUTH_SESSION_SECRET: "auth-session-secret-for-tests-only-0001",
+    NARA_SESSION_SECRET: "nara-session-secret-for-tests-only-0002",
+    TICKET_PEPPER: "ticket-pepper-for-tests-only-00000003"
+  };
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--input-type=module",
+      "-e",
+      'const { env } = await import("./src/config/env.js"); console.log(JSON.stringify({ auth: env.PUBLIC_AUTH_ORIGIN, nara: env.PUBLIC_NARA_ORIGIN }));'
+    ],
+    {
+      cwd,
+      env,
+      encoding: "utf8"
+    }
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(JSON.parse(result.stdout.trim()), {
+    auth: "http://127.0.0.1:4100",
+    nara: "http://127.0.0.1:4200"
+  });
+});
+
+test("public origins with non-root paths remain rejected", () => {
+  const cwd = fileURLToPath(new URL("..", import.meta.url));
+  const env = {
+    ...process.env,
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://nara:test@127.0.0.1:5432/nara",
+    PUBLIC_AUTH_ORIGIN: "http://127.0.0.1:4100/ownernara/login",
+    PUBLIC_NARA_ORIGIN: "http://127.0.0.1:4200",
+    AUTH_SESSION_SECRET: "auth-session-secret-for-tests-only-0001",
+    NARA_SESSION_SECRET: "nara-session-secret-for-tests-only-0002",
+    TICKET_PEPPER: "ticket-pepper-for-tests-only-00000003"
+  };
+
+  const result = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "--input-type=module", "-e", 'await import("./src/config/env.js");'],
+    { cwd, env, encoding: "utf8" }
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /PUBLIC_AUTH_ORIGIN harus berupa origin tanpa path\/query\/hash/);
+});
+
+
 test(
   "production permits all-interface binding only behind explicit managed-platform ingress",
   () => {
