@@ -175,6 +175,48 @@ permissions:
     resource: "id_ed25519*"
     effect: deny
   - action: read
+    resource: "**/key.properties"
+    effect: deny
+  - action: glob
+    resource: "**/key.properties"
+    effect: deny
+  - action: read
+    resource: "**/signing.properties"
+    effect: deny
+  - action: glob
+    resource: "**/signing.properties"
+    effect: deny
+  - action: read
+    resource: "**/keystore.properties"
+    effect: deny
+  - action: glob
+    resource: "**/keystore.properties"
+    effect: deny
+  - action: read
+    resource: "**/*signing*.properties"
+    effect: deny
+  - action: glob
+    resource: "**/*signing*.properties"
+    effect: deny
+  - action: read
+    resource: "**/*service-account*.json"
+    effect: deny
+  - action: glob
+    resource: "**/*service-account*.json"
+    effect: deny
+  - action: read
+    resource: "**/*serviceaccount*.json"
+    effect: deny
+  - action: glob
+    resource: "**/*serviceaccount*.json"
+    effect: deny
+  - action: read
+    resource: "**/*firebase-adminsdk*.json"
+    effect: deny
+  - action: glob
+    resource: "**/*firebase-adminsdk*.json"
+    effect: deny
+  - action: read
     resource: "*.env.example"
     effect: allow
   - action: external_directory
