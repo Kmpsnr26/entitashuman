@@ -5,18 +5,23 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 
 test("AI provider vault encrypts secrets with authenticated AES-256-GCM and random IV", async () => {
-  const source = await readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8");
-  assert.match(source, /createCipheriv\("aes-256-gcm"/);
-  assert.match(source, /createDecipheriv\("aes-256-gcm"/);
-  assert.match(source, /randomBytes\(12\)/);
-  assert.match(source, /cipher\.getAuthTag\(\)/);
-  assert.match(source, /decipher\.setAuthTag\(row\.auth_tag\)/);
-  assert.match(source, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
-  assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
-  assert.match(source, /row.key_version !== 1/);
+  const [source, vault] = await Promise.all([
+    readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8"),
+    readFile(new URL("src/security/provider-vault.ts", root), "utf8")
+  ]);
+  assert.match(vault, /createCipheriv\("aes-256-gcm"/);
+  assert.match(vault, /createDecipheriv\("aes-256-gcm"/);
+  assert.match(vault, /randomBytes\(IV_BYTES\)/);
+  assert.match(vault, /cipher\.getAuthTag\(\)/);
+  assert.match(vault, /decipher\.setAuthTag\(envelope\.tag\)/);
+  assert.match(vault, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
+  assert.match(vault, /decipher\.setAAD\(providerAad\(providerId, model\)\)/);
+  assert.match(vault, /envelope\.keyVersion !== KEY_VERSION/);
   assert.match(source, /AI_PROVIDER_ENCRYPTION_KEY/);
   assert.match(source, /key\.toString\("base64"\) !== raw/);
-  assert.doesNotMatch(source, /console\.(log|info|debug).*secret/i);
+  assert.match(source, /sealProviderSecret/);
+  assert.match(source, /openProviderSecret/);
+  assert.doesNotMatch(source + vault, /console\.(log|info|debug).*secret/i);
 });
 
 test("provider configuration API is Owner-authenticated, CSRF-protected and never returns secrets", async () => {
@@ -59,11 +64,15 @@ test("provider setup panel never persists credentials in browser storage", async
 
 
 test("provider vault rejects and removes legacy ciphertext without authenticated row binding", async () => {
-  const source = await readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8");
-  const migration = await readFile(new URL("src/db/migrate.ts", root), "utf8");
-  assert.match(source, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
-  assert.match(source, /decipher\.setAAD\(providerAad\(row\.provider_id, row\.model\)\)/);
-  assert.match(source, /row.key_version !== 1/);
+  const [source, vault, migration] = await Promise.all([
+    readFile(new URL("src/services/ai-provider-config.service.ts", root), "utf8"),
+    readFile(new URL("src/security/provider-vault.ts", root), "utf8"),
+    readFile(new URL("src/db/migrate.ts", root), "utf8")
+  ]);
+  assert.match(vault, /cipher\.setAAD\(providerAad\(providerId, model\)\)/);
+  assert.match(vault, /decipher\.setAAD\(providerAad\(providerId, model\)\)/);
+  assert.match(vault, /envelope\.keyVersion !== KEY_VERSION/);
+  assert.match(source, /key_version = 1/);
   assert.match(source, /enabled = TRUE AND key_version = 1/);
   assert.match(migration, /DELETE FROM ai_provider_secrets WHERE key_version = 0/);
   assert.match(migration, /CHECK \(key_version = 1\)/);
