@@ -596,30 +596,35 @@ export class DeveloperAgentHub{
    throw error;
   }
   const projectRoot=this.getProjectRoot();
-  if(!await this.projectRootReady())throw new Error('AI maintenance memerlukan checkout Git proyek yang dipilih secara eksplisit.');
+  const projectRootReady=await this.projectRootReady();
   const transactionRoot=String(transaction.cwd||'').trim();
+  const identity={projectRootReady,transactionRootPresent:Boolean(transactionRoot),selectedResolved:false,transactionResolved:false,sameCanonicalPath:false,sameFileIdentity:false,selectedDirectory:false,transactionDirectory:false};
   let sameRoot=false;
-  if(transactionRoot){
+  if(projectRootReady&&transactionRoot){
    try{
     // A selected checkout can use a Windows junction/drive alias while the
     // transaction stores Git's canonical root. Resolve both before comparison.
     const [selected,active]=await Promise.all([realpath(projectRoot),realpath(transactionRoot)]);
-    const sameCanonicalPath=selected===active;
+    identity.selectedResolved=true;
+    identity.transactionResolved=true;
+    identity.sameCanonicalPath=selected===active;
     const [selectedDirectory,activeDirectory]=await Promise.all([
      stat(selected,{bigint:true}),stat(active,{bigint:true})
     ]);
-    const sameFileIdentity=selectedDirectory.isDirectory()&&activeDirectory.isDirectory()&&
+    identity.selectedDirectory=selectedDirectory.isDirectory();
+    identity.transactionDirectory=activeDirectory.isDirectory();
+    identity.sameFileIdentity=identity.selectedDirectory&&identity.transactionDirectory&&
      selectedDirectory.dev===activeDirectory.dev&&selectedDirectory.ino===activeDirectory.ino;
     // Canonical paths accept the same checkout even on filesystems that do not
     // expose stable inode values. File identity also accepts a real junction or
     // drive alias, while distinct case-sensitive directories remain rejected.
-    sameRoot=sameCanonicalPath||sameFileIdentity;
-   }catch{
-    // Unresolvable or inaccessible identity remains a refusal before work.
+    sameRoot=identity.sameCanonicalPath||identity.sameFileIdentity;
+   }catch(error){
+    identity.identityError=String(error?.code||'IDENTITY_CHECK_FAILED');
    }
   }
   if(!transactionRoot||!sameRoot){
-   const error=new Error('Trusted maintenance transaction tidak cocok dengan project root Agent Hub.');
+   const error=new Error('Trusted maintenance transaction tidak cocok dengan project root Agent Hub. '+JSON.stringify(identity));
    error.code='AI_MAINTENANCE_TRANSACTION_ROOT_MISMATCH';
    throw error;
   }
