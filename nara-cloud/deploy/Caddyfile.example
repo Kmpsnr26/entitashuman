@@ -1,0 +1,10 @@
+# Example only. Install after the VPS, DNS and firewall have been reviewed.
+# Keep the existing root AlePrinting website and www hostname off this file.
+
+auth.aleprinting.my.id {
+    reverse_proxy 127.0.0.1:4100
+}
+
+nara.aleprinting.my.id {
+    reverse_proxy 127.0.0.1:4200
+}
