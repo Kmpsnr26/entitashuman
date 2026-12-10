@@ -106,7 +106,7 @@ test('ignored Android signing properties block transaction before any agent can 
  try{
   await mkdir(join(root,'android'),{recursive:true});
   const signingPath=join(root,'android','key.properties');
-  await writeFile(signingPath,'storePassword=synthetic-only\\nkeyPassword=synthetic-only\\n','utf8');
+  await writeFile(signingPath,'storePassword=synthetic-only\nkeyPassword=synthetic-only\n','utf8');
   await assert.rejects(
    ()=>beginMaintenanceTransaction(root),
    error=>error?.code==='AI_MAINTENANCE_SECRET_FILE_PRESENT'&&error.paths.includes('android/key.properties')
