@@ -231,7 +231,21 @@ const OPENCODE_SECRET_PATH_RESOURCES=Object.freeze([
  '.config/gcloud/*',
  '.docker/config.json',
  'id_rsa*',
- 'id_ed25519*'
+ 'id_ed25519*',
+ 'key.properties',
+ '**/key.properties',
+ 'signing.properties',
+ '**/signing.properties',
+ 'keystore.properties',
+ '**/keystore.properties',
+ '*signing*.properties',
+ '**/*signing*.properties',
+ '*service-account*.json',
+ '**/*service-account*.json',
+ '*serviceaccount*.json',
+ '**/*serviceaccount*.json',
+ '*firebase-adminsdk*.json',
+ '**/*firebase-adminsdk*.json'
 ]);
 export function buildOpenCodeReadonlyConfig(agentId='humanale-readonly-analyzer'){
  if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(agentId))throw new Error('Profil OpenCode tepercaya tidak valid.');
