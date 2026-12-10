@@ -36,10 +36,14 @@ test("OpenCode runtime profile protects secret paths and does not enable unscope
  const rules = profile.permissions;
  const has = (action,resource,effect) => rules.some(rule => rule.action===action && rule.resource===resource && rule.effect===effect);
  assert.equal(has("grep","*","allow"),false);
- for (const pattern of ["*.env","*.env.*","*.npmrc","*.pypirc","*.netrc","*.pem","*.key","*.p12","*.pfx","*.keystore","*credentials*","*secret*",".git/*"]) {
+ for (const pattern of ["*.env","*.env.*","*.npmrc","*.pypirc","*.netrc","*.pem","*.key","*.p8","*.p12","*.pfx","*.crt","*.asc","*.gpg","*.jks","*.keystore","*.kdbx","*credentials*","*secret*",".git/*",".git-credentials",".ssh/*",".aws/*",".azure/*",".config/gcloud/*",".docker/config.json","id_rsa*","id_ed25519*"]) {
   assert.equal(has("read",pattern,"deny"),true,pattern);
+  assert.equal(has("glob",pattern,"deny"),true,pattern);
  }
  assert.equal(has("read","*.env.example","allow"),true);
+ for (const action of ["external_directory","edit","shell","subagent","webfetch","websearch"]) {
+  assert.equal(has(action,"*","deny"),true,action);
+ }
 });
 
 test("OpenCode JSONL parser collects answer text and local session identity", () => {
