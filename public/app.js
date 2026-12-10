@@ -918,14 +918,17 @@ async function loadAgents(){
 function syncAgentMode(){
  const id=$('#agentSelect').value,mode=$('#agentMode'),work=mode?.querySelector('option[value="work"]');
  const allowed=['humanale-orchestrator','github-copilot','codex','cursor','claude'].includes(id);
+ const isOpenCode=id==='opencode';
+ const consentRow=$('#opencodeConsentRow'),consentNote=$('#opencodeConsentNote'),consent=$('#opencodeConsent');
+ if(consentRow)consentRow.hidden=!isOpenCode;
+ if(consentNote)consentNote.hidden=!isOpenCode;
  if(work)work.disabled=!allowed;
  if(mode&&!allowed&&mode.value==='work')mode.value='analyze';
- const openCodeSelected=id==='opencode';
- const consentRow=$('#opencodeConsentRow'),consent=$('#opencodeConsent');
- if(consentRow)consentRow.hidden=!openCodeSelected;
- if(!openCodeSelected&&consent)consent.checked=false;
+ if(!isOpenCode&&consent)consent.checked=false;
  const runnable=(latestAgentStatus?.agents||[]).some(agent=>agent.id===id&&agent.canRun===true);
- $('#agentRun').disabled=!runnable||(mode?.value==='work'&&Boolean(workReadinessError(latestAgentStatus)))||(openCodeSelected&&consent?.checked!==true);
+ const projectReady=!isOpenCode||latestAgentStatus?.projectRootReady===true;
+ const externalDataApproved=!isOpenCode||consent?.checked===true;
+ $('#agentRun').disabled=!runnable||!projectReady||!externalDataApproved||(mode?.value==='work'&&Boolean(workReadinessError(latestAgentStatus)));
 }
 function setEvolutionVisual(mode='start'){
  if(panelOnly){panelChannel?.postMessage({type:'evolution',mode});return;}
@@ -936,25 +939,27 @@ function setEvolutionVisual(mode='start'){
 async function runDeveloperAgent(event){
  event.preventDefault();if(!desktop)return;
  const id=$('#agentSelect').value,prompt=$('#agentPrompt').value.trim(),mode=$('#agentMode').value;
+ const allowExternalData=id==='opencode'&&$('#opencodeConsent')?.checked===true;
  if(!id||!prompt)return;
- const allowExternalAI=id==='opencode'&&$('#opencodeConsent')?.checked===true;
- if(id==='opencode'&&!allowExternalAI){toast('Centang persetujuan satu kali sebelum mengirim prompt ke model OpenCode.');return;}
+ if(id==='opencode'&&!allowExternalData){toast('Setujui pengiriman data untuk tugas OpenCode ini terlebih dahulu.');return;}
+ if($('#opencodeConsent'))$('#opencodeConsent').checked=false;
  if(mode==='work'&&!['humanale-orchestrator','github-copilot','codex','cursor','claude'].includes(id)){toast('Mode Kerja hanya tersedia untuk HumanALE Orchestrator, GitHub Copilot, OpenAI Codex, Cursor, atau Claude Code.');return;}
  $('#agentRun').disabled=true;$('#agentOutput').hidden=false;
  $('#agentOutput').textContent=mode==='work'?'Agent sedang melanjutkan pekerjaan proyek…':'Agent sedang menganalisis…';
  let workSucceeded=false;
  if(mode==='work')setEvolutionVisual('start');
  try{
+  if(id==='opencode'){
+   const status=await desktop.agents();latestAgentStatus=status;
+   if(status?.projectRootReady!==true)throw new Error('Pilih folder checkout Git proyek sebelum menjalankan OpenCode.');
+  }
   if(mode==='work'){
    const status=await desktop.agents();latestAgentStatus=status;
    selectWorkAgent(status,aiProvider,id);
    if(!(status.agents||[]).some(agent=>agent.id===id&&agent.canRun&&WORK_AGENT_IDS.includes(id)))throw new Error('Executor yang dipilih belum siap. Periksa koneksi di Developer agents.');
   }
   selectedDeveloperAgentId=id;
-  const payload=id==='opencode'
-   ?await createAgentTaskPayload({id,prompt,mode})
-   :await createAgentTaskPayload({id,prompt,mode,prepareMemory:prepareEffectiveMemoryContext});
-  if(id==='opencode')payload.allowExternalAI=allowExternalAI;
+  const payload=await createAgentTaskPayload({id,prompt,mode,allowExternalData,prepareMemory:prepareEffectiveMemoryContext});
   const result=await desktop.runAgent(payload);
   if(result?.error)throw new Error(result.error);
   $('#agentOutput').textContent=result?.text||'Agent selesai tanpa output.';
