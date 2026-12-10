@@ -204,8 +204,41 @@ export async function assertOpenCodeProjectIsolation(projectRoot){
  }
  return true;
 }
+const OPENCODE_SECRET_PATH_RESOURCES=Object.freeze([
+ '*.env',
+ '*.env.*',
+ '*.npmrc',
+ '*.pypirc',
+ '*.netrc',
+ '*.pem',
+ '*.key',
+ '*.p8',
+ '*.p12',
+ '*.pfx',
+ '*.crt',
+ '*.asc',
+ '*.gpg',
+ '*.jks',
+ '*.keystore',
+ '*.kdbx',
+ '*credentials*',
+ '*secret*',
+ '.git/*',
+ '.git-credentials',
+ '.ssh/*',
+ '.aws/*',
+ '.azure/*',
+ '.config/gcloud/*',
+ '.docker/config.json',
+ 'id_rsa*',
+ 'id_ed25519*'
+]);
 export function buildOpenCodeReadonlyConfig(agentId='humanale-readonly-analyzer'){
  if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(agentId))throw new Error('Profil OpenCode tepercaya tidak valid.');
+ const secretFileRules=OPENCODE_SECRET_PATH_RESOURCES.flatMap(resource=>[
+  {action:'read',resource,effect:'deny'},
+  {action:'glob',resource,effect:'deny'}
+ ]);
  return JSON.stringify({
   agents:{
    [agentId]:{
@@ -216,27 +249,19 @@ export function buildOpenCodeReadonlyConfig(agentId='humanale-readonly-analyzer'
      {action:'*',resource:'*',effect:'deny'},
      {action:'read',resource:'*',effect:'allow'},
      {action:'glob',resource:'*',effect:'allow'},
-     {action:'read',resource:'*.env',effect:'deny'},
-     {action:'read',resource:'*.env.*',effect:'deny'},
+     ...secretFileRules,
      {action:'read',resource:'*.env.example',effect:'allow'},
-     {action:'read',resource:'*.npmrc',effect:'deny'},
-     {action:'read',resource:'*.pypirc',effect:'deny'},
-     {action:'read',resource:'*.netrc',effect:'deny'},
-     {action:'read',resource:'*.pem',effect:'deny'},
-     {action:'read',resource:'*.key',effect:'deny'},
-     {action:'read',resource:'*.p12',effect:'deny'},
-     {action:'read',resource:'*.pfx',effect:'deny'},
-     {action:'read',resource:'*.keystore',effect:'deny'},
-     {action:'read',resource:'*credentials*',effect:'deny'},
-     {action:'read',resource:'*secret*',effect:'deny'},
-     {action:'read',resource:'.git/*',effect:'deny'},
-     {action:'glob',resource:'.git/*',effect:'deny'}
+     {action:'external_directory',resource:'*',effect:'deny'},
+     {action:'edit',resource:'*',effect:'deny'},
+     {action:'shell',resource:'*',effect:'deny'},
+     {action:'subagent',resource:'*',effect:'deny'},
+     {action:'webfetch',resource:'*',effect:'deny'},
+     {action:'websearch',resource:'*',effect:'deny'}
     ]
    }
   }
  });
 }
-
 function createTrustedOpenCodeProfile(){
  const agentId='humanale-readonly-'+randomUUID().replace(/-/g,'');
  return {agentId,configContent:buildOpenCodeReadonlyConfig(agentId)};
