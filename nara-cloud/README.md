@@ -24,31 +24,35 @@ NARA identity is independent from ChatGPT/OpenAI login.
 127.0.0.1:5432   PostgreSQL
 ```
 
-Production should place an HTTPS reverse proxy/tunnel in front of 4100/4200. Do not expose those Node ports directly to the Internet.
+For a self-managed VPS, keep `BIND_HOST=127.0.0.1` and place an HTTPS reverse proxy in front of ports 4100/4200. Do not expose those Node ports directly to the Internet. For a managed platform such as Render, set `BIND_HOST=0.0.0.0` and `PLATFORM_INGRESS=true` only because the platform ingress terminates public HTTPS and shields the service port; the application rejects all-interface production binding unless this explicit opt-in is present.
 
 ## Environment
 
 Copy `.env.example` to `.env` outside source control and replace every placeholder secret.
 
-Production target origins (planned; configure only after the VPS and DNS are ready):
+Planned production origins:
 
 ```text
 PUBLIC_AUTH_ORIGIN=https://auth.aleprinting.my.id
 PUBLIC_NARA_ORIGIN=https://nara.aleprinting.my.id
 ```
 
-The Owner login route will be:
+The Owner login route is:
 
 ```text
 https://auth.aleprinting.my.id/ownernara/login
+
+The login route belongs to the **Auth subdomain**, not the existing root website. A 404 from `https://aleprinting.my.id/ownernara/login` is not a valid NARA Auth test while the root domain is still serving AlePrinting; test the `auth.aleprinting.my.id` origin after DNS and hosting are configured.
 ```
 
-Keep the existing `https://aleprinting.my.id/` AlePrinting website on its current hosting. Do not repoint the root domain or change its nameservers for this NARA deployment. The two NARA subdomains should be pointed to the VPS only after its actual public IP is known.
+The prepared `../render.yaml` Blueprint targets a managed Render deployment in Singapore: one Node web service for Auth, one for NARA API, and one private PostgreSQL database. It is configuration only; no Render resources, billing, DNS changes, or deployment are initiated by committing it. Review `DEPLOYMENT-RENDER.md` before manually creating the Blueprint.
+
+Keep the existing `https://aleprinting.my.id/` AlePrinting website on its current hosting. Do not repoint the root domain or change its nameservers for NARA. Only the `auth` and `nara` subdomains are intended to move after Render provides their service DNS targets and the owner approves provisioning.
 
 ## Development commands
 
 ```bash
-npm install
+npm ci
 npm run build
 npm run db:migrate
 npm test
@@ -389,3 +393,8 @@ The vault uses AES-256-GCM records with the provider ID and model authenticated 
 This release does not perform an in-place master-key rotation. If the original key is still available, keep it unchanged, export a secure backup of the database and key, then re-save each provider through the Owner panel after a separately tested rotation mechanism is introduced. If the original key is permanently lost, the encrypted provider credentials cannot be recovered: stop NARA Cloud, take a database backup for audit, remove only the rows in ai_provider_secrets, configure a new dedicated 32-byte base64 key, restart, and re-enter provider credentials through the Owner panel. Do not delete other tables or reuse a session/ticket secret as the vault key.
 
 The application validates the vault key as exactly 32 decoded bytes. Provider credentials are never returned by status APIs. A provider mutation immediately removes the changed provider from the live gateway while preserving unrelated active providers. Gateway refreshes use a revision guard so an older in-flight database snapshot cannot restore a disabled or deleted provider. Startup recovery is single-flight and uses exponentially delayed retries capped at 30 seconds; retries remain eligible after repeated failures so a recovered database can restore managed providers without requiring a restart.
+
+
+### Initial hosted database sizing
+
+The Render Blueprint starts PostgreSQL at `0.5c-1g` (1 GB RAM) rather than the minimum 256 MB plan. NARA uses PostgreSQL for Owner sessions, NARA sessions, SSO tickets, memory, conversation metadata, audit logs, AI usage metrics, and encrypted provider configuration. Revisit this size after measuring connection count, memory pressure, and storage on a staging workload.

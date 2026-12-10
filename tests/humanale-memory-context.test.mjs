@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {validateMemoryContext,memoryContextBlock} from '../desktop/memory-context.mjs';
 import {validateChat} from '../desktop/bridge.mjs';
 import {humanaleSystemPrompt} from '../desktop/humanale-brain.mjs';
+import {buildOpenCodeAnalysisArgs,buildOpenCodeReadonlyConfig} from '../desktop/agent-hub.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -210,21 +211,57 @@ test('desktop IPC validates context before provider or agent use and records con
   assert.doesNotMatch(allowlist,/context\.used|context\.approved|memory\.write/);
 });
 
+test('OpenCode Agent Hub injects a unique trusted read-only profile without replacing provider config',async()=>{
+  const hub=await read('desktop/agent-hub.mjs');
+  assert.deepEqual(
+    buildOpenCodeAnalysisArgs('Inspect architecture','humanale-readonly-test'),
+    ['run','--standalone','--pure','--agent','humanale-readonly-test','--format','json','Inspect architecture']
+  );
+  assert.deepEqual(
+    buildOpenCodeAnalysisArgs('Inspect architecture'),
+    ['run','--standalone','--pure','--agent','humanale-readonly-analyzer','--format','json','Inspect architecture']
+  );
+  assert.throws(()=>buildOpenCodeAnalysisArgs('Inspect','invalid agent id'),/profil OpenCode tepercaya/i);
+  const config=JSON.parse(buildOpenCodeReadonlyConfig('humanale-readonly-test'));
+  assert.deepEqual(config.agents['humanale-readonly-test'].permissions,[
+    {action:'*',resource:'*',effect:'deny'},
+    {action:'read',resource:'*',effect:'allow'},
+    {action:'glob',resource:'*',effect:'allow'},
+    ...[
+      '*.env','*.env.*','*.npmrc','*.pypirc','*.netrc','*.pem','*.key','*.p8','*.p12','*.pfx','*.crt','*.asc','*.gpg','*.jks','*.keystore','*.kdbx',
+      '*credentials*','*secret*','.git/*','.git-credentials','.ssh/*','.aws/*','.azure/*','.config/gcloud/*','.docker/config.json','id_rsa*','id_ed25519*','key.properties','**/key.properties','signing.properties','**/signing.properties','keystore.properties','**/keystore.properties','*signing*.properties','**/*signing*.properties','*service-account*.json','**/*service-account*.json','*serviceaccount*.json','**/*serviceaccount*.json','*firebase-adminsdk*.json','**/*firebase-adminsdk*.json','**/token.json','**/tokens.json','**/access_token.json','**/refresh_token.json','**/client_secret.json','**/client_secret_*.json','**/.kube/config','**/kubeconfig'
+    ].flatMap(resource=>[
+      {action:'read',resource,effect:'deny'},
+      {action:'glob',resource,effect:'deny'}
+    ]),
+    {action:'read',resource:'*.env.example',effect:'allow'},
+    {action:'external_directory',resource:'*',effect:'deny'},
+    {action:'edit',resource:'*',effect:'deny'},
+    {action:'shell',resource:'*',effect:'deny'},
+    {action:'subagent',resource:'*',effect:'deny'},
+    {action:'webfetch',resource:'*',effect:'deny'},
+    {action:'websearch',resource:'*',effect:'deny'}
+  ]);
+  assert.match(hub,/const agentId='humanale-readonly-'\+randomUUID\(\)/);
+  assert.match(hub,/OPENCODE_CONFIG_CONTENT:openCodeProfile\.configContent/);
+  assert.doesNotMatch(hub,/OPENCODE_CONFIG_DIR/);
+});
+
 test('desktop UI loads shared memory modules and requests permission before chat or agent use',async()=>{
-  const [html,app]=await Promise.all([read('public/index.html'),read('public/app.js')]);
+  const [html,app,taskHelper]=await Promise.all([read('public/index.html'),read('public/app.js'),read('public/agent-task.js')]);
   assert.match(html,/\/humanale\/nara-memory\.js/);
   assert.match(html,/\/humanale\/nara-context-bridge\.js/);
   assert.match(html,/id="memoryContextMode"/);
   assert.match(html,/id="memoryContextStatus"/);
-  assert.match(app,/prepareEffectiveMemoryContext\(text,'reasoner'\)/);
-  assert.match(app,/createAgentTaskPayload\(\{id,prompt,mode,prepareMemory:prepareEffectiveMemoryContext\}\)/);
-  const taskHelper=await read('public/agent-task.js');
-  assert.match(taskHelper,/if\(payload.mode==='analyze'\)payload.memoryContext=await prepareMemory\(prompt,'planner'\)/);
+  assert.match(app,/prepareEffectiveMemoryContext\(text,'reasoner',aiProvider\)/);
+  assert.match(app,/createAgentTaskPayload\(\{id,prompt,mode,allowExternalData,prepareMemory:prepareEffectiveMemoryContext\}\)/);
+  // Runtime payload isolation is covered by tests/agent-task-dispatch.test.mjs;
+  // keep this integration test focused on wiring rather than source-code spelling.
   assert.doesNotMatch(taskHelper,/prepareMemory\([^\n]*'agent'/);
   assert.match(app,/selectedMemorySource\(\)==='cloud'/);
   assert.match(app,/return stored==='cloud'\?'cloud':'local'/);
   assert.match(app,/if\(source==='cloud'&&cloudMemoryChecked&&!cloudMemoryState\.configured\)source=setMemorySource\('local'\)/);
-  assert.match(app,/prepareCloudMemoryContext\(target\)/);
+  assert.match(app,/prepareCloudMemoryContext\(target,provider\)/);
   assert.match(app,/prepareDesktopMemoryContext\(task,target\)/);
   assert.match(app,/window\.confirm\(/);
   assert.match(app,/memoryContext\}/);

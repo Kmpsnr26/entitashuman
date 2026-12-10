@@ -1,0 +1,86 @@
+# NARA Cloud managed-hosting blueprint.
+# This file defines infrastructure only; it does not provision anything until
+# the owner explicitly creates/syncs this Blueprint in the Render dashboard.
+previews:
+  generation: off
+
+envVarGroups:
+  - name: nara-cloud-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: BIND_HOST
+        value: 0.0.0.0
+      - key: PLATFORM_INGRESS
+        value: "true"
+      - key: PUBLIC_AUTH_ORIGIN
+        value: https://auth.aleprinting.my.id
+      - key: PUBLIC_NARA_ORIGIN
+        value: https://nara.aleprinting.my.id
+      - key: AUTH_SESSION_SECRET
+        generateValue: true
+      - key: NARA_SESSION_SECRET
+        generateValue: true
+      - key: TICKET_PEPPER
+        generateValue: true
+      - key: AI_PROVIDER_ENCRYPTION_KEY
+        generateValue: true
+
+services:
+  - type: web
+    name: nara-auth
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: nara-cloud
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:auth
+    autoDeployTrigger: off
+    renderSubdomainPolicy: disabled
+    domains:
+      - auth.aleprinting.my.id
+    envVars:
+      - fromGroup: nara-cloud-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nara-cloud-db
+          property: connectionString
+      - key: AUTH_PORT
+        value: "10000"
+      - key: NARA_PORT
+        value: "4200"
+
+  - type: web
+    name: nara-api
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: nara-cloud
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run db:migrate
+    startCommand: npm run start:nara
+    autoDeployTrigger: off
+    renderSubdomainPolicy: disabled
+    domains:
+      - nara.aleprinting.my.id
+    envVars:
+      - fromGroup: nara-cloud-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nara-cloud-db
+          property: connectionString
+      - key: AUTH_PORT
+        value: "4100"
+      - key: NARA_PORT
+        value: "10000"
+
+databases:
+  - name: nara-cloud-db
+    region: singapore
+    plan: 0.5c-1g
+    databaseName: nara
+    user: nara
+    postgresMajorVersion: "17"
+    ipAllowList: []

@@ -28,8 +28,16 @@ if(!manifest.includes(cameraFeature)){
   manifest=manifest.replace('<application',cameraFeature+'\n    <application');
 }
 
-manifest=manifest.replace(/<application\b[^>]*>/,tag=>tag.includes('android:screenOrientation=')?tag:
-  tag.replace(/android:theme="@style\/AppTheme"/,'android:theme="@style/AppTheme" android:screenOrientation="unspecified"'));
+manifest=manifest.replace(/<application\b[^>]*>/,tag=>{
+  let updated=tag;
+  if(!updated.includes('android:screenOrientation=')){
+    updated=updated.replace(/android:theme="@style\/AppTheme"/,'android:theme="@style/AppTheme" android:screenOrientation="unspecified"');
+  }
+  if(!updated.includes('android:enableOnBackInvokedCallback=')){
+    updated=updated.replace(/>$/,' android:enableOnBackInvokedCallback="true">');
+  }
+  return updated;
+});
 
 // Android 11 package visibility for installed local TextToSpeech services.
 if(!manifest.includes('android.intent.action.TTS_SERVICE')){

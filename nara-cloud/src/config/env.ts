@@ -13,6 +13,13 @@ const BaseEnvSchema = z.object({
     .min(1)
     .default("127.0.0.1"),
 
+  // Explicit opt-in only when a managed platform terminates public TLS
+  // and shields the application port behind its ingress proxy.
+  PLATFORM_INGRESS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform(value => value === "true"),
+
   AUTH_PORT: z.coerce
     .number()
     .int()
@@ -374,18 +381,33 @@ const EnvSchema =
         }
 
         if (
-          value.BIND_HOST ===
-            "0.0.0.0" ||
-          value.BIND_HOST ===
-            "::"
+          value.BIND_HOST === "::" ||
+          (
+            value.BIND_HOST === "0.0.0.0" &&
+            !value.PLATFORM_INGRESS
+          )
         ) {
           context.addIssue({
             code:
               z.ZodIssueCode.custom,
             message:
-              "Production NARA Cloud tidak boleh bind langsung ke semua interface.",
+              "Production NARA Cloud tidak boleh bind langsung ke semua interface; 0.0.0.0 hanya boleh digunakan pada managed platform dengan PLATFORM_INGRESS=true yang melindungi service di balik ingress; gunakan 127.0.0.1 di VPS dengan reverse proxy sendiri.",
             path:
               ["BIND_HOST"]
+          });
+        }
+
+        if (
+          value.PLATFORM_INGRESS &&
+          value.BIND_HOST !== "0.0.0.0"
+        ) {
+          context.addIssue({
+            code:
+              z.ZodIssueCode.custom,
+            message:
+              "PLATFORM_INGRESS=true hanya valid bersama BIND_HOST=0.0.0.0.",
+            path:
+              ["PLATFORM_INGRESS"]
           });
         }
 
@@ -457,8 +479,15 @@ const EnvSchema =
     }
   );
 
-export const env =
-  EnvSchema.parse(process.env);
+const parsedEnv = EnvSchema.parse(process.env);
+
+// Canonicalize only after the schema has rejected paths, queries, and fragments.
+// This keeps URL construction stable when an operator supplies a trailing slash.
+export const env = {
+  ...parsedEnv,
+  PUBLIC_AUTH_ORIGIN: new URL(parsedEnv.PUBLIC_AUTH_ORIGIN).origin,
+  PUBLIC_NARA_ORIGIN: new URL(parsedEnv.PUBLIC_NARA_ORIGIN).origin
+};
 
 export const isProduction =
   env.NODE_ENV === "production";

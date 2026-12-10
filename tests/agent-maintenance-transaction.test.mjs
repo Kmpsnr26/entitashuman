@@ -18,7 +18,7 @@ async function repoFixture(){
  git(root,'init');
  git(root,'config','user.name','HumanALE Test');
  git(root,'config','user.email','humanale-test@example.invalid');
- await writeFile(join(root,'.gitignore'),'.env\n*.pfx\n','utf8');
+ await writeFile(join(root,'.gitignore'),'.env\n*.pfx\nkey.properties\ntoken.json\nclient_secret.json\nkubeconfig\n','utf8');
  await writeFile(join(root,'app.js'),'export const value=1;\n','utf8');
  await mkdir(join(root,'desktop'),{recursive:true});
  await writeFile(join(root,'desktop','agent-maintenance-policy.mjs'),'export const boundary="baseline";\n','utf8');
@@ -96,6 +96,37 @@ test('ignored secret created after preflight is detected, quarantined and remove
   await assert.rejects(()=>readFile(secretPath,'utf8'),error=>error?.code==='ENOENT');
   assert.equal(git(root,'status','--porcelain'),'');
   await tx.release();
+ }finally{
+  await rm(root,{recursive:true,force:true});
+ }
+});
+
+test('ignored Android signing properties block transaction before any agent can run',async()=>{
+ const {root}=await repoFixture();
+ try{
+  await mkdir(join(root,'android'),{recursive:true});
+  const signingPath=join(root,'android','key.properties');
+  await writeFile(signingPath,'storePassword=synthetic-only\nkeyPassword=synthetic-only\n','utf8');
+  await assert.rejects(
+   ()=>beginMaintenanceTransaction(root),
+   error=>error?.code==='AI_MAINTENANCE_SECRET_FILE_PRESENT'&&error.paths.includes('android/key.properties')
+  );
+ }finally{
+  await rm(root,{recursive:true,force:true});
+ }
+});
+
+test('ignored token and client secret JSON files block transaction before any agent can run',async()=>{
+ const {root}=await repoFixture();
+ try{
+  await mkdir(join(root,'oauth'),{recursive:true});
+  await writeFile(join(root,'oauth','token.json'),'{"access_token":"synthetic-only"}\n','utf8');
+  await writeFile(join(root,'oauth','client_secret.json'),'{"client_secret":"synthetic-only"}\n','utf8');
+  await assert.rejects(
+   ()=>beginMaintenanceTransaction(root),
+   error=>error?.code==='AI_MAINTENANCE_SECRET_FILE_PRESENT'&&
+    error.paths.includes('oauth/token.json')&&error.paths.includes('oauth/client_secret.json')
+  );
  }finally{
   await rm(root,{recursive:true,force:true});
  }

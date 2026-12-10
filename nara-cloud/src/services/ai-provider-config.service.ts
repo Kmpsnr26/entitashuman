@@ -1,6 +1,6 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { env } from "../config/env.js";
+import { openProviderSecret, sealProviderSecret } from "../security/provider-vault.js";
 
 export const MANAGED_PROVIDER_IDS = ["openai", "gemini", "anthropic", "groq", "openrouter"] as const;
 export type ManagedProviderId = typeof MANAGED_PROVIDER_IDS[number];
@@ -20,22 +20,16 @@ function encryptionKey(): Buffer {
   if (key.length !== 32 || key.toString("base64") !== raw) throw new Error("AI_PROVIDER_VAULT_KEY_INVALID");
   return key;
 }
-function providerAad(providerId: ManagedProviderId, model: string): Buffer {
-  return Buffer.from(JSON.stringify({ providerId, model }), "utf8");
-}
 function encrypt(providerId: ManagedProviderId, model: string, secret: string) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  cipher.setAAD(providerAad(providerId, model));
-  const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
-  return { encrypted, iv, tag: cipher.getAuthTag(), keyVersion: 1 };
+  return sealProviderSecret(encryptionKey(), providerId, model, secret);
 }
 function decrypt(row: StoredRow): string {
-  if (row.key_version !== 1) throw new Error("AI_PROVIDER_VAULT_VERSION_UNSUPPORTED");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), row.iv);
-  decipher.setAAD(providerAad(row.provider_id, row.model));
-  decipher.setAuthTag(row.auth_tag);
-  return Buffer.concat([decipher.update(row.encrypted_key), decipher.final()]).toString("utf8");
+  return openProviderSecret(encryptionKey(), row.provider_id, row.model, {
+    encrypted: row.encrypted_key,
+    iv: row.iv,
+    tag: row.auth_tag,
+    keyVersion: row.key_version
+  });
 }
 export function isProviderVaultReady(): boolean {
   try { encryptionKey(); return true; }

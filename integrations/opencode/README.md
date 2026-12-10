@@ -3,7 +3,7 @@
 ## Imported from the user export
 
 - 27 user-exported Markdown agent definitions are recorded in `.opencode/agents/` and the imported asset manifest.
-- 1 separate project-owned `humanale-readonly` primary profile powers the HumanALE Agent Hub bridge; it is not counted as a user-imported asset.
+- One separate project-owned `humanale-readonly.md` baseline profile remains for direct/manual OpenCode use; it is not counted as a user-imported asset. The Agent Hub does not trust this checkout-owned file as its runtime security boundary.
 - 12 user-configured skills are installed in `.opencode/skills/`.
 - The exact inventory and model assignments are recorded in `integrations/opencode/user-assets-manifest.json`.
 
@@ -28,7 +28,7 @@ The exported `architecture-planner.md` contained an unrelated PowerShell bootstr
 
 ## Discovery and runtime status
 
-OpenCode can discover project agents from `.opencode/agents/` and skills from `.opencode/skills/<id>/SKILL.md`. The imported user assets remain catalog definitions; they are not automatically delegated by NARA. HumanALE includes a separate project-owned `humanale-readonly` primary profile for a bounded Agent Hub analysis route. The profile denies actions by default and then allows only repository reads, globbing, and grep; shell, edits, external directories, subagents, MCP, web tools, and Code Mode remain denied. Agent Hub invokes it with `opencode run --standalone --agent humanale-readonly` and requires an explicit one-request consent checkbox before the prompt or repository file content read for the task can leave the desktop process. OpenCode is analysis-only in this integration; it is not an executor for project edits and is not included in the Planner → Worker → Reviewer work pipeline. Provider authentication and a real model round-trip must still be tested separately.
+OpenCode can discover project agents from `.opencode/agents/` and skills from `.opencode/skills/<id>/SKILL.md`. The imported user assets remain catalog definitions; they are not automatically delegated by NARA. The Agent Hub does **not** execute a profile or plugin supplied by the selected project checkout. For each request it creates a unique inline primary profile through `OPENCODE_CONFIG_CONTENT`, runs `opencode run --standalone --pure --agent <per-run-id> --format json`, disables project config and external skills, and grants only `read` and `glob` after a default deny-all rule. `grep` is deliberately disabled because OpenCode's permission resource for grep is the search expression, not the target path, so it cannot be reliably scoped away from secret files. The selected checkout is rejected before launch when it contains a local OpenCode plugin directory, a symlinked config path, or a project config registering plugins. Runtime read and glob rules deny `.env` files, package/registry credentials, SSH/cloud/Docker credential folders, private key/certificate formats, credential/secret-named files, and `.git` metadata; `.env.example` remains readable. Each run requires an unchecked-by-default one-request consent; only the task prompt and project files read for the task can be sent to the configured provider/model. HumanALE memory context is always rejected and never forwarded. OpenCode is analysis-only; it cannot enter Mode Kerja or the Planner → Worker → Reviewer write pipeline. Provider authentication and a real model round-trip must still be tested separately.
 
 ## Privacy and execution
 

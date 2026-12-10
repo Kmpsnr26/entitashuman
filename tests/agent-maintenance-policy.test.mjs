@@ -36,6 +36,36 @@ test('AI maintenance policy is repair-only and denies all owner/release authorit
  assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/.git-credentials'));
  assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/.netrc'));
  assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/auth.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/key.properties'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/signing.properties'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/keystore.properties'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/*signing*.properties'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/*service-account*.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/*serviceaccount*.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/*firebase-adminsdk*.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/token.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/tokens.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/access_token.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/refresh_token.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/client_secret.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/client_secret_*.json'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/.kube/config'));
+ assert.ok(AI_MAINTENANCE_READ_DENIED_AREAS.includes('**/kubeconfig'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/token.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/tokens.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/access_token.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/refresh_token.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/client_secret.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/client_secret_*.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/.kube/config'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/kubeconfig'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/key.properties'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/signing.properties'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/keystore.properties'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/*signing*.properties'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/*service-account*.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/*serviceaccount*.json'));
+ assert.ok(AI_MAINTENANCE_PROTECTED_AREAS.includes('**/*firebase-adminsdk*.json'));
 
  for(const capability of [
   'program.read','program.edit','program.test','program.build','program.debug',

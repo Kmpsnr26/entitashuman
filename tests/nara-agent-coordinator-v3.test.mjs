@@ -4,6 +4,34 @@ import assert from 'node:assert/strict';
 import {createOrchestrator} from '../nara-core/brain/orchestrator.js';
 import {createNaraAgentCoordinator,NARA_AGENT_HANDLER_TIMEOUTS} from '../desktop/nara-agent-coordinator.mjs';
 
+test('OpenCode requires per-task data-sharing consent before NARA creates a Goal',async()=>{
+  const nara=createOrchestrator();nara.start();
+  let received=null;
+  const coordinator=createNaraAgentCoordinator({
+    nara,
+    agentHub:{run:async value=>{received=value;return {mode:'analyze',text:'Read-only analysis completed.'};}}
+  });
+  try{
+    await assert.rejects(
+      ()=>coordinator.run({id:'opencode',prompt:'Review a sample project',mode:'analyze'}),
+      /persetujuan eksplisit per tugas/
+    );
+    await assert.rejects(
+      ()=>coordinator.run({
+        id:'opencode',prompt:'Review a sample project',mode:'analyze',allowExternalData:true,
+        memoryContext:{target:'agent',text:'PRIVATE-HUMANALE-MEMORY'}
+      }),
+      /OpenCode tidak menerima memory context HumanALE/
+    );
+    assert.equal(nara.snapshot().engine.goals.total,0);
+    const result=await coordinator.run({
+      id:'opencode',prompt:'Review a sample project',mode:'analyze',allowExternalData:true
+    });
+    assert.equal(received?.allowExternalData,true);
+    assert.equal(result.text,'Read-only analysis completed.');
+  }finally{nara.stop();}
+});
+
 test('write refusal with zero changes blocks work instead of claiming completion or retrying',async()=>{
   let calls=0;const nara=createOrchestrator();nara.start();
   try{
@@ -52,18 +80,6 @@ test('V3.2 coordinator turns a HumanALE agent request into Goal → Task → Aut
   assert.match(goal.label,/Agent humanale-orchestrator/);
   assert.ok(snapshot.engine.experience.strategies.some(item=>item.id==='humanale.agent.analyze'&&item.successes===1));
   assert.equal(coordinator.snapshot().pending,0);
-  nara.stop();
-});
-
-test('OpenCode one-request consent survives NARA Goal/Task normalization and reaches Agent Hub',async()=>{
-  let received=null;
-  const nara=createOrchestrator();nara.start();
-  const coordinator=createNaraAgentCoordinator({nara,agentHub:{async run(value){received=value;return {id:value.id,mode:value.mode,text:'Read-only report'};}}});
-  const result=await coordinator.run({id:'opencode',mode:'analyze',prompt:'Review the auth boundary',allowExternalAI:true});
-  assert.equal(result.text,'Read-only report');
-  assert.equal(received.id,'opencode');
-  assert.equal(received.allowExternalAI,true);
-  assert.equal(received.memoryContext,null);
   nara.stop();
 });
 

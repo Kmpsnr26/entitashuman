@@ -7,7 +7,7 @@ export function normalizeLiveUrl(value){
   try{url=new URL(input);}catch{throw new Error('Masukkan alamat lengkap server, misalnya http://127.0.0.1:4178.');}
   const loopback=['127.0.0.1','localhost','[::1]'].includes(url.hostname);
   const authority=input.match(/^http:\/\/([^/?#]+)/i)?.[1]||'';
-  if(url.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\])(?::[1-9][0-9]{0,4})?$/i.test(authority))throw new Error('Gunakan localhost, 127.0.0.1, atau [::1] dengan port yang valid.');
+  if(url.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\])(?::[1-9][0-9]{0,4})?$/i.test(authority))throw new Error('Server online harus memakai HTTPS. HTTP hanya diizinkan ke localhost, 127.0.0.1, atau [::1] dengan port yang valid.');
   if(url.port==='0')throw new Error('Port server tidak valid.');
   if(url.username||url.password||url.search||url.hash)throw new Error('Alamat server tidak boleh berisi password, token, atau parameter login.');
   if(url.protocol!=='https:'&&!(url.protocol==='http:'&&loopback))throw new Error('Server online harus memakai HTTPS. HTTP hanya untuk server lokal di HP ini.');
