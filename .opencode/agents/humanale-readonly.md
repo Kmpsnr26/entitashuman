@@ -217,6 +217,54 @@ permissions:
     resource: "**/*firebase-adminsdk*.json"
     effect: deny
   - action: read
+    resource: "**/token.json"
+    effect: deny
+  - action: glob
+    resource: "**/token.json"
+    effect: deny
+  - action: read
+    resource: "**/tokens.json"
+    effect: deny
+  - action: glob
+    resource: "**/tokens.json"
+    effect: deny
+  - action: read
+    resource: "**/access_token.json"
+    effect: deny
+  - action: glob
+    resource: "**/access_token.json"
+    effect: deny
+  - action: read
+    resource: "**/refresh_token.json"
+    effect: deny
+  - action: glob
+    resource: "**/refresh_token.json"
+    effect: deny
+  - action: read
+    resource: "**/client_secret.json"
+    effect: deny
+  - action: glob
+    resource: "**/client_secret.json"
+    effect: deny
+  - action: read
+    resource: "**/client_secret_*.json"
+    effect: deny
+  - action: glob
+    resource: "**/client_secret_*.json"
+    effect: deny
+  - action: read
+    resource: "**/.kube/config"
+    effect: deny
+  - action: glob
+    resource: "**/.kube/config"
+    effect: deny
+  - action: read
+    resource: "**/kubeconfig"
+    effect: deny
+  - action: glob
+    resource: "**/kubeconfig"
+    effect: deny
+  - action: read
     resource: "*.env.example"
     effect: allow
   - action: external_directory
