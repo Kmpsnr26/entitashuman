@@ -25,7 +25,7 @@ on:
         type: boolean
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main, codex/neon-cloud-integration, codex/neon-opencode-integration-20261202, codex/nara-ai-provider-panel-20261202, codex/nara-cloud-streaming-integrated-20261210]
+    branches: [main, codex/neon-cloud-integration, codex/neon-opencode-integration-20261202, codex/nara-ai-provider-panel-20261202, codex/nara-cloud-streaming-integrated-20261210, codex/opencode-agenthub-reconciled-20261210]
     paths:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
