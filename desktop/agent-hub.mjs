@@ -635,12 +635,6 @@ export class DeveloperAgentHub{
   if(id==='opencode'&&value?.memoryContext!=null)throw new Error('OpenCode tidak menerima memory context HumanALE meskipun persetujuan berbagi data diberikan.');
   if(id==='opencode'&&!await this.projectRootReady())throw new Error('Pilih folder checkout Git proyek sebelum menjalankan OpenCode.');
   if(id==='opencode')await assertOpenCodeProjectIsolation(this.getProjectRoot());
-  if(id==='opencode'){
-   if(mode!=='analyze')throw Object.assign(new Error('OpenCode HumanALE hanya mendukung analisis read-only.'),{code:'OPENCODE_READ_ONLY_ONLY'});
-   if(value?.allowExternalAI!==true)throw Object.assign(new Error('Persetujuan per permintaan diperlukan sebelum prompt dikirim ke model OpenCode.'),{code:'OPENCODE_EXTERNAL_CONSENT_REQUIRED'});
-   if(value?.memoryContext!=null)throw Object.assign(new Error('OpenCode tidak menerima memory context pada integrasi read-only ini.'),{code:'OPENCODE_MEMORY_CONTEXT_BLOCKED'});
-   if(!await this.projectRootReady()||!await hasSafeOpenCodeProfile(this.getProjectRoot()))throw Object.assign(new Error('Checkout proyek belum memuat profil OpenCode HumanALE read-only.'),{code:'OPENCODE_PROFILE_NOT_READY'});
-  }
 
   this.pending=true;
   let transaction=null;
