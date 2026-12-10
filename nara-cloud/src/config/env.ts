@@ -391,7 +391,7 @@ const EnvSchema =
             code:
               z.ZodIssueCode.custom,
             message:
-              "Production NARA Cloud hanya boleh bind 0.0.0.0 pada managed platform dengan PLATFORM_INGRESS=true; gunakan 127.0.0.1 di VPS dengan reverse proxy sendiri.",
+              "Production NARA Cloud tidak boleh bind langsung ke semua interface; 0.0.0.0 hanya boleh digunakan pada managed platform dengan PLATFORM_INGRESS=true yang melindungi service di balik ingress; gunakan 127.0.0.1 di VPS dengan reverse proxy sendiri.",
             path:
               ["BIND_HOST"]
           });
