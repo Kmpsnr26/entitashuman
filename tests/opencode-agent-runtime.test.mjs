@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtemp,mkdir,writeFile,rm,readFile} from "node:fs/promises";
+import {mkdtemp,mkdir,writeFile,rm,readFile,symlink} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {
@@ -95,8 +95,51 @@ test("OpenCode refuses project plugins and project plugin declarations before la
   }
 });
 
+test("OpenCode project isolation rejects symlinked configuration and plugin roots", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "humanale-opencode-symlink-root-"));
+  const outside = await mkdtemp(join(tmpdir(), "humanale-opencode-symlink-outside-"));
+  try {
+    await mkdir(join(root, ".opencode"), { recursive: true });
+    const externalConfig = join(outside, "opencode.jsonc");
+    await writeFile(externalConfig, JSON.stringify({ plugins: ["./untrusted-plugin"] }));
+    const configLink = join(root, ".opencode", "opencode.jsonc");
+    try {
+      await symlink(externalConfig, configLink, "file");
+    } catch (error) {
+      if (["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) {
+        t.skip("File symlinks are unavailable in this environment.");
+        return;
+      }
+      throw error;
+    }
+    await assert.rejects(
+      () => assertOpenCodeProjectIsolation(root),
+      /konfigurasi proyek menggunakan symlink/
+    );
+    await rm(configLink, { force: true });
+    await rm(join(root, ".opencode"), { recursive: true, force: true });
+    try {
+      await symlink(outside, join(root, ".opencode"), "dir");
+    } catch (error) {
+      if (["EPERM", "EACCES", "ENOTSUP"].includes(error.code)) {
+        t.skip("Directory symlinks are unavailable in this environment.");
+        return;
+      }
+      throw error;
+    }
+    await assert.rejects(
+      () => assertOpenCodeProjectIsolation(root),
+      /symlink/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+  }
+});
+
 test("OpenCode backend rejects missing consent and all work-mode attempts before spawning", async () => {
-  const hub = new DeveloperAgentHub();
+  let spawned = 0;
+  const hub = new DeveloperAgentHub({ beforeExecutorSpawn: () => { spawned += 1; } });
   await assert.rejects(
     () => hub.run({ id: "opencode", prompt: "Review", mode: "analyze" }),
     /persetujuan eksplisit per tugas/
@@ -113,4 +156,5 @@ test("OpenCode backend rejects missing consent and all work-mode attempts before
     /OpenCode tidak menerima memory context HumanALE/
   );
   assert.equal(hub.pending, false);
+  assert.equal(spawned, 0);
 });
