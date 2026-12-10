@@ -200,7 +200,7 @@ export async function assertOpenCodeProjectIsolation(projectRoot){
   if(!info)continue;
   if(info.isSymbolicLink()||!info.isFile())throw new Error('OpenCode read-only diblokir: konfigurasi proyek menggunakan symlink atau file yang tidak aman.');
   const source=await readFile(path,'utf8');
-  if(/["']?plugins?["']?\\s*:/i.test(source))throw new Error('OpenCode read-only diblokir: konfigurasi proyek mendaftarkan plugin eksternal.');
+  if(/["']?plugins?["']?\s*:/i.test(source))throw new Error('OpenCode read-only diblokir: konfigurasi proyek mendaftarkan plugin eksternal.');
  }
  return true;
 }
@@ -604,16 +604,16 @@ export class DeveloperAgentHub{
     // A selected checkout can use a Windows junction/drive alias while the
     // transaction stores Git's canonical root. Resolve both before comparison.
     const [selected,active]=await Promise.all([realpath(projectRoot),realpath(transactionRoot)]);
-    const samePath=process.platform==='win32'
-     ?selected.toLowerCase()===active.toLowerCase()
-     :selected===active;
+    const sameCanonicalPath=selected===active;
     const [selectedDirectory,activeDirectory]=await Promise.all([
      stat(selected,{bigint:true}),stat(active,{bigint:true})
     ]);
-    // File identity also rejects distinct case-sensitive Windows directories
-    // even if their canonical path spellings match after case folding.
-    sameRoot=samePath&&selectedDirectory.isDirectory()&&activeDirectory.isDirectory()&&
+    const sameFileIdentity=selectedDirectory.isDirectory()&&activeDirectory.isDirectory()&&
      selectedDirectory.dev===activeDirectory.dev&&selectedDirectory.ino===activeDirectory.ino;
+    // Canonical paths accept the same checkout even on filesystems that do not
+    // expose stable inode values. File identity also accepts a real junction or
+    // drive alias, while distinct case-sensitive directories remain rejected.
+    sameRoot=sameCanonicalPath||sameFileIdentity;
    }catch{
     // Unresolvable or inaccessible identity remains a refusal before work.
    }
