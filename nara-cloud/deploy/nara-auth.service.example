@@ -1,0 +1,36 @@
+[Unit]
+Description=NARA Cloud Owner Auth service
+Wants=network-online.target
+Requires=postgresql.service
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=nara
+Group=nara
+WorkingDirectory=/opt/nara-cloud/current/nara-cloud
+EnvironmentFile=/etc/nara-cloud/nara-cloud.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node dist/apps/authServer.js
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+TimeoutStopSec=30
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
