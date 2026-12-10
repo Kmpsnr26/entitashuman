@@ -479,8 +479,15 @@ const EnvSchema =
     }
   );
 
-export const env =
-  EnvSchema.parse(process.env);
+const parsedEnv = EnvSchema.parse(process.env);
+
+// Canonicalize only after the schema has rejected paths, queries, and fragments.
+// This keeps URL construction stable when an operator supplies a trailing slash.
+export const env = {
+  ...parsedEnv,
+  PUBLIC_AUTH_ORIGIN: new URL(parsedEnv.PUBLIC_AUTH_ORIGIN).origin,
+  PUBLIC_NARA_ORIGIN: new URL(parsedEnv.PUBLIC_NARA_ORIGIN).origin
+};
 
 export const isProduction =
   env.NODE_ENV === "production";
