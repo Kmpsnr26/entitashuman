@@ -107,7 +107,7 @@ export const AI_MAINTENANCE_PROTECTED_AREAS=Object.freeze([
  '**/*signing*.properties',
  '**/*service-account*.json',
  '**/*serviceaccount*.json',
- '**/*firebase-adminsdk*.json'
+ '**/*firebase-adminsdk*.json',
  '.github/workflows/**',
  '.gitignore',
  '.gitattributes',
