@@ -21,7 +21,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     # Dependent release-validation PRs and Neon integration need the native gates.
-    branches: [main, "codex/neon-cloud-integration", "codex/neon-opencode-integration-20261202", "codex/release-followup-*", "codex/nara-ai-provider-panel-20261202", "codex/nara-cloud-streaming-integrated-20261210"]
+    branches: [main, "codex/neon-cloud-integration", "codex/neon-opencode-integration-20261202", "codex/release-followup-*", "codex/nara-ai-provider-panel-20261202", "codex/nara-cloud-streaming-integrated-20261210", "codex/opencode-agenthub-reconciled-20261210"]
   push:
     branches: [main]
 
