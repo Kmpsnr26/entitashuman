@@ -325,11 +325,24 @@ test('secret-file boundary blocks real secret files while allowing templates',()
   'apps/web/.env.development',
   'keys/release-signing.pfx',
   'android/upload.keystore',
-  'config/credentials.json'
+  'config/credentials.json',
+  'android/key.properties',
+  'android/signing.properties',
+  'config/keystore.properties',
+  'keys/release-signing.properties',
+  'config/service-account-prod.json',
+  'firebase/firebase-adminsdk-project.json'
  ];
  const patterns=[
   '.env*','**/.env*',
-  '**/*.pfx','**/*.keystore','**/credentials.json'
+  '**/*.pfx','**/*.keystore','**/credentials.json',
+  '**/key.properties',
+  '**/signing.properties',
+  '**/keystore.properties',
+  '**/*signing*.properties',
+  '**/*service-account*.json',
+  '**/*serviceaccount*.json',
+  '**/*firebase-adminsdk*.json'
  ];
  for(const path of denied){
   assert.equal(isMaintenanceReadDeniedPath(path,patterns),true,path);
