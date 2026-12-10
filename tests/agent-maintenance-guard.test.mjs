@@ -331,7 +331,14 @@ test('secret-file boundary blocks real secret files while allowing templates',()
   'config/keystore.properties',
   'keys/release-signing.properties',
   'config/service-account-prod.json',
-  'firebase/firebase-adminsdk-project.json'
+  'firebase/firebase-adminsdk-project.json',
+  'secrets/token.json',
+  'secrets/tokens.json',
+  'oauth/access_token.json',
+  'oauth/refresh_token.json',
+  'oauth/client_secret.json',
+  '.kube/config',
+  'config/kubeconfig'
  ];
  const patterns=[
   '.env*','**/.env*',
@@ -342,7 +349,15 @@ test('secret-file boundary blocks real secret files while allowing templates',()
   '**/*signing*.properties',
   '**/*service-account*.json',
   '**/*serviceaccount*.json',
-  '**/*firebase-adminsdk*.json'
+  '**/*firebase-adminsdk*.json',
+  '**/token.json',
+  '**/tokens.json',
+  '**/access_token.json',
+  '**/refresh_token.json',
+  '**/client_secret.json',
+  '**/client_secret_*.json',
+  '**/.kube/config',
+  '**/kubeconfig'
  ];
  for(const path of denied){
   assert.equal(isMaintenanceReadDeniedPath(path,patterns),true,path);
