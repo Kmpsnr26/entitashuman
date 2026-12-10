@@ -598,27 +598,30 @@ export class DeveloperAgentHub{
   const projectRoot=this.getProjectRoot();
   const projectRootReady=await this.projectRootReady();
   const transactionRoot=String(transaction.cwd||'').trim();
-  const identity={projectRootReady,transactionRootPresent:Boolean(transactionRoot),selectedResolved:false,transactionResolved:false,sameCanonicalPath:false,sameFileIdentity:false,selectedDirectory:false,transactionDirectory:false};
+  const identity={projectRootReady,transactionRootPresent:Boolean(transactionRoot),selectedResolved:false,transactionResolved:false,sameCanonicalPath:false,sameFileIdentity:false,selectedDirectory:false,transactionDirectory:false,identityError:null};
   let sameRoot=false;
   if(projectRootReady&&transactionRoot){
    try{
-    // A selected checkout can use a Windows junction/drive alias while the
-    // transaction stores Git's canonical root. Resolve both before comparison.
+    // realpath resolves junctions and symbolic aliases to the canonical Git
+    // checkout. Equal canonical paths are sufficient; avoid a second metadata
+    // probe that can fail on filesystems with restricted inode support.
     const [selected,active]=await Promise.all([realpath(projectRoot),realpath(transactionRoot)]);
     identity.selectedResolved=true;
     identity.transactionResolved=true;
     identity.sameCanonicalPath=selected===active;
-    const [selectedDirectory,activeDirectory]=await Promise.all([
-     stat(selected,{bigint:true}),stat(active,{bigint:true})
-    ]);
-    identity.selectedDirectory=selectedDirectory.isDirectory();
-    identity.transactionDirectory=activeDirectory.isDirectory();
-    identity.sameFileIdentity=identity.selectedDirectory&&identity.transactionDirectory&&
-     selectedDirectory.dev===activeDirectory.dev&&selectedDirectory.ino===activeDirectory.ino;
-    // Canonical paths accept the same checkout even on filesystems that do not
-    // expose stable inode values. File identity also accepts a real junction or
-    // drive alias, while distinct case-sensitive directories remain rejected.
-    sameRoot=identity.sameCanonicalPath||identity.sameFileIdentity;
+    sameRoot=identity.sameCanonicalPath;
+    if(!sameRoot){
+     const [selectedDirectory,activeDirectory]=await Promise.all([
+      stat(selected,{bigint:true}),stat(active,{bigint:true})
+     ]);
+     identity.selectedDirectory=selectedDirectory.isDirectory();
+     identity.transactionDirectory=activeDirectory.isDirectory();
+     identity.sameFileIdentity=identity.selectedDirectory&&identity.transactionDirectory&&
+      selectedDirectory.dev!==0n&&activeDirectory.dev!==0n&&
+      selectedDirectory.ino!==0n&&activeDirectory.ino!==0n&&
+      selectedDirectory.dev===activeDirectory.dev&&selectedDirectory.ino===activeDirectory.ino;
+     sameRoot=identity.sameFileIdentity;
+    }
    }catch(error){
     identity.identityError=String(error?.code||'IDENTITY_CHECK_FAILED');
    }
