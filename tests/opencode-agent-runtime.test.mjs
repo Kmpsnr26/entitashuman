@@ -31,12 +31,17 @@ test("OpenCode analysis argv selects the hardened planner and never auto-approve
   assert.throws(() => buildOpenCodeAnalysisArgs("x".repeat(4001)), /1–4000 karakter/);
 });
 
-test("OpenCode runtime profile protects secret paths and does not enable unscoped grep", () => {
+test("OpenCode runtime profile protects secret paths and does not enable unscoped grep", async () => {
  const profile = JSON.parse(buildOpenCodeReadonlyConfig("humanale-readonly-test")).agents["humanale-readonly-test"];
  const rules = profile.permissions;
  const has = (action,resource,effect) => rules.some(rule => rule.action===action && rule.resource===resource && rule.effect===effect);
  assert.equal(has("grep","*","allow"),false);
- for (const pattern of ["*.env","*.env.*","*.npmrc","*.pypirc","*.netrc","*.pem","*.key","*.p8","*.p12","*.pfx","*.crt","*.asc","*.gpg","*.jks","*.keystore","*.kdbx","*credentials*","*secret*",".git/*",".git-credentials",".ssh/*",".aws/*",".azure/*",".config/gcloud/*",".docker/config.json","id_rsa*","id_ed25519*","key.properties","**/key.properties","signing.properties","**/signing.properties","keystore.properties","**/keystore.properties","*signing*.properties","**/*signing*.properties","*service-account*.json","**/*service-account*.json","*serviceaccount*.json","**/*serviceaccount*.json","*firebase-adminsdk*.json","**/*firebase-adminsdk*.json"]) {
+ const staticProfile = await readFile(new URL("../.opencode/agents/humanale-readonly.md", import.meta.url), "utf8");
+ for (const pattern of ["**/token.json","**/tokens.json","**/access_token.json","**/refresh_token.json","**/client_secret.json","**/client_secret_*.json","**/.kube/config","**/kubeconfig"]) {
+  assert.match(staticProfile, new RegExp('resource: "' + pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\ assert.equal(has("grep","*","allow"),false);') + '"'));
+ }
+
+ for (const pattern of ["*.env","*.env.*","*.npmrc","*.pypirc","*.netrc","*.pem","*.key","*.p8","*.p12","*.pfx","*.crt","*.asc","*.gpg","*.jks","*.keystore","*.kdbx","*credentials*","*secret*",".git/*",".git-credentials",".ssh/*",".aws/*",".azure/*",".config/gcloud/*",".docker/config.json","id_rsa*","id_ed25519*","key.properties","**/key.properties","signing.properties","**/signing.properties","keystore.properties","**/keystore.properties","*signing*.properties","**/*signing*.properties","*service-account*.json","**/*service-account*.json","*serviceaccount*.json","**/*serviceaccount*.json","*firebase-adminsdk*.json","**/*firebase-adminsdk*.json","**/token.json","**/tokens.json","**/access_token.json","**/refresh_token.json","**/client_secret.json","**/client_secret_*.json","**/.kube/config","**/kubeconfig"]) {
   assert.equal(has("read",pattern,"deny"),true,pattern);
   assert.equal(has("glob",pattern,"deny"),true,pattern);
  }
