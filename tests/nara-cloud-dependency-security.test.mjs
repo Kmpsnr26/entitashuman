@@ -31,7 +31,7 @@ test("NARA Cloud Node type definitions match the supported Node.js runtime", asy
     await readFile(new URL("../nara-cloud/package-lock.json", import.meta.url), "utf8")
   );
 
-  const engineMajor = Number(/^>=(\\d+)\\s*</.exec(packageJson.engines?.node ?? "")?.[1]);
+  const engineMajor = Number(/^>=([0-9]+)/.exec(packageJson.engines?.node ?? "")?.[1]);
   const typesVersion = packageJson.devDependencies?.["@types/node"];
   const lockedTypes = lock.packages?.["node_modules/@types/node"];
   const lockedUndici = lock.packages?.["node_modules/undici-types"];
