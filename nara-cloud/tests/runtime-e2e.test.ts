@@ -576,7 +576,7 @@ test(
 
     assert.match(
       await home.text(),
-      /NARA ONLINE/
+      /Live AI Console/
     );
 
     const me =
