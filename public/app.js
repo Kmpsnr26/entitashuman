@@ -840,6 +840,17 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
   }
   return;
  }
+ if(desktop&&$('#conversationEngine')?.value==='core'){
+  busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;avatar.thinking=true;state('HumanALE Core sedang berpikir…');$('#liveText').textContent='Memproses pesan melalui Autonomous Core…';
+  try{
+   const result=await desktop.coreChat({message:text,sessionId:'face-chat'});
+   if(result?.error)throw new Error(result.error);
+   history.push({role:'user',content:text},{role:'assistant',content:result.answer});history=history.slice(-10);
+   panelChannel?.postMessage({type:'history',history});message(result.answer);
+  }catch(error){message(error?.message||'HumanALE Core gagal memproses pesan.','assistant',false);}
+  finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
+  return;
+ }
  if(!aiReady){const missing={copilot:'GitHub Copilot CLI belum tersedia. Pasang dan login Copilot, lalu tekan Periksa lagi.',openai:'OpenAI API belum aktif. Atur OPENAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',grok:'Grok belum aktif. Atur XAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',gemini:'Gemini belum aktif. Atur GEMINI_API_KEY atau GOOGLE_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',claude:'Claude belum aktif. Atur ANTHROPIC_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',deepseek:'DeepSeek belum aktif. Atur DEEPSEEK_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',askcodi:'AskCodi belum aktif. Atur ASKCODI_API_KEY dan ASKCODI_MODEL, buka ulang HumanALE god egine, lalu tekan Periksa lagi.'}[aiProvider]||'Silakan pilih Login ChatGPT pada kontrol avatar, selesaikan login di browser, lalu Periksa lagi.';message(missing,'assistant',false);return;}
  busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Berpikir…');const providerName={copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok',gemini:'Gemini',claude:'Claude',deepseek:'DeepSeek',askcodi:'AskCodi'}[aiProvider]||'ChatGPT';$('#liveText').textContent=providerName+' sedang merespons…';
  try{const memoryContext=await prepareEffectiveMemoryContext(text,'reasoner');const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);}
@@ -1233,6 +1244,25 @@ $('#camera').onclick=toggleCamera;
 $('#center').onclick=center;
 $('#refreshStatus').onclick=()=>{checkAI();refreshCloudMemoryStatus();};
 $('#provider').onchange=e=>{aiProvider=['chatgpt',...apiProviders].includes(e.target.value)?e.target.value:'chatgpt';localStorage.setItem('dudidam-provider',aiProvider);history=[];stopCamera();setPersona(aiProvider);checkAI();};
+$('#conversationEngine').value=localStorage.getItem('dudidam-conversation-engine')==='core'?'core':'provider';
+async function checkConversationEngine(){
+ if($('#conversationEngine').value!=='core'){checkAI();return;}
+ if(!desktop){$('#aiStatus').textContent='HumanALE Core tersedia di Desktop';$('#apiDetail').textContent='Buka aplikasi desktop untuk menggunakan Autonomous Core.';return;}
+ try{
+  const data=await desktop.coreStatus();
+  if(data?.error)throw new Error(data.error);
+  $('#aiStatus').textContent='HumanALE Core · '+(data.mode==='provider-connected'?'model terhubung':'mode lokal aktif');
+  $('#apiDetail').textContent='Percakapan diproses oleh Core HumanALE. Memori lokal tersimpan di data aplikasi desktop.';
+  $('#chatNote').textContent=data.mode==='provider-connected'?'HumanALE Autonomous Core · model endpoint terkonfigurasi.':'HumanALE Autonomous Core · fallback lokal aktif; konfigurasi endpoint model untuk penalaran bahasa penuh.';
+  $('#login').hidden=true;$('#chatgptLink').hidden=true;$('#camera').disabled=true;
+  $('#personaBadge').textContent='HUMANALE AUTONOMOUS CORE';
+ }catch(error){
+  $('#aiStatus').textContent='HumanALE Core · belum siap';
+  $('#apiDetail').textContent=error?.message||'Core belum dapat diakses.';
+ }
+}
+$('#conversationEngine').onchange=()=>{localStorage.setItem('dudidam-conversation-engine',$('#conversationEngine').value);history=[];stopCamera();if($('#conversationEngine').value==='core')checkConversationEngine();else{setPersona(aiProvider);checkAI();}};
+
 $('#agentHub').onclick=async()=>{if(!desktop)return;showDialog('#agentDialog');await loadAgents();};
 $('#agentRefresh').onclick=loadAgents;
 $('#projectPick').onclick=chooseProjectFolder;
