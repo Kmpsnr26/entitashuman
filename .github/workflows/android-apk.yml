@@ -45,7 +45,7 @@ on:
       - "build.mjs"
       - "package.json"
   push:
-    branches: [main]
+    branches: [main, codex/humanale-autonomous-core-20261215]
     paths:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
