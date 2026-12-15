@@ -12,7 +12,9 @@ The Electron main process initializes the Core in the app's private user-data di
 - Projects: `<Electron userData>/humanale-core/projects`
 - Renderer access is exposed through the preload methods `coreStatus()`, `coreChat({ message, sessionId })`, `coreAgents()`, and `coreProjects()`.
 - These IPC methods require the existing trusted Creator/Owner session. Provider credentials remain in the main process environment and are never returned to the renderer.
-- The existing `public/webgl-avatar.js` and `public/app.js` are preserved. The bridge is available to the UI, but the existing provider-selection chat flow has not yet been switched over to Core by default.
+- The existing `public/webgl-avatar.js` and `public/app.js` are preserved; the Face controls now offer a conversation-engine selector for the existing external provider flow or HumanALE Autonomous Core.
+- Core chat is opt-in and uses local fallback when no model endpoint is configured; it does not silently replace the existing provider flow.
+- Image input remains on the existing provider path; Core chat is text-only in this milestone.
 
 ## Standalone API mode
 Run:
