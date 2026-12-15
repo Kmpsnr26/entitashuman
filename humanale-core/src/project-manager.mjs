@@ -22,7 +22,7 @@ export class ProjectManager {
     const target = path.resolve(this.workspace, clean);
     if (path.dirname(target) !== this.workspace) throw new Error("Lokasi proyek di luar workspace ditolak.");
     await fs.mkdir(target, { recursive: false });
-    const readme = "# " + clean + "\\n\\n" + String(description).slice(0, 1000) + "\\n";
+    const readme = "# " + clean + "\n\n" + String(description).slice(0, 1000) + "\n";
     await fs.writeFile(path.join(target, "README.md"), readme, { flag: "wx" });
     return { created: true, name: clean, path: target };
   }
