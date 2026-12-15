@@ -8,6 +8,7 @@ export const config = Object.freeze({
   root: path.resolve(root),
   workspace: path.resolve(process.env.HUMANALE_WORKSPACE || path.join(root, "projects")),
   memoryFile: path.join(root, "memory", "conversations.jsonl"),
+  bridgeTokenFile: path.join(root, "secrets", "bridge.token"),
   provider: {
     endpoint: process.env.HUMANALE_LLM_ENDPOINT || "",
     model: process.env.HUMANALE_LLM_MODEL || "",
