@@ -124,9 +124,12 @@ adb_device shell input keyevent 82
 adb_device install -r "$apk" > "$evidence/install.txt" 2>&1
 # Pre-grant optional runtime permissions so Android permission UI cannot steal foreground focus during WebView interaction tests.
 # pm grant is harmlessly skipped when a permission is not declared by this APK.
-for permission in android.permission.RECORD_AUDIO android.permission.CAMERA; do
-  adb_device shell pm grant id.my.aleprinting.humanale "$permission" >/dev/null 2>&1 || true
+for permission in android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.POST_NOTIFICATIONS; do
+  if adb_device shell dumpsys package id.my.aleprinting.humanale | grep -q "$permission"; then
+    adb_device shell pm grant id.my.aleprinting.humanale "$permission" || { echo "Could not pre-grant $permission" >&2; exit 1; }
+  fi
 done
+adb_device shell am force-stop id.my.aleprinting.humanale
 adb_device logcat -c
 stage='Launch HumanALE activity'; diagnostic_file="$evidence/launch.txt"
 adb_device shell am start -W -n id.my.aleprinting.humanale/.MainActivity > "$evidence/launch.txt" 2>&1
