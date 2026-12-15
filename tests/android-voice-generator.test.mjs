@@ -27,6 +27,12 @@ test('voice generator registers the local plugin before bridge creation and stay
  const plugin=await readFile(join(pkg,'HumanALEVoicePlugin.java'),'utf8');
  assert.ok(plugin.startsWith('package id.my.aleprinting.humanale;'));
  assert.ok(!plugin.includes('__APP_PACKAGE__'));
+ const secure=await readFile(join(pkg,'HumanALESecureStorePlugin.java'),'utf8');
+ assert.ok(secure.includes('@CapacitorPlugin(name = "HumanALESecureStore")'));
+ assert.ok(secure.includes('AndroidKeyStore'));
+ assert.ok(secure.includes('AES/GCM/NoPadding'));
+ assert.ok(!secure.includes('__APP_PACKAGE__'));
+ assert.ok(first.indexOf('registerPlugin(HumanALESecureStorePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
 });
 
 test('voice generator preserves existing activity hooks and another registered plugin',async t=>{
@@ -38,6 +44,8 @@ test('voice generator preserves existing activity hooks and another registered p
  assert.ok(activity.includes('registerPlugin(OtherPlugin.class)'));
  assert.ok(activity.includes('keepExistingHook();'));
  assert.ok(activity.indexOf('registerPlugin(HumanALEVoicePlugin.class)')<activity.indexOf('super.onCreate(state)'));
+ assert.ok(activity.indexOf('registerPlugin(HumanALESecureStorePlugin.class)')<activity.indexOf('super.onCreate(state)'));
+ assert.equal((activity.match(/registerPlugin\\(HumanALESecureStorePlugin\\.class\\)/g)||[]).length,1);
 });
 
 test('Android preparation retains manifest queries and registers TTS without new permissions',async t=>{
