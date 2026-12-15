@@ -891,6 +891,62 @@ async function checkAI(){
  }catch{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';aiReady=false;}
 }
 let latestAgentStatus=null,selectedDeveloperAgentId='';
+let pendingCoreProject=null;
+async function loadHumanALEWorkspace(){
+ if(!desktop)return;
+ const status=$('#coreWorkspaceStatus'),agents=$('#coreAgentList'),projects=$('#coreProjectList');
+ status.textContent='Memeriksa Core…';agents.replaceChildren();projects.replaceChildren();
+ try{
+  const [coreStatus,agentResult,projectResult]=await Promise.all([desktop.coreStatus(),desktop.coreAgents(),desktop.coreProjects()]);
+  if(coreStatus?.error)throw new Error(coreStatus.error);
+  if(agentResult?.error)throw new Error(agentResult.error);
+  if(projectResult?.error)throw new Error(projectResult.error);
+  status.textContent='Core '+coreStatus.version+' · '+(coreStatus.mode==='provider-connected'?'Model terhubung':'Fallback lokal')+' · '+(projectResult.projects?.length||0)+' proyek';
+  for(const item of agentResult.agents||[]){
+   const card=document.createElement('article');card.className='core-mini-card';
+   const name=document.createElement('strong');name.textContent=item.id;
+   const detail=document.createElement('p');detail.textContent=item.description||'Agent HumanALE';
+   card.append(name,detail);agents.append(card);
+  }
+  if(!agents.childElementCount){const empty=document.createElement('p');empty.className='fine';empty.textContent='Belum ada agent terdaftar.';agents.append(empty);}
+  for(const item of projectResult.projects||[]){
+   const card=document.createElement('article');card.className='core-mini-card';
+   const name=document.createElement('strong');name.textContent=item.name;
+   const detail=document.createElement('p');detail.textContent=item.path;
+   card.append(name,detail);projects.append(card);
+  }
+  if(!projects.childElementCount){const empty=document.createElement('p');empty.className='fine';empty.textContent='Belum ada proyek di workspace Core.';projects.append(empty);}
+ }catch(error){status.textContent=error?.message||'Core Workspace belum dapat dimuat.';}
+}
+function resetCoreProjectConfirmation(){
+ pendingCoreProject=null;$('#coreProjectConfirm').hidden=true;$('#coreProjectPrepare').hidden=false;
+}
+async function prepareCoreProject(event){
+ event.preventDefault();const name=$('#coreProjectName').value.trim(),description=$('#coreProjectDescription').value.trim();
+ if(!name)return;
+ $('#coreProjectPrepare').disabled=true;$('#coreProjectStatus').textContent='Memvalidasi nama dan lokasi proyek…';
+ try{
+  const result=await desktop.coreCreateProject({name,description,confirmed:false});
+  if(result?.error)throw new Error(result.error);
+  if(!result?.requiresConfirmation)throw new Error('Core tidak mengembalikan permintaan konfirmasi yang valid.');
+  pendingCoreProject={name,description};
+  $('#coreProjectPrepare').hidden=true;$('#coreProjectConfirm').hidden=false;
+  $('#coreProjectStatus').textContent='Konfirmasi: HumanALE akan membuat folder "'+name+'" dan README.md di workspace privat aplikasi. Tidak ada file lain yang akan diubah.';
+ }catch(error){$('#coreProjectStatus').textContent=error?.message||'Tidak dapat menyiapkan proyek.';}
+ finally{$('#coreProjectPrepare').disabled=false;}
+}
+async function confirmCoreProject(){
+ if(!pendingCoreProject)return;
+ const requested={...pendingCoreProject};$('#coreProjectConfirm').disabled=true;$('#coreProjectStatus').textContent='Membuat proyek setelah konfirmasi…';
+ try{
+  const result=await desktop.coreCreateProject({...requested,confirmed:true});
+  if(result?.error)throw new Error(result.error);
+  if(!result?.created)throw new Error('Core belum mengonfirmasi pembuatan proyek.');
+  $('#coreProjectStatus').textContent='Proyek "'+result.name+'" berhasil dibuat.';
+  $('#coreProjectName').value='';$('#coreProjectDescription').value='';resetCoreProjectConfirmation();await loadHumanALEWorkspace();
+ }catch(error){$('#coreProjectStatus').textContent=error?.message||'Pembuatan proyek gagal.';}
+ finally{$('#coreProjectConfirm').disabled=false;}
+}
 async function loadAgents(){
  if(!desktop)return;
  const list=$('#agentList'),select=$('#agentSelect');
@@ -1264,8 +1320,13 @@ async function checkConversationEngine(){
 }
 $('#conversationEngine').onchange=()=>{localStorage.setItem('dudidam-conversation-engine',$('#conversationEngine').value);history=[];stopCamera();if($('#conversationEngine').value==='core')checkConversationEngine();else{setPersona(aiProvider);checkAI();}};
 
-$('#agentHub').onclick=async()=>{if(!desktop)return;showDialog('#agentDialog');await loadAgents();};
+$('#agentHub').onclick=async()=>{if(!desktop)return;showDialog('#agentDialog');await Promise.all([loadAgents(),loadHumanALEWorkspace()]);};
 $('#agentRefresh').onclick=loadAgents;
+$('#coreWorkspaceRefresh').onclick=loadHumanALEWorkspace;
+$('#coreProjectForm').onsubmit=prepareCoreProject;
+$('#coreProjectConfirm').onclick=confirmCoreProject;
+$('#coreProjectName').addEventListener('input',resetCoreProjectConfirmation);
+$('#coreProjectDescription').addEventListener('input',resetCoreProjectConfirmation);
 $('#projectPick').onclick=chooseProjectFolder;
 $('#agentSelect').onchange=()=>{selectedDeveloperAgentId=$('#agentSelect').value;syncAgentMode();};
 $('#agentMode').onchange=syncAgentMode;
