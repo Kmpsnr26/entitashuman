@@ -46,3 +46,18 @@ test("core starts in local fallback and registers built-in agents", async () => 
     assert.match(reply.answer, /HumanALE Core aktif/);
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
+
+test("project files are confined to a project and writes require confirmation", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-files-"));
+  try {
+    const manager = new ProjectManager(path.join(root, "workspace"));
+    await manager.create("demo", "demo", { confirm: true });
+    const preview = await manager.writeFile("demo", "src/index.js", "export default 1;");
+    assert.equal(preview.requiresConfirmation, true);
+    const written = await manager.writeFile("demo", "src/index.js", "export default 1;", { confirm: true });
+    assert.equal(written.written, true);
+    assert.equal((await manager.readFile("demo", "src/index.js")).content, "export default 1;");
+    await assert.rejects(manager.readFile("demo", "../outside.txt"));
+    await assert.rejects(manager.writeFile("demo", "../outside.txt", "bad", { confirm: true }));
+  } finally { await fs.rm(root, { recursive: true, force: true }); }
+});
