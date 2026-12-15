@@ -26,6 +26,25 @@ test("desktop bridge exposes local Core without leaking provider credentials", a
   }
 });
 
+test("desktop bridge lists Core agents and requires explicit project confirmation", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-bridge-"));
+  try {
+    const bridge = await createHumanALECoreBridge({ userDataPath: dir, env: {} });
+    assert.deepEqual(bridge.agents().map(agent => agent.id), ["project-manager", "memory", "task-agent", "coding-agent"]);
+    assert.deepEqual(await bridge.projects(), []);
+    const preview = await bridge.createProject("uji-proyek", "Proyek uji", false);
+    assert.equal(preview.requiresConfirmation, true);
+    assert.deepEqual(await bridge.projects(), []);
+    const created = await bridge.createProject("uji-proyek", "Proyek uji", true);
+    assert.equal(created.created, true);
+    assert.equal(created.name, "uji-proyek");
+    assert.equal((await bridge.projects()).length, 1);
+    await assert.rejects(() => bridge.createProject("../tidak-aman", "", true), /Nama proyek tidak valid/);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("desktop bridge validates message size and empty input", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-bridge-"));
   try {
