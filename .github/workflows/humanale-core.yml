@@ -4,10 +4,18 @@ on:
     branches: [codex/humanale-autonomous-core-20261215]
     paths:
       - "humanale-core/**"
+      - "desktop/humanale-core-bridge.mjs"
+      - "desktop/main.cjs"
+      - "desktop/preload.cjs"
+      - "electron-builder.yml"
       - ".github/workflows/humanale-core.yml"
   pull_request:
     paths:
       - "humanale-core/**"
+      - "desktop/humanale-core-bridge.mjs"
+      - "desktop/main.cjs"
+      - "desktop/preload.cjs"
+      - "electron-builder.yml"
       - ".github/workflows/humanale-core.yml"
   workflow_dispatch:
 
@@ -26,3 +34,6 @@ jobs:
       - run: node --check src/server.mjs
       - run: node --check src/runtime.mjs
       - run: node --check src/pair.mjs
+      - run: node --check ../desktop/humanale-core-bridge.mjs
+      - run: node --check ../desktop/main.cjs
+      - run: node --check ../desktop/preload.cjs
