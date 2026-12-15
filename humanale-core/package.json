@@ -6,7 +6,10 @@
   "description": "Independent HumanALE reasoning runtime, agent registry, memory and project workspace API",
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "pair": "node src/pair.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
