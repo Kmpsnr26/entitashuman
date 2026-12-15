@@ -455,6 +455,11 @@ else{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    try{return {projects:await humanALECoreBridge.projects()};}catch(error){return {error:error.message};}
   });
+  ipcMain.handle('dudidam:core-project-create',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return await humanALECoreBridge.createProject(value?.name,value?.description,value?.confirmed===true);}
+   catch(error){return {error:error.message||'Pembuatan proyek gagal.'};}
+  });
   ipcMain.handle('dudidam:nara-network-open',e=>{
    if(!ownerTrusted(e))return {ok:false,error:'Creator unlock diperlukan.'};
    return openNaraNetworkWindow();
