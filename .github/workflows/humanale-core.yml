@@ -1,0 +1,27 @@
+name: HumanALE Core
+on:
+  push:
+    branches: [codex/humanale-autonomous-core-20261215]
+    paths:
+      - "humanale-core/**"
+      - ".github/workflows/humanale-core.yml"
+  pull_request:
+    paths:
+      - "humanale-core/**"
+      - ".github/workflows/humanale-core.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: humanale-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node --check src/server.mjs
+      - run: node --check src/runtime.mjs
