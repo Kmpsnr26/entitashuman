@@ -41,7 +41,7 @@ test("core starts in local fallback and registers built-in agents", async () => 
     });
     await core.initialize();
     assert.equal(core.status().mode, "local-fallback");
-    assert.deepEqual(core.agents.list().map(agent => agent.id).sort(), ["memory", "project-manager", "task-agent"]);
+    assert.deepEqual(core.agents.list().map(agent => agent.id).sort(), ["coding-agent", "memory", "project-manager", "task-agent"]);
     const reply = await core.chat("Halo");
     assert.match(reply.answer, /HumanALE Core aktif/);
   } finally { await fs.rm(root, { recursive: true, force: true }); }
