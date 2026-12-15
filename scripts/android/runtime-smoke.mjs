@@ -131,6 +131,7 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       await screenshot('loaded');
     });
     await check('Settings opens and closes through browser input', async () => {
+      // Runtime permissions are pre-granted by runtime-smoke.sh so system permission UI cannot steal focus.
       // The compact Android stage intentionally hides the desktop conversation-settings shortcut.
       // Use the always-available reveal control to open the same native settings dialog.
       await click('#reveal');
