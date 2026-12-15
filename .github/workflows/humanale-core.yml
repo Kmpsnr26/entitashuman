@@ -40,4 +40,5 @@ jobs:
       - run: node --check ../desktop/humanale-core-bridge.mjs
       - run: node --check ../desktop/main.cjs
       - run: node --check ../desktop/preload.cjs
+      - run: node --check ../package-desktop.mjs
       - run: node --check ../public/app.js
