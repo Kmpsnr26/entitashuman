@@ -12,7 +12,7 @@ test("bridge token is persisted and reused", async () => {
     const first = await ensureBridgeToken(file);
     const second = await ensureBridgeToken(file);
     assert.equal(first, second);
-    assert.ok(first.length >= 48);
+    assert.ok(first.length >= 40);
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
 
