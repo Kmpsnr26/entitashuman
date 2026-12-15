@@ -45,7 +45,7 @@ test('voice generator preserves existing activity hooks and another registered p
  assert.ok(activity.includes('keepExistingHook();'));
  assert.ok(activity.indexOf('registerPlugin(HumanALEVoicePlugin.class)')<activity.indexOf('super.onCreate(state)'));
  assert.ok(activity.indexOf('registerPlugin(HumanALESecureStorePlugin.class)')<activity.indexOf('super.onCreate(state)'));
- assert.equal((activity.match(/registerPlugin\\(HumanALESecureStorePlugin\\.class\\)/g)||[]).length,1);
+ assert.equal(activity.split('registerPlugin(HumanALESecureStorePlugin.class)').length-1,1);
 });
 
 test('Android preparation retains manifest queries and registers TTS without new permissions',async t=>{
