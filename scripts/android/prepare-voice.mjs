@@ -19,6 +19,17 @@ export async function prepareAndroidVoice(root='.'){
   }
   const template=await readFile(new URL('./HumanALEVoicePlugin.java',import.meta.url),'utf8');
   await mkdir(packagePath,{recursive:true});
+  const secureTemplate=await readFile(new URL('./HumanALESecureStorePlugin.java',import.meta.url),'utf8');
   await writeFile(join(packagePath,'HumanALEVoicePlugin.java'),template.replaceAll('__APP_PACKAGE__',config.appId));
+  await writeFile(join(packagePath,'HumanALESecureStorePlugin.java'),secureTemplate.replaceAll('__APP_PACKAGE__',config.appId));
+  if(!activity.includes('registerPlugin(HumanALESecureStorePlugin.class)')){
+    activity=activity.replace(/(registerPlugin\\(HumanALEVoicePlugin\\.class\\);)/,'$1\\n        registerPlugin(HumanALESecureStorePlugin.class);');
+    if(!activity.includes('registerPlugin(HumanALESecureStorePlugin.class)')){
+      if(/\\bonCreate\\s*\\(/.test(activity)){
+        if(!/super\\.onCreate\\([^)]*\\);/.test(activity))throw new Error('MainActivity onCreate has no supported super call.');
+        activity=activity.replace(/(super\\.onCreate\\([^)]*\\);)/,'registerPlugin(HumanALESecureStorePlugin.class);\\n        $1');
+      }else throw new Error('HumanALEVoicePlugin registration missing; secure store cannot be registered safely.');
+    }
+  }
   await writeFile(activityPath,activity);
 }
