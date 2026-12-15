@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HumanALE WebGL Face</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050b17;color:#e3efff;font:14px system-ui,sans-serif}.stage{width:min(94vw,760px);text-align:center}canvas{display:block;width:100%;height:min(72vh,620px)}#status{opacity:.75}
+</style>
+</head>
+<body><main class="stage"><h1>HumanALE · WebGL Face</h1><canvas id="avatar" aria-label="HumanALE holographic face"></canvas><p id="status">Starting…</p></main>
+<script type="module">
+import { WebGLAvatar } from './webgl-avatar.js';
+const canvas=document.querySelector('#avatar'), status=document.querySelector('#status');
+try { const avatar=new WebGLAvatar(canvas); status.textContent=avatar.webglActive?'WebGL2 active':'Canvas 2D fallback active'; window.humanALEFace=avatar; }
+catch(error){status.textContent='Could not start: '+(error?.message||String(error));console.error(error);}
+</script></body></html>
