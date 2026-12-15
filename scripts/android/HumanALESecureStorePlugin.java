@@ -32,8 +32,7 @@ public class HumanALESecureStorePlugin extends Plugin {
             return;
         }
         try {
-            byte[] iv = new byte[12];
-            javax.crypto.KeyGenerator ignored = null;
+            byte[] iv;
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, secretKey());
             iv = cipher.getIV();
