@@ -25,7 +25,7 @@ export async function prepareAndroidVoice(root='.'){
   if(!activity.includes('registerPlugin(HumanALESecureStorePlugin.class)')){
     const voiceRegistration='registerPlugin(HumanALEVoicePlugin.class);';
     if(!activity.includes(voiceRegistration))throw new Error('HumanALEVoicePlugin registration missing; secure store cannot be registered safely.');
-    activity=activity.replace(voiceRegistration,voiceRegistration+'\\n        registerPlugin(HumanALESecureStorePlugin.class);');
+    activity=activity.replace(voiceRegistration,voiceRegistration+'\n        registerPlugin(HumanALESecureStorePlugin.class);');
   }
   await writeFile(activityPath,activity);
 }
