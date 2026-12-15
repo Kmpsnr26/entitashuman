@@ -1,0 +1,48 @@
+{
+  "name": "humanale-face-core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone HumanALE procedural holographic face for Windows and Android.",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "desktop": "electron desktop/main.cjs",
+    "build:windows": "electron-builder --win nsis --x64 --publish never",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:debug": "cd android && gradlew.bat assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/android": "7.6.9",
+    "@capacitor/cli": "7.6.9",
+    "@capacitor/core": "7.6.9",
+    "electron": "44.11.5",
+    "electron-builder": "26.16.1"
+  },
+  "build": {
+    "appId": "id.my.aleprinting.humanale.face",
+    "productName": "HumanALE Face Core",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "HumanALE-Face-Core-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
