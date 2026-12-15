@@ -122,6 +122,11 @@ adb_device shell settings put global transition_animation_scale 0
 adb_device shell settings put global animator_duration_scale 0
 adb_device shell input keyevent 82
 adb_device install -r "$apk" > "$evidence/install.txt" 2>&1
+# Pre-grant optional runtime permissions so Android permission UI cannot steal foreground focus during WebView interaction tests.
+# pm grant is harmlessly skipped when a permission is not declared by this APK.
+for permission in android.permission.RECORD_AUDIO android.permission.CAMERA; do
+  adb_device shell pm grant id.my.aleprinting.humanale "$permission" >/dev/null 2>&1 || true
+done
 adb_device logcat -c
 stage='Launch HumanALE activity'; diagnostic_file="$evidence/launch.txt"
 adb_device shell am start -W -n id.my.aleprinting.humanale/.MainActivity > "$evidence/launch.txt" 2>&1
