@@ -1,13 +1,15 @@
 import http from "node:http";
 import { config } from "./config.mjs";
 import { HumanALECore } from "./runtime.mjs";
+import { ensureBridgeToken, isAuthorized } from "./pairing.mjs";
 
 const core = new HumanALECore(config);
+const bridgeToken = await ensureBridgeToken(config.bridgeTokenFile);
 await core.initialize();
 
 const allowedOrigin = "http://127.0.0.1";
 const send = (res, status, body) => {
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": allowedOrigin, "vary": "Origin", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,OPTIONS" });
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": allowedOrigin, "vary": "Origin", "access-control-allow-headers": "content-type, authorization", "access-control-allow-methods": "GET,POST,OPTIONS" });
   res.end(JSON.stringify(body));
 };
 const readBody = req => new Promise((resolve, reject) => {
@@ -24,7 +26,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, {});
   try {
     const url = new URL(req.url, "http://" + (req.headers.host || "localhost"));
-    if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true, ...core.status() });
+    if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true, ...core.status(), pairingRequired: true });
+    if (!isAuthorized(req.headers.authorization, bridgeToken)) return send(res, 401, { error: "Unauthorized. Pasangkan Face menggunakan token HumanALE." });
     if (req.method === "GET" && url.pathname === "/agents") return send(res, 200, { agents: core.agents.list() });
     if (req.method === "GET" && url.pathname === "/tools") return send(res, 200, { tools: core.permissions.list() });
     if (req.method === "GET" && url.pathname === "/projects") return send(res, 200, { projects: await core.projects.list() });
