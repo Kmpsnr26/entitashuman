@@ -1,0 +1,30 @@
+{
+  "name": "humanale-face",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone HumanALE WebGL Face desktop and Android wrapper",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "desktop:build": "npm run build && electron-builder --win nsis",
+    "android:prepare": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "electron": "^36.5.0",
+    "electron-builder": "^26.0.12",
+    "vite": "^6.3.5"
+  },
+  "build": {
+    "appId": "id.humanale.face",
+    "productName": "HumanALE Face",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "desktop/**/*", "package.json"],
+    "win": { "target": ["nsis"], "artifactName": "HumanALE-Face-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
