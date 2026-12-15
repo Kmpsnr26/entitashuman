@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('dudidamDesktop',Object.freeze({
  coreChat:payload=>ipcRenderer.invoke('dudidam:core-chat',payload),
  coreAgents:()=>ipcRenderer.invoke('dudidam:core-agents'),
  coreProjects:()=>ipcRenderer.invoke('dudidam:core-projects'),
+ coreCreateProject:payload=>ipcRenderer.invoke('dudidam:core-project-create',payload),
  ask:payload=>ipcRenderer.invoke('dudidam:ask',payload),
  login:()=>ipcRenderer.invoke('dudidam:login'),
  loginCopilot:()=>ipcRenderer.invoke('dudidam:login-copilot'),
