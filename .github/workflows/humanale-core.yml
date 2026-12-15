@@ -10,6 +10,7 @@ on:
       - "electron-builder.yml"
       - "public/app.js"
       - "public/index.html"
+      - "public/style.css"
       - ".github/workflows/humanale-core.yml"
   pull_request:
     paths:
