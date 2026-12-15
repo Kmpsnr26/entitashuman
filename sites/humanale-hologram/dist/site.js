@@ -16,7 +16,19 @@ if (!canvas || !window.FaceRig || !window.NeuralCore || !window.NeuralAvatar) {
   throw new Error('HumanALE Face Core gagal dimuat: renderer procedural tidak lengkap.');
 }
 
-const avatar = new window.NeuralAvatar(canvas);
+const avatar = new window.NeuralAvatar(canvas, { bindPointer: false });
+// Keep pointer-driven head movement, but disable the old wheel-to-neural-zoom
+// gesture so this product remains a face-and-chat interface only.
+canvas.addEventListener('pointermove', (event) => {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  avatar.setPointer((event.clientX - rect.left) / rect.width * 2 - 1,
+    (event.clientY - rect.top) / rect.height * 2 - 1, true, true);
+});
+canvas.addEventListener('pointerleave', () => {
+  avatar.pointer.magnet = false;
+  avatar.pointer.active = false;
+});
 avatar.setEnvironment('dark');
 avatar.setAccent('cyan');
 avatar.setMaterial('hybrid');
