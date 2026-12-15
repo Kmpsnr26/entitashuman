@@ -23,8 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: installers/humanale-face/package.json
       - run: npm install
       - run: npm run build
       - run: npx electron-builder --win nsis
