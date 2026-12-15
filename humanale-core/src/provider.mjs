@@ -3,7 +3,8 @@ export class OpenAICompatibleProvider {
   get configured() { return Boolean(this.endpoint && this.model && this.apiKey); }
   async complete(messages) {
     if (!this.configured) return null;
-    const response = await fetch(this.endpoint.replace(/\\/$/, "") + "/chat/completions", {
+    const base = this.endpoint.endsWith("/") ? this.endpoint.slice(0, -1) : this.endpoint;
+    const response = await fetch(base + "/chat/completions", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer " + this.apiKey },
       body: JSON.stringify({ model: this.model, messages, temperature: 0.3 })
