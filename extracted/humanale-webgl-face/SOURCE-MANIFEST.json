@@ -1,0 +1,9 @@
+{
+  "source_repository": "Kmpsnr26/entitashuman",
+  "source_ref": "main",
+  "source_commit": "56f31443b9fde6b0bd3fd8175a48b96e17df0308",
+  "source_file": "public/webgl-avatar.js",
+  "source_blob_sha": "a631bf988fadafb4225d4617b170e5166fd4d7ad",
+  "license": "MIT; copied from repository root LICENSE",
+  "scope": "Only the standalone WebGL2 face renderer and its minimal demo/documentation/license. The renderer itself includes its own Canvas 2D fallback."
+}
