@@ -1,6 +1,10 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('dudidamDesktop',Object.freeze({
  status:provider=>ipcRenderer.invoke('dudidam:status',provider),
+ coreStatus:()=>ipcRenderer.invoke('dudidam:core-status'),
+ coreChat:payload=>ipcRenderer.invoke('dudidam:core-chat',payload),
+ coreAgents:()=>ipcRenderer.invoke('dudidam:core-agents'),
+ coreProjects:()=>ipcRenderer.invoke('dudidam:core-projects'),
  ask:payload=>ipcRenderer.invoke('dudidam:ask',payload),
  login:()=>ipcRenderer.invoke('dudidam:login'),
  loginCopilot:()=>ipcRenderer.invoke('dudidam:login-copilot'),
