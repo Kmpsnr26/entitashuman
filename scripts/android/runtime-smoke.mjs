@@ -131,7 +131,9 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       await screenshot('loaded');
     });
     await check('Settings opens and closes through browser input', async () => {
-      await click('#conversationSettings');
+      // The compact Android stage intentionally hides the desktop conversation-settings shortcut.
+      // Use the always-available reveal control to open the same native settings dialog.
+      await click('#reveal');
       await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === true, 'settings dialog');
       await screenshot('settings');
       await click('#controls [data-close]');
