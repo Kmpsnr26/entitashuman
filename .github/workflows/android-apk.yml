@@ -96,8 +96,15 @@ jobs:
       - name: Install project dependencies
         run: npm ci
 
-      - name: Verify web app
-        run: npm run verify
+      - name: Run Android and packaging regression tests
+        run: >-
+          node --test
+          tests/android-runtime-smoke.test.mjs
+          tests/android-version.test.mjs
+          tests/android-voice-generator.test.mjs
+          tests/android-voice-runtime.test.mjs
+          tests/humanale-build-record.test.mjs
+          tests/web-build-assets.test.mjs
 
       - name: Build web assets
         run: npm run build
