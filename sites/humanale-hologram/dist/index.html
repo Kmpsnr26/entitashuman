@@ -3,19 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#050b13">
-  <meta name="description" content="HumanALE — avatar holografik dengan panel percakapan.">
-  <title>HumanALE</title>
+  <meta name="theme-color" content="#071321">
+  <meta name="description" content="HumanALE — avatar holografik dalam widget kaca akrilik dengan panel percakapan.">
+  <title>HumanALE Face Widget</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <main id="home" class="app-shell">
-    <section class="face-panel" aria-label="Avatar holografik HumanALE">
-      <div class="face-bar">
-        <span class="brand">HUMANALE</span>
-        <span class="face-state" id="face-state">IDLE</span>
+    <header class="widget-bar" aria-label="Kontrol widget">
+      <span class="brand"><span class="brand-mark">H</span> HUMAN<span>ALE</span></span>
+      <span class="face-state" id="face-state">IDLE</span>
+      <div class="window-controls">
+        <button class="window-control" id="minimize-window" type="button" aria-label="Minimalkan" title="Minimalkan">−</button>
+        <button class="window-control close" id="close-window" type="button" aria-label="Tutup widget" title="Tutup">×</button>
       </div>
+    </header>
+
+    <section class="face-panel" aria-label="Avatar holografik HumanALE">
       <canvas id="avatar" role="img" aria-label="Wajah holografik HumanALE"></canvas>
+      <span class="face-caption">HUMANALE PRESENCE</span>
     </section>
 
     <section class="chat-panel" aria-label="Percakapan">
@@ -39,11 +45,11 @@
         <label class="sr-only" for="message-input">Tulis pesan</label>
         <textarea id="message-input" rows="2" maxlength="4000" placeholder="Tulis pesan..." autocomplete="off"></textarea>
         <button type="submit" id="send-button" aria-label="Kirim pesan">
-          <span>Kirim</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.2-6.8L4 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11.8 13.2 4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Kirim</span>
         </button>
       </form>
-      <p class="chat-footnote" id="chat-footnote">Pesan belum dikirim ke AI. OpenCode akan disambungkan nanti.</p>
+      <p class="chat-footnote" id="chat-footnote">OpenCode akan disambungkan pada tahap berikutnya.</p>
     </section>
   </main>
 
