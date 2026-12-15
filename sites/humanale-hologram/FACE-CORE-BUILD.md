@@ -1,46 +1,35 @@
-# HumanALE Face Core
+# HumanALE Face Core — Acrylic Widget
 
-HumanALE Face Core is intentionally limited to two visible components:
+HumanALE Face Core is a compact floating widget with two visible areas:
 
-1. **Procedural Face** — the original code-generated holographic face.
-2. **Conversation Panel** — a small chat interface prepared for a future local OpenCode connection.
+1. **Large procedural holographic avatar**.
+2. **Conversation panel directly below the avatar**.
 
-No raster face image is used as the face geometry. The renderer continues to use the original procedural source:
+The original procedural face renderer is retained:
 
-- \`dist/face-rig.js\`: face anatomy, depth, and deformation.
-- \`dist/neural-core.js\`: connected neural graph used by the renderer.
-- \`dist/avatar.js\`: original procedural face renderer and animation.
-- \`dist/index.html\`, \`dist/style.css\`, and \`dist/site.js\`: the two-part Face + Conversation Interface.
+- \`dist/face-rig.js\`
+- \`dist/neural-core.js\`
+- \`dist/avatar.js\`
 
-The previous NARA sensor, project-memory, context-bridge, connection-inspector, and cognitive-dashboard panels are not loaded by this slim interface.
+## Desktop widget
 
-## OpenCode integration status
+The Windows/macOS desktop build opens as a frameless, movable, always-on-top widget. The top strip is draggable; minimize and close controls remain interactive.
 
-OpenCode is **not connected yet**. The page exposes \`window.HumanALEInterface\` as a small adapter contract. See \`OPENCODE-INTEGRATION.md\`.
+- Windows 11 22H2 and newer: native Electron acrylic system backdrop.
+- macOS: native HUD vibrancy.
+- Older Windows versions and Linux: translucent glass-style CSS fallback.
 
-Until an adapter is installed, a submitted message is displayed locally and the UI explicitly reports that it was not sent to an AI service.
+Transparent Electron windows are fixed-size in this build to avoid platform-specific resizing/rendering problems.
+
+## Android
+
+The Android build uses the same larger-avatar and glass-style layout inside the app. It is not configured as a system-wide Android overlay above other apps; that requires a separate Android overlay permission and service implementation.
+
+## OpenCode
+
+OpenCode is not connected in this version. The conversation UI keeps the adapter contract in \`OPENCODE-INTEGRATION.md\`.
 
 ## Build targets
 
-- Windows: Electron x64 installer.
-- Android: Capacitor debug APK for testing; not a production-signed release.
-
-GitHub Actions workflow: \`.github/workflows/build-face-core.yml\`.
-
-## Local development
-
-From this directory:
-
-\`\`\`sh
-npm install
-npm run desktop
-\`\`\`
-
-For Android, use a machine with Android SDK and Java 21:
-
-\`\`\`sh
-npx cap add android
-npx cap sync android
-cd android
-./gradlew assembleDebug
-\`\`\`
+- Windows x64 Electron installer.
+- Android Capacitor debug APK.
