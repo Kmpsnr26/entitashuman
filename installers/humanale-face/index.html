@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050b17">
+  <title>HumanALE Face</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b17;color:#dcecff;font:14px system-ui,sans-serif}
+    main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+    h1{font-size:clamp(18px,4vw,26px);margin:8px}canvas{display:block;width:min(96vw,900px);height:min(78vh,720px);touch-action:pan-y}
+    #status{opacity:.78;text-align:center;min-height:1.5em}
+  </style>
+</head>
+<body>
+<main>
+  <h1>HumanALE · WebGL Face</h1>
+  <canvas id="avatar" aria-label="HumanALE holographic face"></canvas>
+  <p id="status">Memuat renderer…</p>
+</main>
+<script type="module" src="/main.js"></script>
+</body>
+</html>
