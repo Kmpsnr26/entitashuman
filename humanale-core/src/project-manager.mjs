@@ -2,9 +2,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 function safeName(value) {
-  const name = String(value || "").trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
-  if (!name || name === "." || name === "..") throw new Error("Nama proyek tidak valid.");
-  return name.slice(0, 64);
+  const name = String(value || "").trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(name) || name === "." || name === "..") {
+    throw new Error("Nama proyek tidak valid. Gunakan huruf, angka, titik, garis bawah, atau tanda hubung.");
+  }
+  return name;
 }
 
 export class ProjectManager {
@@ -16,9 +18,9 @@ export class ProjectManager {
     return entries.filter(entry => entry.isDirectory()).map(entry => ({ name: entry.name, path: path.join(this.workspace, entry.name) }));
   }
   async create(name, description = "", { confirm = false } = {}) {
-    if (!confirm) return { requiresConfirmation: true, action: "project.create", name: safeName(name), description: String(description).slice(0, 1000) };
-    await this.init();
     const clean = safeName(name);
+    if (!confirm) return { requiresConfirmation: true, action: "project.create", name: clean, description: String(description).slice(0, 1000) };
+    await this.init();
     const target = path.resolve(this.workspace, clean);
     if (path.dirname(target) !== this.workspace) throw new Error("Lokasi proyek di luar workspace ditolak.");
     await fs.mkdir(target, { recursive: false });
