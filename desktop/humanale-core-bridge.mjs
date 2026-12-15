@@ -28,6 +28,7 @@ export async function createHumanALECoreBridge({ userDataPath, env = process.env
       return core.chat(text, session(sessionId));
     },
     agents: () => core.agents.list(),
-    projects: () => core.projects.list()
+    projects: () => core.projects.list(),
+    createProject: (name, description, confirmed = false) => core.agents.run("project-manager", { action: "create", name, description, confirm: confirmed === true })
   });
 }
