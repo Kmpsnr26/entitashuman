@@ -29,6 +29,9 @@ export async function createHumanALECoreBridge({ userDataPath, env = process.env
     },
     agents: () => core.agents.list(),
     projects: () => core.projects.list(),
-    createProject: (name, description, confirmed = false) => core.agents.run("project-manager", { action: "create", name, description, confirm: confirmed === true })
+    createProject: async (name, description, confirmed = false) => {
+      const result = await core.agents.run("project-manager", { action: "create", name, description, confirm: confirmed === true });
+      return result?.executed === true ? result.result : result;
+    }
   });
 }
