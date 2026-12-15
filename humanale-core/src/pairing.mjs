@@ -6,7 +6,7 @@ export async function ensureBridgeToken(file) {
   await fs.mkdir(path.dirname(file), { recursive: true });
   try {
     const existing = (await fs.readFile(file, "utf8")).trim();
-    if (existing.length >= 48) return existing;
+    if (existing.length >= 40) return existing;
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
