@@ -4,74 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#050b13">
-  <meta name="description" content="HumanALE Face Interface — wajah holografik dan panel percakapan.">
-  <title>HumanALE · Face Interface</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050b13'/%3E%3Cpath d='M17 20v24m30-24v24M17 32h30' stroke='%2377e6ff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="description" content="HumanALE — avatar holografik dengan panel percakapan.">
+  <title>HumanALE</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#home" aria-label="HumanALE beranda">
-        <span class="brand-mark">H</span>
-        <span class="brand-name">HumanALE<small>FACE INTERFACE</small></span>
-      </a>
-      <div class="connection" id="connection" data-connected="false" aria-live="polite">
-        <span class="connection-dot"></span>
-        <span id="connection-label">OpenCode belum tersambung</span>
+  <main id="home" class="app-shell">
+    <section class="face-panel" aria-label="Avatar holografik HumanALE">
+      <div class="face-bar">
+        <span class="brand">HUMANALE</span>
+        <span class="face-state" id="face-state">IDLE</span>
       </div>
-    </header>
+      <canvas id="avatar" role="img" aria-label="Wajah holografik HumanALE"></canvas>
+    </section>
 
-    <main id="home" class="workspace">
-      <section class="face-panel" aria-label="Wajah holografik HumanALE">
-        <div class="panel-kicker">
-          <span>PROCEDURAL FACE</span>
-          <span class="face-state" id="face-state">IDLE</span>
+    <section class="chat-panel" aria-label="Percakapan">
+      <div class="chat-bar">
+        <h1>Percakapan</h1>
+        <div class="connection" id="connection" data-connected="false" aria-live="polite">
+          <span class="connection-dot"></span>
+          <span id="connection-label">OpenCode belum tersambung</span>
         </div>
-        <canvas id="avatar" role="img" aria-label="Wajah holografik HumanALE yang bergerak dan berekspresi"></canvas>
-        <div class="face-footer">
-          <span class="pulse-mark"></span>
-          <span>HUMANALE PRESENCE</span>
-          <span class="face-caption">Antarmuka visual</span>
-        </div>
-      </section>
+      </div>
 
-      <section class="chat-panel" aria-label="Panel percakapan">
-        <div class="chat-header">
-          <div>
-            <span class="eyebrow">HUMANALE INTERFACE</span>
-            <h1>Panel Percakapan</h1>
-            <p>Berkomunikasi melalui satu antarmuka sederhana.</p>
-          </div>
-          <div class="chat-avatar-mark" aria-hidden="true">H</div>
-        </div>
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-relevant="additions text">
+        <article class="message assistant">
+          <span class="message-author">HUMANALE</span>
+          <p>Halo. Saya siap berkomunikasi.</p>
+        </article>
+        <div class="system-note" id="system-note">OpenCode belum dihubungkan.</div>
+      </div>
 
-        <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-relevant="additions text">
-          <article class="message assistant">
-            <span class="message-author">HUMANALE</span>
-            <p>Halo. Wajah HumanALE sudah siap. Panel percakapan ini menunggu koneksi OpenCode.</p>
-          </article>
-          <div class="system-note" id="system-note">Mode antarmuka lokal · OpenCode belum dihubungkan.</div>
-        </div>
-
-        <form class="composer" id="chat-form">
-          <label class="sr-only" for="message-input">Tulis pesan</label>
-          <textarea id="message-input" rows="2" maxlength="4000" placeholder="Tulis pesan..." autocomplete="off"></textarea>
-          <div class="composer-footer">
-            <span>Enter untuk mengirim · Shift + Enter untuk baris baru</span>
-            <button type="submit" id="send-button" aria-label="Kirim pesan">
-              <span>Kirim</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.2-6.8L4 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11.8 13.2 4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            </button>
-          </div>
-        </form>
-
-        <p class="chat-footnote" id="chat-footnote">Pesan belum dikirim ke AI. Koneksi OpenCode akan ditambahkan pada tahap berikutnya.</p>
-      </section>
-    </main>
-
-    <footer class="app-footer">HumanALE Face Core <span>·</span> Face + Conversation Panel</footer>
-  </div>
+      <form class="composer" id="chat-form">
+        <label class="sr-only" for="message-input">Tulis pesan</label>
+        <textarea id="message-input" rows="2" maxlength="4000" placeholder="Tulis pesan..." autocomplete="off"></textarea>
+        <button type="submit" id="send-button" aria-label="Kirim pesan">
+          <span>Kirim</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.2-6.8L4 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11.8 13.2 4.3-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <p class="chat-footnote" id="chat-footnote">Pesan belum dikirim ke AI. OpenCode akan disambungkan nanti.</p>
+    </section>
+  </main>
 
   <script src="./face-rig.js"></script>
   <script src="./neural-core.js"></script>
