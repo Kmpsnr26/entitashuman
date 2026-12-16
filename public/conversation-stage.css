@@ -142,3 +142,46 @@
   .stage-surface .conversation-stage .camera-preview video{max-height:40px}
 }
 
+/* Android app: intentionally reduced to the original procedural face and chat only. */
+.android-app-surface #assistantPopup,
+.android-app-surface #assistantPopupToggle,
+.android-app-surface #reveal,
+.android-app-surface #wakeIndicator,
+.android-app-surface #personaBadge,
+.android-app-surface #state,
+.android-app-surface #bubble,
+.android-app-surface #brainNodeInfo,
+.android-app-surface #ownerGate,
+.android-app-surface dialog:not(#chatDialog),
+.android-app-surface .conversation-actions,
+.android-app-surface .conversation-close,
+.android-app-surface .conversation-live,
+.android-app-surface #micStatus,
+.android-app-surface #chatNote,
+.android-app-surface .camera-preview,
+.android-app-surface #liveText {
+  display:none !important;
+}
+.android-app-surface #presence{height:100dvh;min-height:100dvh;overflow:hidden}
+.android-app-surface #avatarArea{top:24%;width:min(94vw,430px);height:min(430px,44dvh)}
+.android-app-surface #chatDialog.conversation-stage{
+  display:flex !important;
+  position:absolute;left:10px;right:10px;top:49dvh;bottom:max(10px,env(safe-area-inset-bottom));
+  width:auto;height:auto;max-height:none;margin:0;transform:none;
+  flex-direction:column;gap:0;padding:12px;
+  border:1px solid rgba(133,218,246,.24);border-radius:19px;
+  background:linear-gradient(145deg,rgba(12,35,52,.80),rgba(4,13,22,.88));
+  box-shadow:0 12px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter:blur(26px) saturate(1.25);-webkit-backdrop-filter:blur(26px) saturate(1.25);
+}
+.android-app-surface #chatDialog.conversation-stage:not([open]){display:none !important}
+.android-app-surface .conversation-stage .dialog-top{padding:0 1px 8px}
+.android-app-surface .conversation-stage .dialog-top h2{font-size:14px}
+.android-app-surface .conversation-stage #messages{flex:1 1 auto;min-height:48px;height:auto;overflow:auto;padding:4px 2px 7px}
+.android-app-surface .conversation-stage .message{padding:5px 0}
+.android-app-surface .conversation-stage .message p{font-size:12px;line-height:1.45}
+.android-app-surface .conversation-stage .composer-label{display:block;margin:3px 0 5px;font-size:10px}
+.android-app-surface .conversation-stage #chatForm{display:block;flex:0 0 auto;padding:7px;border-radius:13px;background:rgba(153,218,244,.055);border-color:rgba(133,218,246,.22)}
+.android-app-surface .conversation-stage .composer-row{display:flex;align-items:flex-end;gap:7px}
+.android-app-surface .conversation-stage #prompt{display:block;min-height:38px;max-height:84px;font-size:13px;line-height:1.4}
+.android-app-surface .conversation-stage #send{display:block;min-width:58px;height:38px;border-radius:10px;background:#9de7f6;color:#08202a}
