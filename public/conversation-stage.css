@@ -152,7 +152,7 @@
 .android-app-surface #bubble,
 .android-app-surface #brainNodeInfo,
 .android-app-surface #ownerGate,
-.android-app-surface dialog:not(#chatDialog),
+.android-app-surface dialog:not(#chatDialog):not(#controls[open]),
 .android-app-surface .conversation-actions,
 .android-app-surface .conversation-close,
 .android-app-surface .conversation-live,
@@ -185,3 +185,34 @@
 .android-app-surface .conversation-stage .composer-row{display:flex;align-items:flex-end;gap:7px}
 .android-app-surface .conversation-stage #prompt{display:block;min-height:38px;max-height:84px;font-size:13px;line-height:1.4}
 .android-app-surface .conversation-stage #send{display:block;min-width:58px;height:38px;border-radius:10px;background:#9de7f6;color:#08202a}
+
+
+/* Minimal Android settings access: three-dot control above the chat panel. */
+.android-app-surface #androidSettingsToggle{
+  display:flex;align-items:center;justify-content:center;
+  position:fixed;z-index:30;right:22px;top:calc(46.5dvh - 43px);
+  width:36px;height:34px;padding:0;border-radius:11px;
+  border:1px solid rgba(133,218,246,.30);
+  color:#bceefa;background:rgba(8,27,41,.72);
+  box-shadow:0 5px 18px rgba(0,0,0,.24);
+  font-size:25px;line-height:1;backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+.android-app-surface #androidSettingsToggle:active{background:rgba(133,218,246,.22)}
+.android-app-surface #controls[open]{
+  display:block !important;position:fixed;inset:5dvh 10px;
+  width:auto;max-width:none;max-height:90dvh;height:auto;
+  margin:0;padding:16px;overflow:auto;overscroll-behavior:contain;
+  color:#e1f2f5;background:linear-gradient(145deg,#102b3b,#06121d);
+  border:1px solid rgba(133,218,246,.30);border-radius:18px;
+  box-shadow:0 18px 55px rgba(0,0,0,.55);
+}
+.android-app-surface #controls[open]::backdrop{background:rgba(0,5,10,.72);backdrop-filter:blur(5px)}
+.android-app-surface #controls[open] .dialog-top{position:sticky;top:-16px;z-index:2;padding:8px 0 12px;background:#102b3b}
+.android-app-surface #controls[open] .dialog-top h1{font-size:20px}
+.android-app-surface #controls[open] .setting-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.android-app-surface #controls[open] .setting-row input[type=range]{flex-basis:100%;width:100%}
+.android-app-surface #controls[open] .actions{display:flex;flex-wrap:wrap;gap:7px}
+.android-app-surface #controls[open] button,
+.android-app-surface #controls[open] select{min-height:36px}
+.android-app-surface #controls[open] .desktop-actions{display:none !important}
