@@ -280,11 +280,12 @@ export class WebGLAvatar{
   constructor(canvas){
     if(!canvas)throw new Error('Canvas avatar Dudidam tidak ditemukan.');
     this.canvas=canvas;
+    this.androidLite=document.documentElement.classList.contains('android-app-surface');
     this.gl=canvas.getContext('webgl2',{
       alpha:true,
-      antialias:true,
+      antialias:!this.androidLite,
       premultipliedAlpha:false,
-      powerPreference:'high-performance'
+      powerPreference:this.androidLite?'low-power':'high-performance'
     });
     this.fallbackCtx=null;
     this.webglActive=Boolean(this.gl);
@@ -350,7 +351,7 @@ export class WebGLAvatar{
   }
 
   buildFaceTiles(){
-    const rows=88,cols=68;
+    const rows=this.androidLite?56:88,cols=this.androidLite?44:68;
     for(let iy=0;iy<=rows;iy++){
       const ny=-1+iy/rows*2;
       const half=faceHalfWidth(ny);
@@ -415,7 +416,7 @@ export class WebGLAvatar{
   }
 
   buildNeckAndShoulders(){
-    const nRows=20,nCols=30;
+    const nRows=this.androidLite?12:20,nCols=this.androidLite?18:30;
     for(let iy=0;iy<=nRows;iy++){
       const t=iy/nRows;
       for(let ix=0;ix<=nCols;ix++){
@@ -433,7 +434,7 @@ export class WebGLAvatar{
       }
     }
 
-    const sRows=16,sCols=66;
+    const sRows=this.androidLite?9:16,sCols=this.androidLite?38:66;
     for(let iy=0;iy<=sRows;iy++){
       const t=iy/sRows;
       for(let ix=0;ix<=sCols;ix++){
@@ -453,7 +454,7 @@ export class WebGLAvatar{
   }
 
   buildFragmentsAndGlyph(){
-    for(let i=0;i<112;i++){
+    for(let i=0;i<(this.androidLite?64:112);i++){
       const seed=hash(i,2,24);
       const side=i%2?-1:1;
       const crown=i<62;
@@ -472,7 +473,7 @@ export class WebGLAvatar{
       pushInstance(this.instances,x,y,z,s,color,seed*TAU,8,seed,.30+.38*seed);
     }
 
-    for(let i=0;i<54;i++){
+    for(let i=0;i<(this.androidLite?30:54);i++){
       const seed=hash(i,3,33);
       const side=i%2?-1:1;
       const x=side*(.34+.66*seed);
@@ -630,7 +631,7 @@ export class WebGLAvatar{
 
   resize(){
     const rect=this.canvas.getBoundingClientRect();
-    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const dpr=Math.min(window.devicePixelRatio||1,this.androidLite?1.25:2);
     this.w=Math.max(1,rect.width);
     this.h=Math.max(1,rect.height);
     this.canvas.width=Math.round(this.w*dpr);
@@ -899,7 +900,7 @@ export class WebGLAvatar{
     this.raf=requestAnimationFrame(t=>this.frame(t));
     if(this.paused||document.hidden)return;
 
-    const interval=performance.now()<this.lowPowerUntil?33:16;
+    const interval=this.androidLite?(performance.now()<this.lowPowerUntil?66:40):(performance.now()<this.lowPowerUntil?33:16);
     if(time-this.lastFrame<interval)return;
     const started=performance.now();
     this.lastFrame=time;
