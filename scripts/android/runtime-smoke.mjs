@@ -132,9 +132,9 @@ export async function runAndroidRuntimeSmoke(base, directory) {
     });
     await check('Settings opens and closes through browser input', async () => {
       // Runtime permissions are pre-granted by runtime-smoke.sh so system permission UI cannot steal focus.
-      // The compact Android stage intentionally hides the desktop conversation-settings shortcut.
-      // Use the always-available reveal control to open the same native settings dialog.
-      await click('#reveal');
+      // The Android stage uses the HumanALE popup as its primary compact interface.
+      // Open settings through the popup action rather than the nearly transparent desktop reveal affordance.
+      await click('button[data-popup-action="settings"]');
       await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === true, 'settings dialog');
       await screenshot('settings');
       await click('#controls [data-close]');
