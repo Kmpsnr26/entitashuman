@@ -29,7 +29,10 @@ test('voice generator registers the local plugin before bridge creation and stay
  assert.ok(!plugin.includes('__APP_PACKAGE__'));
  const secure=await readFile(join(pkg,'HumanALESecureStorePlugin.java'),'utf8');
  const openCode=await readFile(join(pkg,'HumanALEOpenCodePlugin.java'),'utf8');
- assert.ok(openCode.includes('@CapacitorPlugin(name = "HumanALEOpenCode")'));\n assert.ok(openCode.includes('openExternal'));\n assert.ok(openCode.includes('127.0.0.1'));\n assert.ok(first.indexOf('registerPlugin(HumanALEOpenCodePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
+ assert.ok(openCode.includes('@CapacitorPlugin(name = "HumanALEOpenCode")'));
+ assert.ok(openCode.includes('openExternal'));
+ assert.ok(openCode.includes('127.0.0.1'));
+ assert.ok(first.indexOf('registerPlugin(HumanALEOpenCodePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
  assert.ok(secure.includes('@CapacitorPlugin(name = "HumanALESecureStore")'));
  assert.ok(secure.includes('AndroidKeyStore'));
  assert.ok(secure.includes('AES/GCM/NoPadding'));
