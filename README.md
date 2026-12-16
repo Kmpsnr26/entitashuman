@@ -105,3 +105,20 @@ API key presence and a Copilot executable mean configured/installed, with authen
 A successful owner-requested text reply records `successful-request` evidence for that provider in the current process. Configuration-only polls preserve that observation; a failed or empty reply clears it and reports unknown status. API configuration alone cannot clear that uncertainty; a later successful request can. Missing configuration and starting a new login also clear prior evidence. Local ChatGPT login checks can revalidate a session without proving another inference succeeded. No extra provider request is made to update these observations.
 
 `startupConnections` records project availability and authenticated local executors separately from the existing `engine.autopilot` scheduler. Startup does not arm maintenance or start a realtime loop. Agent work still requires an explicit task and the existing capability, repository, and maintenance boundaries.
+
+
+## HumanALE Android · OpenCode Termux bridge
+
+The Android APK uses the OpenCode HTTP API on the same device. Keep the server bound to loopback; do not use `0.0.0.0`.
+
+In Termux, update OpenCode if needed, then start the local server:
+
+```sh
+opencode upgrade
+export OPENCODE_PASSWORD='buat-password-lokal-yang-kuat'
+opencode serve --hostname 127.0.0.1 --port 4096
+```
+
+In HumanALE Android, open the three-dot settings, keep the server address at `http://127.0.0.1:4096`, enter the same password once, and press **Periksa koneksi**. Select ChatGPT or GitHub Copilot and use **Login** to complete the provider's official OAuth flow. The server password is stored in Android Keystore-backed encrypted storage; it is not saved in browser local storage.
+
+OpenCode's OAuth provider integration, model inventory, session prompt, wait, and message endpoints are used directly. ChatGPT and Copilot access still depends on the user's own account entitlement. GitHub repository access is a separate integration from Copilot.
