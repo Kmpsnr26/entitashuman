@@ -22,12 +22,13 @@ public class HumanALESecureStorePlugin extends Plugin {
     private static final String KEY_ALIAS = "humanale.bridge.credentials.v1";
     private static final String PREFS = "humanale_secure_store_v1";
     private static final String ALLOWED_KEY = "core.bridge.token";
+    private static final String OPENCODE_KEY = "opencode.server.password";
     private static final int MAX_VALUE = 4096;
 
     @PluginMethod public void set(PluginCall call) {
         String key = call.getString("key", "");
         String value = call.getString("value", "");
-        if (!ALLOWED_KEY.equals(key) || value.isEmpty() || value.length() > MAX_VALUE) {
+        if ((!ALLOWED_KEY.equals(key) && !OPENCODE_KEY.equals(key)) || value.isEmpty() || value.length() > MAX_VALUE) {
             call.reject("Kunci atau nilai kredensial tidak valid.", "INVALID_INPUT");
             return;
         }
@@ -49,7 +50,7 @@ public class HumanALESecureStorePlugin extends Plugin {
 
     @PluginMethod public void get(PluginCall call) {
         String key = call.getString("key", "");
-        if (!ALLOWED_KEY.equals(key)) { call.reject("Kunci kredensial tidak valid.", "INVALID_INPUT"); return; }
+        if (!ALLOWED_KEY.equals(key) && !OPENCODE_KEY.equals(key)) { call.reject("Kunci kredensial tidak valid.", "INVALID_INPUT"); return; }
         String encoded = getContext().getSharedPreferences(PREFS, 0).getString(key, null);
         JSObject result = new JSObject();
         if (encoded == null) { result.put("found", false); call.resolve(result); return; }
