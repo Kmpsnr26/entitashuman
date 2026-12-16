@@ -2,7 +2,7 @@ package __APP_PACKAGE__;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Base64;
+import android.util.Base64;\nimport android.content.Intent;\nimport android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -75,6 +75,22 @@ public class HumanALEOpenCodePlugin extends Plugin {
                 if (connection != null) connection.disconnect();
             }
         });
+    }
+
+    @PluginMethod public void openExternal(PluginCall call) {
+        String target = call.getString("url", "");
+        try {
+            URL url = new URL(target);
+            if (!"https".equals(url.getProtocol()) || url.getHost() == null || target.length() > 2048) {
+                call.reject("Tautan login harus menggunakan HTTPS.", "INVALID_URL");
+                return;
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+            getActivity().startActivity(intent);
+            JSObject result = new JSObject(); result.put("opened", true); call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Browser tidak dapat membuka halaman login.", "OPEN_URL_FAILED");
+        }
     }
 
     private boolean validBase(String value) {
