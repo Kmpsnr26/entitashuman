@@ -27,7 +27,7 @@ on:
         type: boolean
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main, codex/neon-cloud-integration]
+    branches: [main, codex/neon-cloud-integration, codex/humanale-face-core-packaging-20261215]
     paths:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
