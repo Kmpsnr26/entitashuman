@@ -31,6 +31,7 @@ public class HumanALEVoicePlugin extends Plugin {
     private TextToSpeech tts;
     private boolean initializing = true, ready = false, destroyed = false;
     private String reason = "initializing", engine = "";
+    private boolean offlineVoice = true;
     private long sequence = 0;
     private Request active;
     private final Runnable initTimeout = () -> initializationFailed("unavailable");
@@ -75,11 +76,13 @@ public class HumanALEVoicePlugin extends Plugin {
             boolean languageReady = false;
             if (best != null && tts.setVoice(best) == TextToSpeech.SUCCESS) {
                 languageReady = true;
+                offlineVoice = !best.isNetworkConnectionRequired();
             } else {
                 int availability = tts.isLanguageAvailable(new Locale("id", "ID"));
                 if (availability >= TextToSpeech.LANG_AVAILABLE &&
                     tts.setLanguage(new Locale("id", "ID")) >= TextToSpeech.LANG_AVAILABLE) {
                     languageReady = true;
+                    offlineVoice = false; // setLanguage does not expose whether its selected voice needs network.
                 }
             }
             if (!languageReady) { initializationFailed("missingData"); return; }
@@ -109,7 +112,7 @@ public class HumanALEVoicePlugin extends Plugin {
 
     @PluginMethod public void status(PluginCall call) { main.post(() -> {
         JSObject value = new JSObject();
-        value.put("configured", ready); value.put("ready", ready); value.put("offline", true);
+        value.put("configured", ready); value.put("ready", ready); value.put("offline", ready && offlineVoice);
         value.put("engine", engine); value.put("reason", destroyed ? "unavailable" : reason);
         value.put("state", initializing ? "initializing" : active == null ? reason : active.mode.equals("speak") ? "speaking" : "synthesizing");
         value.put("language", "id-ID"); call.resolve(value);
@@ -199,7 +202,7 @@ public class HumanALEVoicePlugin extends Plugin {
     }
 
     private JSObject result(Request request) {
-        JSObject value = new JSObject(); value.put("id", request.id); value.put("engine", engine); value.put("offline", true); return value;
+        JSObject value = new JSObject(); value.put("id", request.id); value.put("engine", engine); value.put("offline", offlineVoice); return value;
     }
 
     private void finish(Request request, JSObject value) {
