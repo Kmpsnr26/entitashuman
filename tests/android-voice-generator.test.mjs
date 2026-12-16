@@ -28,7 +28,8 @@ test('voice generator registers the local plugin before bridge creation and stay
  assert.ok(plugin.startsWith('package id.my.aleprinting.humanale;'));
  assert.ok(!plugin.includes('__APP_PACKAGE__'));
  const secure=await readFile(join(pkg,'HumanALESecureStorePlugin.java'),'utf8');
- const openCode=await readFile(join(pkg,'HumanALEOpenCodePlugin.java'),'utf8');\n assert.ok(openCode.includes('@CapacitorPlugin(name = "HumanALEOpenCode")'));\n assert.ok(openCode.includes('openExternal'));\n assert.ok(openCode.includes('127.0.0.1'));\n assert.ok(first.indexOf('registerPlugin(HumanALEOpenCodePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
+ const openCode=await readFile(join(pkg,'HumanALEOpenCodePlugin.java'),'utf8');
+ assert.ok(openCode.includes('@CapacitorPlugin(name = "HumanALEOpenCode")'));\n assert.ok(openCode.includes('openExternal'));\n assert.ok(openCode.includes('127.0.0.1'));\n assert.ok(first.indexOf('registerPlugin(HumanALEOpenCodePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
  assert.ok(secure.includes('@CapacitorPlugin(name = "HumanALESecureStore")'));
  assert.ok(secure.includes('AndroidKeyStore'));
  assert.ok(secure.includes('AES/GCM/NoPadding'));
@@ -73,7 +74,11 @@ test('Android preparation retains manifest queries, registers TTS and declares r
  assert.equal((second.match(/<uses-permission/g)||[]).length,permissions.length);
  for(const permission of permissions) assert.ok(second.includes(permission),`missing ${permission}`);
  assert.ok(await readFile(join(pkg,'HumanALEVoicePlugin.java'),'utf8'));
-  const network=await readFile(join(root,'android/app/src/main/res/xml/humanale_network_security_config.xml'),'utf8');\n  assert.ok(network.includes('<base-config cleartextTrafficPermitted=\"false\"'));\n  assert.ok(network.includes('<domain includeSubdomains=\"false\">127.0.0.1</domain>'));\n  assert.ok(second.includes('android:networkSecurityConfig=\"@xml/humanale_network_security_config\"'));\n  assert.ok(!network.includes('0.0.0.0'));
+  const network=await readFile(join(root,'android/app/src/main/res/xml/humanale_network_security_config.xml'),'utf8');
+  assert.ok(network.includes('<base-config cleartextTrafficPermitted=\"false\"'));
+  assert.ok(network.includes('<domain includeSubdomains=\"false\">127.0.0.1</domain>'));
+  assert.ok(second.includes('android:networkSecurityConfig=\"@xml/humanale_network_security_config\"'));
+  assert.ok(!network.includes('0.0.0.0'));
  // Preparation must remain safe when run twice by separate build steps.
  assert.equal(second,first);
 });
