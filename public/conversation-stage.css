@@ -216,3 +216,15 @@
 .android-app-surface #controls[open] button,
 .android-app-surface #controls[open] select{min-height:36px}
 .android-app-surface #controls[open] .desktop-actions{display:none !important}
+
+
+/* Galaxy A51 / Android low-power rendering profile: avoid expensive full-screen compositing. */
+.android-app-surface .stage-contours{display:none !important}
+.android-app-surface #chatDialog.conversation-stage{
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  background:rgba(5,20,31,.96) !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.28) !important;
+}
+.android-app-surface #controls[open]::backdrop{backdrop-filter:none !important}
+.android-app-surface #controls[open]{box-shadow:0 10px 28px rgba(0,0,0,.42) !important}
+.android-app-surface #androidSettingsToggle{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
