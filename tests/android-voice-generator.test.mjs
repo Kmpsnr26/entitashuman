@@ -48,7 +48,7 @@ test('voice generator preserves existing activity hooks and another registered p
  assert.equal(activity.split('registerPlugin(HumanALESecureStorePlugin.class)').length-1,1);
 });
 
-test('Android preparation retains manifest queries and registers TTS without new permissions',async t=>{
+test('Android preparation retains manifest queries, registers TTS and declares required permissions',async t=>{
  const {root,pkg}=await fixture(t);
  await cp(new URL('../scripts',import.meta.url),join(root,'scripts'),{recursive:true});
  await writeFile(join(root,'package.json'),JSON.stringify({version:'2.5.0'}));
@@ -62,7 +62,15 @@ test('Android preparation retains manifest queries and registers TTS without new
  assert.equal((second.match(/android.intent.action.TTS_SERVICE/g)||[]).length,1);
  assert.equal((second.match(/<queries>/g)||[]).length,1);
  assert.ok(second.includes('existing.package'));
- assert.equal((second.match(/<uses-permission/g)||[]).length,4);
+ const permissions=[
+  'android.permission.INTERNET',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.CAMERA',
+  'android.permission.MODIFY_AUDIO_SETTINGS',
+  'android.permission.POST_NOTIFICATIONS'
+ ];
+ assert.equal((second.match(/<uses-permission/g)||[]).length,permissions.length);
+ for(const permission of permissions) assert.ok(second.includes(permission),`missing ${permission}`);
  assert.ok(await readFile(join(pkg,'HumanALEVoicePlugin.java'),'utf8'));
  // Preparation must remain safe when run twice by separate build steps.
  assert.equal(second,first);
