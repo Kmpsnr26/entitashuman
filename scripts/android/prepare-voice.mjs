@@ -24,15 +24,15 @@ export async function prepareAndroidVoice(root='.'){
   await writeFile(join(packagePath,'HumanALEVoicePlugin.java'),template.replaceAll('__APP_PACKAGE__',config.appId));
   await writeFile(join(packagePath,'HumanALESecureStorePlugin.java'),secureTemplate.replaceAll('__APP_PACKAGE__',config.appId));
   await writeFile(join(packagePath,'HumanALEOpenCodePlugin.java'),openCodeTemplate.replaceAll('__APP_PACKAGE__',config.appId));
-  if(!activity.includes('registerPlugin(HumanALEOpenCodePlugin.class)')){
-    const secureRegistration='registerPlugin(HumanALESecureStorePlugin.class);';
-    if(!activity.includes(secureRegistration))throw new Error('HumanALESecureStorePlugin registration missing; OpenCode bridge cannot be registered safely.');
-    activity=activity.replace(secureRegistration,secureRegistration+'\\n        registerPlugin(HumanALEOpenCodePlugin.class);');
-  }
   if(!activity.includes('registerPlugin(HumanALESecureStorePlugin.class)')){
     const voiceRegistration='registerPlugin(HumanALEVoicePlugin.class);';
     if(!activity.includes(voiceRegistration))throw new Error('HumanALEVoicePlugin registration missing; secure store cannot be registered safely.');
     activity=activity.replace(voiceRegistration,voiceRegistration+'\n        registerPlugin(HumanALESecureStorePlugin.class);');
+  }
+  if(!activity.includes('registerPlugin(HumanALEOpenCodePlugin.class)')){
+    const secureRegistration='registerPlugin(HumanALESecureStorePlugin.class);';
+    if(!activity.includes(secureRegistration))throw new Error('HumanALESecureStorePlugin registration missing; OpenCode bridge cannot be registered safely.');
+    activity=activity.replace(secureRegistration,secureRegistration+'\n        registerPlugin(HumanALEOpenCodePlugin.class);');
   }
   await writeFile(activityPath,activity);
 }
