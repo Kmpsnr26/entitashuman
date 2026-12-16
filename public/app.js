@@ -758,6 +758,26 @@ async function speakLocal(text,style=voiceStyle){
  const backend=desktop?.synthesize?desktop:androidVoice;
  if(!backend){setMicStatus('Voice Bahasa Indonesia belum tersedia. Balasan tampil sebagai teks.');stopSpeech();return;}
  state('Menyiapkan suara Indonesia…');
+ if(backend===androidVoice){
+  try{
+   await androidVoiceStop;
+   if(generation!==speechGeneration)return;
+   ttsActive=true;ttsEnergy=.35;syncFaceAudio();state('Berbicara · Bahasa Indonesia');
+   setMicStatus('Suara langsung dari mesin TTS Android.');
+   if($('#voiceStatus'))$('#voiceStatus').textContent='Mesin suara Android sedang berbicara.';
+   await androidVoice.speak({text:text.slice(0,2000),style:'natural'});
+   if(generation===speechGeneration)stopSpeech();
+  }catch(error){
+   if(generation!==speechGeneration)return;
+   ttsActive=false;ttsEnergy=0;syncFaceAudio();
+   const detail=error?.message||'Mesin TTS Android gagal mengeluarkan suara.';
+   setMicStatus(detail+' Periksa mesin Text-to-speech dan volume media.');
+   if($('#voiceStatus'))$('#voiceStatus').textContent=detail;
+   if(speakNativeIndonesian(text,style))return;
+   stopSpeech();
+  }
+  return;
+ }
  try{
   if(backend===androidVoice)await androidVoiceStop;
   if(backend===desktop)await desktopVoiceStop;
@@ -861,6 +881,7 @@ async function checkAI(){
  try{
   const data=desktop?await desktop.status(aiProvider):await (await fetch('/api/status',{cache:'no-store'})).json();
   aiReady=!!data.configured&&!!desktop;
+ const isAndroidApp=window.Capacitor?.getPlatform?.()==='android';
  const hasLogin=aiProvider==='chatgpt'||aiProvider==='copilot';
  const noImage=['copilot','grok','claude','deepseek','askcodi'].includes(aiProvider);
  $('#login').hidden=desktop&&!hasLogin;$('#login').textContent=aiProvider==='copilot'?'Login Copilot':'Login ChatGPT';$('#chatgptLink').hidden=desktop&&aiProvider!=='chatgpt';$('#camera').disabled=noImage;
@@ -887,6 +908,12 @@ async function checkAI(){
   if(data.statusError){
    $('#aiStatus').textContent=(meta?.label||'ChatGPT')+' · status belum dapat dipastikan';
    $('#apiDetail').textContent='Pemeriksaan lokal belum berhasil. Tekan Periksa lagi; status ini belum membuktikan provider terputus atau memerlukan login.';
+  }
+  if(isAndroidApp&&!desktop){
+   aiReady=false;
+   $('#aiStatus').textContent='ChatGPT Android · integrasi belum tersedia';
+   $('#apiDetail').textContent='APK belum memiliki backend AI dan autentikasi Android. Login ChatGPT melalui browser tidak sama dengan akses API. Pilih jalur koneksi resmi sebelum mengirim percakapan.';
+   $('#chatNote').textContent='Mode Android saat ini hanya menjalankan perintah lokal; percakapan model belum tersambung.';
   }
  }catch{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';aiReady=false;}
 }
@@ -1334,7 +1361,7 @@ $('#agentMode').onchange=syncAgentMode;
 $('#agentForm').onsubmit=runDeveloperAgent;
 $('#audioMic').onclick=startMicrophoneVisual;$('#systemAudio').onclick=startSystemAudio;$('#stopAudio').onclick=stopReactiveAudio;$('#musicFile').onchange=e=>playMusic(e.target.files?.[0]);$('#musicPlayer').onended=stopReactiveAudio;
 $('#popup').onclick=()=>{const pop=window.open(location.origin+'/?popup=1','dudidam-presence','popup=yes,width=420,height=480,left='+Math.round((screen.width-420)/2)+',top='+Math.round((screen.height-480)/2));if(!pop)toast('Browser memblokir pop-up. Izinkan pop-up untuk situs ini.');else toast('Widget pop-up dibuka dengan permukaan transparan. Transparansi hingga menembus desktop tersedia di HumanALE god egine Desktop.');};
-$('#login').onclick=async()=>{if(!desktop){location.href='/signin-with-chatgpt?return_to=%2F';return;}$('#login').disabled=true;try{const r=await (aiProvider==='copilot'?desktop.loginCopilot():desktop.login());if(r.error)toast(r.error);else toast('Login selesai.');await checkAI();}catch{toast('Login belum selesai. Coba lagi.');}finally{$('#login').disabled=false;}};
+$('#login').onclick=async()=>{if(!desktop){toast('Login ChatGPT belum dapat menghubungkan model di APK Android. APK ini belum memiliki jalur autentikasi dan backend AI Android. Login chatgpt.com di browser tidak otomatis memberi akses API ke aplikasi.');return;}$('#login').disabled=true;try{const r=await (aiProvider==='copilot'?desktop.loginCopilot():desktop.login());if(r.error)toast(r.error);else toast('Login selesai.');await checkAI();}catch{toast('Login belum selesai. Coba lagi.');}finally{$('#login').disabled=false;}};
 $('#clickThrough').onclick=()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());desktop?.passthroughLock(true);toast('Tembus klik penuh aktif. Matikan dari ikon HumanALE god egine di tray Windows.');};$('#minimize').onclick=()=>panelOnly?desktop.closePanel():dismissAle('hide');$('#closeApp').onclick=()=>panelOnly?desktop.closePanel():dismissAle('hide');
 $('#memoryContextMode')?.addEventListener('change',()=>{desktopContextBridge?.setMode($('#memoryContextMode').value);updateDesktopMemoryContextUi();toast('Memory context: '+$('#memoryContextMode').selectedOptions[0].textContent+'.');});
 $('#memoryContextSource')?.addEventListener('change',async()=>{
