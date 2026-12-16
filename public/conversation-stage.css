@@ -163,10 +163,10 @@
   display:none !important;
 }
 .android-app-surface #presence{height:100dvh;min-height:100dvh;overflow:hidden}
-.android-app-surface #avatarArea{top:24%;width:min(94vw,430px);height:min(430px,44dvh)}
+.android-app-surface #avatarArea{top:24%;width:min(96vw,580px);height:min(580px,46dvh)}
 .android-app-surface #chatDialog.conversation-stage{
   display:flex !important;
-  position:absolute;left:10px;right:10px;top:49dvh;bottom:max(10px,env(safe-area-inset-bottom));
+  position:absolute;left:10px;right:10px;top:46.5dvh;bottom:max(10px,env(safe-area-inset-bottom));
   width:auto;height:auto;max-height:none;margin:0;transform:none;
   flex-direction:column;gap:0;padding:12px;
   border:1px solid rgba(133,218,246,.24);border-radius:19px;
