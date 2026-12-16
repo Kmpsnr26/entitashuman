@@ -957,10 +957,6 @@ async function connectAndroidSelectedProvider(){
  return connectAndroidIntegration(integration.id);
 }
 
-async function connectAndroidSelectedProvider(){
- const integrationId=aiProvider==='copilot'?'github-copilot':'openai';
- return connectAndroidIntegration(integrationId);
-}
 async function submitAndroidOpenCode(text){
  if(!androidOpenCode)throw new Error('Jembatan OpenCode tidak tersedia. APK perlu dibangun ulang.');
  if(!text)throw new Error('Pesan kosong.');
