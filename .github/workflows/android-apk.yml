@@ -1,5 +1,6 @@
 name: Build Android APK and secure bridge
 # Rebuild on the Android permission/runtime smoke-test revision.
+# Android UI smoke checks use the compact HumanALE popup settings action.
 
 on:
   workflow_dispatch:
