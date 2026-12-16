@@ -46,7 +46,23 @@ buildGradle=buildGradle
   .replace(/versionCode\s+\d+/,`versionCode ${versionCode}`)
   .replace(/versionName\s+["'][^"']+["']/,`versionName "${versionName}"`);
 
-await mkdir('android/app/src/main/res/xml',{recursive:true});\nawait writeFile(networkConfigPath,`<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<network-security-config>\n  <base-config cleartextTrafficPermitted=\"false\" />\n  <domain-config cleartextTrafficPermitted=\"true\">\n    <domain includeSubdomains=\"false\">127.0.0.1</domain>\n    <domain includeSubdomains=\"false\">localhost</domain>\n  </domain-config>\n</network-security-config>\n`);\nawait writeFile(manifestPath,manifest);
+await mkdir('android/app/src/main/res/xml',{recursive:true});
+await writeFile(networkConfigPath,`<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">127.0.0.1</domain>
+    <domain includeSubdomains="false">localhost</domain>
+  </domain-config>
+</network-security-config>
+`);
+manifest=manifest.replace(/<application\b[^>]*>/,tag=>{
+  let next=tag;
+  if(!next.includes('android:screenOrientation='))next=next.replace('android:theme="@style/AppTheme"','android:theme="@style/AppTheme" android:screenOrientation="unspecified"');
+  if(!next.includes('android:networkSecurityConfig='))next=next.replace('<application','<application android:networkSecurityConfig="@xml/humanale_network_security_config"');
+  return next;
+});
+await writeFile(manifestPath,manifest);
 await writeFile(buildGradlePath,buildGradle);
 await prepareAndroidVoice();
 console.log(`Android project prepared for HumanALE ${versionName} (${versionCode}) with camera/microphone/network access.`);
