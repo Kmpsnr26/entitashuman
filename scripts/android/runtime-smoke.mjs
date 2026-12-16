@@ -130,15 +130,10 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       }, 'usable HumanALE page');
       await screenshot('loaded');
     });
-    await check('Settings opens and closes through browser input', async () => {
-      // Runtime permissions are pre-granted by runtime-smoke.sh so system permission UI cannot steal focus.
-      // The Android stage uses the HumanALE popup as its primary compact interface.
-      // Open settings through the popup action rather than the nearly transparent desktop reveal affordance.
-      await click('#conversationSettings');
-      await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === true, 'settings dialog');
-      await screenshot('settings');
-      await click('#controls [data-close]');
-      await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === false, 'closed settings');
+    await check('Android interface exposes only the procedural face and conversation panel', async () => {
+      const ui = await evaluate(`(() => { const visible=s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&!!e.getClientRects().length&&getComputedStyle(e).display!=='none'}; return {android:document.documentElement.classList.contains('android-app-surface'),face:visible('#avatar'),chat:visible('#chatDialog'),composer:visible('#prompt'),send:visible('#send'),popup:visible('#assistantPopup'),reveal:visible('#reveal'),settings:visible('#controls'),actions:visible('.conversation-actions'),extraDialogs:[...document.querySelectorAll('dialog:not(#chatDialog)')].some(e=>getComputedStyle(e).display!=='none')}; })()`);
+      if (!ui.android || !ui.face || !ui.chat || !ui.composer || !ui.send || ui.popup || ui.reveal || ui.settings || ui.actions || ui.extraDialogs) throw new Error('Android UI is not reduced to face + chat: ' + JSON.stringify(ui));
+      await screenshot('minimal-face-chat');
     });
     await check('Local command produces an actual assistant response', async () => {
       await click('#prompt'); await cdp.call('Input.insertText', {text: 'bantuan'}); await click('#send');
