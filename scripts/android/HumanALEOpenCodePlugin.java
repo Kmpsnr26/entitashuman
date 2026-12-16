@@ -90,7 +90,7 @@ public class HumanALEOpenCodePlugin extends Plugin {
 
     private boolean validPath(String path) {
         if (path.length() > 512 || path.contains("..") || path.contains("\\") || path.contains("#")) return false;
-        return path.matches("/api/(info|provider|model|session(?:/[A-Za-z0-9_-]+(?:/(?:prompt|message|model|agent|wait))?)?|agent|integration(?:/[A-Za-z0-9._-]+(?:/connect/(?:oauth(?:/[A-Za-z0-9._-]+)?|command(?:/[A-Za-z0-9._-]+)?|key|external))?)?)");
+        return path.matches("/api/(info|provider|model|session(?:/[A-Za-z0-9_-]+(?:/(?:prompt|message|model|agent))?)?|experimental/session/[A-Za-z0-9_-]+/wait|agent|integration(?:/[A-Za-z0-9._-]+(?:/connect/(?:oauth(?:/[A-Za-z0-9._-]+)?|command(?:/[A-Za-z0-9._-]+)?|key|external))?)?)");
     }
 
     private String readBounded(InputStream stream) throws Exception {
