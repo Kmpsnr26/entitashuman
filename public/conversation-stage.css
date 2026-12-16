@@ -135,7 +135,6 @@
     font-size:10px;
     white-space:nowrap;
   }
-  .stage-surface .conversation-actions #conversationSettings,
   .stage-surface .conversation-actions #clear{display:none}
   .stage-surface .conversation-stage #micStatus,
   .stage-surface .conversation-stage #chatNote{display:none}
