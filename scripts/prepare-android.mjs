@@ -1,8 +1,9 @@
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {androidVersionFromPackageVersion} from './android-version.mjs';
 import {prepareAndroidVoice} from './android/prepare-voice.mjs';
 
 const manifestPath='android/app/src/main/AndroidManifest.xml';
+const networkConfigPath='android/app/src/main/res/xml/humanale_network_security_config.xml';
 const buildGradlePath='android/app/build.gradle';
 let manifest=await readFile(manifestPath,'utf8');
 let buildGradle=await readFile(buildGradlePath,'utf8');
@@ -45,7 +46,7 @@ buildGradle=buildGradle
   .replace(/versionCode\s+\d+/,`versionCode ${versionCode}`)
   .replace(/versionName\s+["'][^"']+["']/,`versionName "${versionName}"`);
 
-await writeFile(manifestPath,manifest);
+await mkdir('android/app/src/main/res/xml',{recursive:true});\nawait writeFile(networkConfigPath,`<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<network-security-config>\n  <base-config cleartextTrafficPermitted=\"false\" />\n  <domain-config cleartextTrafficPermitted=\"true\">\n    <domain includeSubdomains=\"false\">127.0.0.1</domain>\n    <domain includeSubdomains=\"false\">localhost</domain>\n  </domain-config>\n</network-security-config>\n`);\nawait writeFile(manifestPath,manifest);
 await writeFile(buildGradlePath,buildGradle);
 await prepareAndroidVoice();
 console.log(`Android project prepared for HumanALE ${versionName} (${versionCode}) with camera/microphone/network access.`);
