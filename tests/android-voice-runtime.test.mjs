@@ -81,8 +81,10 @@ const doubles={
  PluginCall oversized=new PluginCall("x".repeat(2001));plugin.speak(oversized);drain();check("INVALID_TEXT".equals(oversized.error),"text bound enforced");
  plugin.handleOnDestroy();drain();check(tts.shutdown,"destroy releases native TTS");
  TextToSpeech.networkOnly=true;HumanALEVoicePlugin missing=new HumanALEVoicePlugin();missing.load();drain();TextToSpeech.last.init.onInit(0);drain();
- PluginCall status=new PluginCall("");missing.status(status);drain();check(Boolean.FALSE.equals(status.value.get("configured"))&&"missingData".equals(status.value.get("reason")),"network-only voice has explicit missing-data status");
- PluginCall unavailable=new PluginCall("halo");missing.speak(unavailable);drain();check("MISSING_DATA".equals(unavailable.error),"network voice is never silently selected");missing.handleOnDestroy();drain();
+ PluginCall status=new PluginCall("");missing.status(status);drain();check(Boolean.TRUE.equals(status.value.get("configured"))&&"ready".equals(status.value.get("reason")),"network-only Indonesian voice is an available fallback");
+ check(Boolean.FALSE.equals(status.value.get("offline"))&&TextToSpeech.last.selected.isNetworkConnectionRequired(),"network fallback is explicitly marked online");
+ PluginCall networkSpeech=new PluginCall("halo");missing.speak(networkSpeech);drain();check(networkSpeech.resolved==0&&TextToSpeech.last.id!=null,"network voice starts speech");
+ TextToSpeech.last.complete(true);drain();check(networkSpeech.resolved==1,"network voice completes speech");missing.handleOnDestroy();drain();
  System.out.println("VOICE_RUNTIME_HARNESS_PASS");
  }
  }`
