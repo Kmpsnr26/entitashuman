@@ -2,7 +2,9 @@ package __APP_PACKAGE__;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Base64;\nimport android.content.Intent;\nimport android.net.Uri;
+import android.util.Base64;
+import android.content.Intent;
+import android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
