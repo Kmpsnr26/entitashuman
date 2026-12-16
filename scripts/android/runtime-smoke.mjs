@@ -134,7 +134,7 @@ export async function runAndroidRuntimeSmoke(base, directory) {
       // Runtime permissions are pre-granted by runtime-smoke.sh so system permission UI cannot steal focus.
       // The Android stage uses the HumanALE popup as its primary compact interface.
       // Open settings through the popup action rather than the nearly transparent desktop reveal affordance.
-      await click('button[data-popup-action="settings"]');
+      await click('#conversationSettings');
       await waitFor(() => evaluate(`document.querySelector('#controls')?.open`), value => value === true, 'settings dialog');
       await screenshot('settings');
       await click('#controls [data-close]');
