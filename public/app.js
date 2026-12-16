@@ -937,10 +937,9 @@ async function connectAndroidIntegration(integrationId){
  if(!start?.attemptID||!start?.url)throw new Error('OpenCode tidak mengembalikan detail OAuth yang lengkap.');
  const status=$('#openCodeStatus');
  if(status)status.textContent=(start.instructions||'Selesaikan login pada halaman yang dibuka.')+'\n'+(start.mode==='code'?'Kode login ditampilkan oleh OpenCode.':'');
- const opened=window.open(start.url,'_blank');
- if(!opened)toast('Buka tautan login ini dari notifikasi browser: '+start.url);
- else toast('Halaman login '+integration.name+' dibuka. Kembali ke HumanALE setelah selesai.');
- for(let attempt=0;attempt<90;attempt++){
+ await androidOpenCode.openExternal({url:start.url});
+  toast('Halaman login '+integration.name+' dibuka. Kembali ke HumanALE setelah selesai.');
+  for(let attempt=0;attempt<90;attempt++){
   await new Promise(resolve=>setTimeout(resolve,2000));
   const result=openCodeData(await androidOpenCodeCall('/api/integration/'+encodeURIComponent(integration.id)+'/connect/oauth/'+encodeURIComponent(start.attemptID)));
   if(result.status==='complete'){toast('Login '+integration.name+' berhasil.');await checkAndroidOpenCode();return true;}
@@ -963,13 +962,18 @@ async function submitAndroidOpenCode(text){
   localStorage.setItem('humanale-opencode-session',androidOpenCodeSessionId);
  }
  const sid=encodeURIComponent(androidOpenCodeSessionId);
+ const modelList=openCodeData(await androidOpenCodeCall('/api/model'));
+ const providerID=aiProvider==='copilot'?'github-copilot':'openai';
+ const model=Array.isArray(modelList)?modelList.find(item=>item.providerID===providerID):null;
+ if(!model)throw new Error('Model '+(aiProvider==='copilot'?'GitHub Copilot':'ChatGPT')+' belum tersedia. Periksa login akun di OpenCode.');
+ await androidOpenCodeCall('/api/session/'+sid+'/model','POST',{model:{providerID:model.providerID,id:model.id}});
  await androidOpenCodeCall('/api/session/'+sid+'/prompt','POST',{text});
  await androidOpenCodeCall('/api/experimental/session/'+sid+'/wait','POST');
  const result=openCodeData(await androidOpenCodeCall('/api/session/'+sid+'/message'));
  const messages=Array.isArray(result)?result:[];
- const last=[...messages].reverse().find(item=>item.info?.role==='assistant'||item.role==='assistant');
- const parts=last?.parts||last?.info?.parts||[];
- const answer=parts.filter(part=>part.type==='text'&&typeof part.text==='string').map(part=>part.text).join('\\n').trim();
+ const last=[...messages].reverse().find(item=>item.type==='assistant');
+ const content=last?.content||[];
+ const answer=content.filter(part=>part.type==='text'&&typeof part.text==='string').map(part=>part.text).join('\\n').trim();
  if(!answer)throw new Error('OpenCode selesai, tetapi belum mengembalikan teks balasan. Periksa sesi OpenCode di Termux.');
  history.push({role:'user',content:text},{role:'assistant',content:answer});history=history.slice(-20);
  panelChannel?.postMessage({type:'history',history});
