@@ -88,7 +88,27 @@ sha256sum "$apk" > "$evidence/apk-sha256.txt"
 sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
 avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
 stage='Install official Android system image'; diagnostic_file="$evidence/sdk-install.txt"
-timeout 360 "$sdkmanager" --install 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools' > "$evidence/sdk-install.txt" 2>&1
+# Hosted runners occasionally receive a truncated Android Emulator archive.
+# Retry the SDK package installation from a clean temporary download state before failing.
+sdk_install_ok=false
+for attempt in 1 2 3; do
+  if timeout 360 "$sdkmanager" --sdk_root="$sdk" --install 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools' > "$evidence/sdk-install-attempt-$attempt.txt" 2>&1; then
+    sdk_install_ok=true
+    cp "$evidence/sdk-install-attempt-$attempt.txt" "$evidence/sdk-install.txt"
+    break
+  fi
+  cat "$evidence/sdk-install-attempt-$attempt.txt" >> "$evidence/sdk-install-retries.txt"
+  if [ "$attempt" -lt 3 ]; then
+    echo "Android SDK installation attempt $attempt failed; retrying after clearing incomplete SDK downloads" | tee -a "$evidence/sdk-install-retries.txt"
+    rm -rf "$sdk/temp" "$sdk/.temp"
+    sleep 5
+  fi
+done
+if [ "$sdk_install_ok" != true ]; then
+  cat "$evidence/sdk-install-retries.txt" >&2 || true
+  echo 'Android SDK package installation failed after three attempts' >&2
+  exit 1
+fi
 stage='Acceleration capability'; diagnostic_file="$evidence/acceleration.txt"
 "$emulator" -accel-check > "$evidence/acceleration.txt" 2>&1
 acceleration_pass=true
@@ -122,6 +142,14 @@ adb_device shell settings put global transition_animation_scale 0
 adb_device shell settings put global animator_duration_scale 0
 adb_device shell input keyevent 82
 adb_device install -r "$apk" > "$evidence/install.txt" 2>&1
+# Pre-grant optional runtime permissions so Android permission UI cannot steal foreground focus during WebView interaction tests.
+# pm grant is harmlessly skipped when a permission is not declared by this APK.
+for permission in android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.POST_NOTIFICATIONS; do
+  if adb_device shell dumpsys package id.my.aleprinting.humanale | grep -q "$permission"; then
+    adb_device shell pm grant id.my.aleprinting.humanale "$permission" || { echo "Could not pre-grant $permission" >&2; exit 1; }
+  fi
+done
+adb_device shell am force-stop id.my.aleprinting.humanale
 adb_device logcat -c
 stage='Launch HumanALE activity'; diagnostic_file="$evidence/launch.txt"
 adb_device shell am start -W -n id.my.aleprinting.humanale/.MainActivity > "$evidence/launch.txt" 2>&1

@@ -12,6 +12,10 @@ import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
+const isAndroidApp=window.Capacitor?.getPlatform?.()==='android';
+const androidOpenCode=isAndroidApp?(window.Capacitor.Plugins?.HumanALEOpenCode||null):null;
+const androidSecureStore=isAndroidApp?(window.Capacitor.Plugins?.HumanALESecureStore||null):null;
+let androidOpenCodeSessionId=localStorage.getItem('humanale-opencode-session')||'';
 const robotVoicePlayer=createRobotVoicePlayer();
 let androidVoiceStop=Promise.resolve();
 let desktopVoiceStop=Promise.resolve();
@@ -97,6 +101,7 @@ function applyOwnerState(next={}){
  }
  if(password&&ownerState.unlocked)password.value='';
  if(confirm&&ownerState.unlocked)confirm.value='';
+ if(ownerState.unlocked&&$('#conversationEngine')?.value==='core')checkConversationEngine();
  return ownerState;
 }
 
@@ -546,7 +551,11 @@ const audioReactor=new AudioReactor(level=>{audioEnergy=level;syncFaceAudio();sy
  avatar.setEarSpectrum(bands);syncNaraHearing();
  if(panelOnly&&(Math.max(bands.low,bands.mid,bands.high)===0||performance.now()-lastBandsSent>80)){panelChannel?.postMessage({type:'ear-spectrum',bands});lastBandsSent=performance.now();}
 });
-if(desktop){document.body.classList.add('desktop');$('.desktop-actions').hidden=false;$('#providerRow').hidden=false;$('#provider').value=aiProvider;$('#popup').hidden=true;if(panelOnly)document.body.classList.add('detached-panel');updateDesktopMemoryContextUi();}else $('#systemAudio').hidden=true;
+ $('#providerRow').hidden=false;$('#androidOpenCodeSettings').hidden=false;
+ const providerControl=$('#provider');
+ for(const option of [...providerControl.options])if(!['chatgpt','copilot'].includes(option.value))option.remove();
+ if(!['chatgpt','copilot'].includes(aiProvider))aiProvider='chatgpt';
+ providerControl.value=aiProvider;
 if(popup){document.body.classList.add('popup-widget');$('#popup').hidden=true;}
 function applyAvatarSize(value){
  const size=Math.max(180,Math.min(540,Number(value)||DEFAULT_AVATAR_SIZE));
@@ -757,6 +766,26 @@ async function speakLocal(text,style=voiceStyle){
  const backend=desktop?.synthesize?desktop:androidVoice;
  if(!backend){setMicStatus('Voice Bahasa Indonesia belum tersedia. Balasan tampil sebagai teks.');stopSpeech();return;}
  state('Menyiapkan suara Indonesia…');
+ if(backend===androidVoice){
+  try{
+   await androidVoiceStop;
+   if(generation!==speechGeneration)return;
+   ttsActive=true;ttsEnergy=.35;syncFaceAudio();state('Berbicara · Bahasa Indonesia');
+   setMicStatus('Suara langsung dari mesin TTS Android.');
+   if($('#voiceStatus'))$('#voiceStatus').textContent='Mesin suara Android sedang berbicara.';
+   await androidVoice.speak({text:text.slice(0,2000),style:'natural'});
+   if(generation===speechGeneration)stopSpeech();
+  }catch(error){
+   if(generation!==speechGeneration)return;
+   ttsActive=false;ttsEnergy=0;syncFaceAudio();
+   const detail=error?.message||'Mesin TTS Android gagal mengeluarkan suara.';
+   setMicStatus(detail+' Periksa mesin Text-to-speech dan volume media.');
+   if($('#voiceStatus'))$('#voiceStatus').textContent=detail;
+   if(speakNativeIndonesian(text,style))return;
+   stopSpeech();
+  }
+  return;
+ }
  try{
   if(backend===androidVoice)await androidVoiceStop;
   if(backend===desktop)await desktopVoiceStop;
@@ -823,6 +852,13 @@ async function startSystemAudio(){if(audioMode==='system'){stopReactiveAudio();r
 async function playMusic(file){if(!file)return;stopReactiveAudio();const player=$('#musicPlayer');try{musicUrl=URL.createObjectURL(file);player.src=musicUrl;player.hidden=false;await audioReactor.useElement(player);await player.play();updateAudioUi('music','Musik bereaksi');}catch{stopReactiveAudio();toast('File audio tidak dapat diputar. Pilih MP3, WAV, atau format yang didukung.');}}
 function message(text,role='assistant',say=true,broadcast=true){const a=document.createElement('article');a.className='message '+role;const b=document.createElement('b');b.textContent=role==='assistant'?'HUMANALE GOD ENGINE':'KAMU';const p=document.createElement('p');p.textContent=text;a.append(b,p);$('#messages').append(a);$('#messages').scrollTop=$('#messages').scrollHeight;if(role==='assistant'){$('#bubble').textContent=text;$('#bubble').hidden=!panelOnly&&$('#chatDialog').open;clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>$('#bubble').hidden=true,15000);if(emotionChoice==='auto')applyEmotion(emotionFromText(text),broadcast);if(say)speak(text);}if(broadcast)panelChannel?.postMessage({type:'message',text,role});}
 async function submit(text,image){text=text.trim();if(!text||busy)return;message(text,'user',false);const cmd=!image&&parseCommand(text);if(cmd){let answer='';if(['blink','nod','shake'].includes(cmd)){avatar.trigger(cmd);answer={blink:'Saya berkedip.',nod:'Baik, saya mengangguk.',shake:'Saya menggelengkan kepala.'}[cmd];}if(cmd==='stop'){stopSpeech();stopListening();answer='Baik. Suara dihentikan.';}if(cmd==='hello'){avatar.trigger('nod');answer='Halo, saya HumanALE god egine. Saya mendengarkan.';}if(cmd==='help')answer='Klik kanan atau tekan H untuk kontrol, Enter untuk percakapan. B berkedip, N mengangguk, G menggeleng, M mikrofon, R tengahkan. Tombol 1 sampai 5 mengganti gaya biner dan neural. Ukuran avatar dapat diatur dari kontrol. Seret wajah untuk memindahkan.';if(cmd==='time')answer='Sekarang pukul '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.';if(cmd==='date')answer='Hari ini '+new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';if(cmd==='pet'){document.querySelectorAll('dialog[open]').forEach(d=>d.close());answer='Panel disembunyikan.';}message(answer,'assistant',cmd!=='stop');return;}
+ if(isAndroidApp){
+  busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Menghubungkan OpenCode…');
+  try{if(image)throw new Error('Pengiriman foto belum diaktifkan pada konektor OpenCode Android.');await submitAndroidOpenCode(text);}
+  catch(error){message(error?.message||'OpenCode gagal memproses pesan.','assistant',false);}
+  finally{busy=false;$('#send').disabled=false;$('#look').disabled=false;if(!avatar.speaking&&!listening)state();}
+  return;
+ }
  if(!desktop){message('Login Sites hanya mengenali akun. Untuk percakapan model gunakan HumanALE god egine Desktop.','assistant',false);return;}
  if(!image&&isExplicitProjectWorkRequest(text)){
   busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Memeriksa executor CLI…');$('#liveText').textContent='Memeriksa kesiapan Mode Kerja dan koneksi agent…';
@@ -840,15 +876,130 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
   }
   return;
  }
+ if(desktop&&$('#conversationEngine')?.value==='core'){
+  busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;avatar.thinking=true;state('HumanALE Core sedang berpikir…');$('#liveText').textContent='Memproses pesan melalui Autonomous Core…';
+  try{
+   const result=await desktop.coreChat({message:text,sessionId:'face-chat'});
+   if(result?.error)throw new Error(result.error);
+   history.push({role:'user',content:text},{role:'assistant',content:result.answer});history=history.slice(-10);
+   panelChannel?.postMessage({type:'history',history});message(result.answer);
+  }catch(error){message(error?.message||'HumanALE Core gagal memproses pesan.','assistant',false);}
+  finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
+  return;
+ }
  if(!aiReady){const missing={copilot:'GitHub Copilot CLI belum tersedia. Pasang dan login Copilot, lalu tekan Periksa lagi.',openai:'OpenAI API belum aktif. Atur OPENAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',grok:'Grok belum aktif. Atur XAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',gemini:'Gemini belum aktif. Atur GEMINI_API_KEY atau GOOGLE_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',claude:'Claude belum aktif. Atur ANTHROPIC_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',deepseek:'DeepSeek belum aktif. Atur DEEPSEEK_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',askcodi:'AskCodi belum aktif. Atur ASKCODI_API_KEY dan ASKCODI_MODEL, buka ulang HumanALE god egine, lalu tekan Periksa lagi.'}[aiProvider]||'Silakan pilih Login ChatGPT pada kontrol avatar, selesaikan login di browser, lalu Periksa lagi.';message(missing,'assistant',false);return;}
  busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Berpikir…');const providerName={copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok',gemini:'Gemini',claude:'Claude',deepseek:'DeepSeek',askcodi:'AskCodi'}[aiProvider]||'ChatGPT';$('#liveText').textContent=providerName+' sedang merespons…';
  try{const memoryContext=await prepareEffectiveMemoryContext(text,'reasoner');const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);}
  catch(e){message(e.message||('Koneksi '+providerName+' gagal. Coba lagi.'),'assistant',false);}finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
 }
+async function androidSecureGet(key){
+ if(!androidSecureStore)return '';
+ const result=await androidSecureStore.get({key});
+ return result?.found?String(result.value||''):'';
+}
+async function androidOpenCodeCall(path,method='GET',payload=null){
+ if(!androidOpenCode)throw new Error('Plugin OpenCode Android belum terpasang pada APK ini.');
+ const base=String($('#openCodeBaseUrl')?.value||localStorage.getItem('humanale-opencode-url')||'http://127.0.0.1:4096').trim().replace(/\/$/,'');
+ if(!/^http:\/\/(127\.0\.0\.1|localhost):[0-9]{4,5}$/.test(base))throw new Error('Alamat harus berupa http://127.0.0.1:PORT atau localhost.');
+ localStorage.setItem('humanale-opencode-url',base);
+ const password=await androidSecureGet('opencode.server.password');
+ const response=await androidOpenCode.request({baseUrl:base,path,method,password,body:payload?JSON.stringify(payload):''});
+ let data={};try{data=response.body?JSON.parse(response.body):{};}catch{data={message:response.body||'Respons OpenCode tidak terbaca.'};}
+ if(!response.ok)throw new Error(data.message||data.error||response.error||('OpenCode HTTP '+response.status));
+ return data;
+}
+function openCodeData(result){return result?.data??result;}
+async function checkAndroidOpenCode(){
+ if(!isAndroidApp)return;
+ const status=$('#openCodeStatus');
+ try{
+  const info=await androidOpenCodeCall('/api/info');
+  const integrations=openCodeData(await androidOpenCodeCall('/api/integration'));
+  const list=Array.isArray(integrations)?integrations:[];
+  const wanted=aiProvider==='copilot'?['github-copilot','copilot']:['openai'];
+  const integration=list.find(item=>wanted.includes(String(item.id).toLowerCase())||wanted.some(key=>String(item.name||'').toLowerCase().includes(key)));
+  const connected=Boolean(integration?.connections?.some(connection=>connection.type==='credential'||connection.type==='env'));
+  const label=aiProvider==='copilot'?'GitHub Copilot':'ChatGPT';
+  $('#aiStatus').textContent=label+' · '+(connected?'akun tersambung':'belum login');
+  $('#apiDetail').textContent='OpenCode '+(info.version||'server aktif')+' · Termux lokal · '+(connected?'provider terhubung':'hubungkan akun melalui tombol login');
+  $('#chatNote').textContent='HumanALE Android → OpenCode Termux → '+label+'. Suara Android tetap berjalan terpisah.';
+  if(status)status.textContent='Terhubung ke OpenCode. '+(connected?label+' sudah tersambung.':'Server siap; akun '+label+' belum tersambung.');
+  $('#login').hidden=false;$('#login').textContent=connected?'Periksa akun '+label:'Login '+label;
+  $('#camera').disabled=true;
+  return {connected,integration,integrations:list};
+ }catch(error){
+  $('#aiStatus').textContent='OpenCode · tidak terhubung';
+  $('#apiDetail').textContent=error?.message||'Pastikan opencode serve aktif di Termux.';
+  $('#chatNote').textContent='Percakapan model memerlukan OpenCode aktif di Termux.';
+  if(status)status.textContent=error?.message||'OpenCode belum aktif.';
+  $('#login').hidden=false;$('#login').textContent='Hubungkan OpenCode';
+  return {connected:false,error};
+ }
+}
+async function connectAndroidIntegration(integrationId){
+ const integrations=openCodeData(await androidOpenCodeCall('/api/integration'));
+ const list=Array.isArray(integrations)?integrations:[];
+ const integration=list.find(item=>item.id===integrationId||String(item.name||'').toLowerCase().includes(integrationId));
+ if(!integration)throw new Error('Integrasi '+integrationId+' tidak ditemukan pada server OpenCode. Perbarui OpenCode di Termux.');
+ const methods=(integration.methods||[]).filter(method=>method.type==='oauth');
+ if(!methods.length)throw new Error('OpenCode tidak menyediakan metode OAuth untuk '+integration.name+'.');
+ const preferred=methods.find(method=>/chatgpt|codex|device|github/i.test(method.label||''))||methods[0];
+ const start=openCodeData(await androidOpenCodeCall('/api/integration/'+encodeURIComponent(integration.id)+'/connect/oauth','POST',{methodID:preferred.id}));
+ if(!start?.attemptID||!start?.url)throw new Error('OpenCode tidak mengembalikan detail OAuth yang lengkap.');
+ const status=$('#openCodeStatus');
+ if(status)status.textContent=(start.instructions||'Selesaikan login pada halaman yang dibuka.')+'\n'+(start.mode==='code'?'Kode login ditampilkan oleh OpenCode.':'');
+ await androidOpenCode.openExternal({url:start.url});
+  toast('Halaman login '+integration.name+' dibuka. Kembali ke HumanALE setelah selesai.');
+  for(let attempt=0;attempt<90;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,2000));
+  const result=openCodeData(await androidOpenCodeCall('/api/integration/'+encodeURIComponent(integration.id)+'/connect/oauth/'+encodeURIComponent(start.attemptID)));
+  if(result.status==='complete'){toast('Login '+integration.name+' berhasil.');await checkAndroidOpenCode();return true;}
+  if(result.status==='failed')throw new Error(result.message||'Login OAuth gagal.');
+  if(result.status==='expired')throw new Error('Kode login kedaluwarsa. Silakan mulai login lagi.');
+ }
+ throw new Error('Login belum terkonfirmasi. Periksa kembali status akun.');
+}
+async function connectAndroidSelectedProvider(){
+ const integrations=openCodeData(await androidOpenCodeCall('/api/integration'));
+ const list=Array.isArray(integrations)?integrations:[];
+ const wanted=aiProvider==='copilot'?'copilot':'openai';
+ const integration=list.find(item=>String(item.id||'').toLowerCase().includes(wanted)||String(item.name||'').toLowerCase().includes(wanted));
+ if(!integration)throw new Error('Integrasi '+(aiProvider==='copilot'?'GitHub Copilot':'OpenAI/ChatGPT')+' tidak tersedia. Perbarui OpenCode di Termux.');
+ return connectAndroidIntegration(integration.id);
+}
+
+async function submitAndroidOpenCode(text){
+ if(!androidOpenCode)throw new Error('Jembatan OpenCode tidak tersedia. APK perlu dibangun ulang.');
+ if(!text)throw new Error('Pesan kosong.');
+ if(!androidOpenCodeSessionId){
+  const created=openCodeData(await androidOpenCodeCall('/api/session','POST',{title:'HumanALE Android'}));
+  androidOpenCodeSessionId=created.id||created.sessionID||'';
+  if(!androidOpenCodeSessionId)throw new Error('OpenCode tidak mengembalikan ID sesi.');
+  localStorage.setItem('humanale-opencode-session',androidOpenCodeSessionId);
+ }
+ const sid=encodeURIComponent(androidOpenCodeSessionId);
+ const modelList=openCodeData(await androidOpenCodeCall('/api/model'));
+ const providerID=aiProvider==='copilot'?'github-copilot':'openai';
+ const model=Array.isArray(modelList)?modelList.find(item=>item.providerID===providerID):null;
+ if(!model)throw new Error('Model '+(aiProvider==='copilot'?'GitHub Copilot':'ChatGPT')+' belum tersedia. Periksa login akun di OpenCode.');
+ await androidOpenCodeCall('/api/session/'+sid+'/model','POST',{model:{providerID:model.providerID,id:model.id}});
+ await androidOpenCodeCall('/api/session/'+sid+'/prompt','POST',{text});
+ await androidOpenCodeCall('/api/experimental/session/'+sid+'/wait','POST');
+ const result=openCodeData(await androidOpenCodeCall('/api/session/'+sid+'/message'));
+ const messages=Array.isArray(result)?result:[];
+ const last=[...messages].reverse().find(item=>item.type==='assistant');
+ const content=last?.content||[];
+ const answer=content.filter(part=>part.type==='text'&&typeof part.text==='string').map(part=>part.text).join('\n').trim();
+ if(!answer)throw new Error('OpenCode selesai, tetapi belum mengembalikan teks balasan. Periksa sesi OpenCode di Termux.');
+ history.push({role:'user',content:text},{role:'assistant',content:answer});history=history.slice(-20);
+ panelChannel?.postMessage({type:'history',history});
+ message(answer);
+}
 async function checkAI(){
  try{
   const data=desktop?await desktop.status(aiProvider):await (await fetch('/api/status',{cache:'no-store'})).json();
   aiReady=!!data.configured&&!!desktop;
+ const isAndroidApp=window.Capacitor?.getPlatform?.()==='android';
  const hasLogin=aiProvider==='chatgpt'||aiProvider==='copilot';
  const noImage=['copilot','grok','claude','deepseek','askcodi'].includes(aiProvider);
  $('#login').hidden=desktop&&!hasLogin;$('#login').textContent=aiProvider==='copilot'?'Login Copilot':'Login ChatGPT';$('#chatgptLink').hidden=desktop&&aiProvider!=='chatgpt';$('#camera').disabled=noImage;
@@ -876,9 +1027,71 @@ async function checkAI(){
    $('#aiStatus').textContent=(meta?.label||'ChatGPT')+' · status belum dapat dipastikan';
    $('#apiDetail').textContent='Pemeriksaan lokal belum berhasil. Tekan Periksa lagi; status ini belum membuktikan provider terputus atau memerlukan login.';
   }
+  if(isAndroidApp&&!desktop){
+   aiReady=false;
+   $('#aiStatus').textContent='ChatGPT Android · integrasi belum tersedia';
+   $('#apiDetail').textContent='APK belum memiliki backend AI dan autentikasi Android. Login ChatGPT melalui browser tidak sama dengan akses API. Pilih jalur koneksi resmi sebelum mengirim percakapan.';
+   $('#chatNote').textContent='Mode Android saat ini hanya menjalankan perintah lokal; percakapan model belum tersambung.';
+  }
  }catch{$('#aiStatus').textContent='Status belum tersedia';$('#apiDetail').textContent='Periksa koneksi lalu coba lagi.';aiReady=false;}
 }
 let latestAgentStatus=null,selectedDeveloperAgentId='';
+let pendingCoreProject=null;
+async function loadHumanALEWorkspace(){
+ if(!desktop)return;
+ const status=$('#coreWorkspaceStatus'),agents=$('#coreAgentList'),projects=$('#coreProjectList');
+ status.textContent='Memeriksa Core…';agents.replaceChildren();projects.replaceChildren();
+ try{
+  const [coreStatus,agentResult,projectResult]=await Promise.all([desktop.coreStatus(),desktop.coreAgents(),desktop.coreProjects()]);
+  if(coreStatus?.error)throw new Error(coreStatus.error);
+  if(agentResult?.error)throw new Error(agentResult.error);
+  if(projectResult?.error)throw new Error(projectResult.error);
+  status.textContent='Core '+coreStatus.version+' · '+(coreStatus.mode==='provider-connected'?'Model terhubung':'Fallback lokal')+' · '+(projectResult.projects?.length||0)+' proyek';
+  for(const item of agentResult.agents||[]){
+   const card=document.createElement('article');card.className='core-mini-card';
+   const name=document.createElement('strong');name.textContent=item.id;
+   const detail=document.createElement('p');detail.textContent=item.description||'Agent HumanALE';
+   card.append(name,detail);agents.append(card);
+  }
+  if(!agents.childElementCount){const empty=document.createElement('p');empty.className='fine';empty.textContent='Belum ada agent terdaftar.';agents.append(empty);}
+  for(const item of projectResult.projects||[]){
+   const card=document.createElement('article');card.className='core-mini-card';
+   const name=document.createElement('strong');name.textContent=item.name;
+   const detail=document.createElement('p');detail.textContent=item.path;
+   card.append(name,detail);projects.append(card);
+  }
+  if(!projects.childElementCount){const empty=document.createElement('p');empty.className='fine';empty.textContent='Belum ada proyek di workspace Core.';projects.append(empty);}
+ }catch(error){status.textContent=error?.message||'Core Workspace belum dapat dimuat.';}
+}
+function resetCoreProjectConfirmation(){
+ pendingCoreProject=null;$('#coreProjectConfirm').hidden=true;$('#coreProjectPrepare').hidden=false;
+}
+async function prepareCoreProject(event){
+ event.preventDefault();const name=$('#coreProjectName').value.trim(),description=$('#coreProjectDescription').value.trim();
+ if(!name)return;
+ $('#coreProjectPrepare').disabled=true;$('#coreProjectStatus').textContent='Memvalidasi nama dan lokasi proyek…';
+ try{
+  const result=await desktop.coreCreateProject({name,description,confirmed:false});
+  if(result?.error)throw new Error(result.error);
+  if(!result?.requiresConfirmation)throw new Error('Core tidak mengembalikan permintaan konfirmasi yang valid.');
+  pendingCoreProject={name,description};
+  $('#coreProjectPrepare').hidden=true;$('#coreProjectConfirm').hidden=false;
+  $('#coreProjectStatus').textContent='Konfirmasi: HumanALE akan membuat folder "'+name+'" dan README.md di workspace privat aplikasi. Tidak ada file lain yang akan diubah.';
+ }catch(error){$('#coreProjectStatus').textContent=error?.message||'Tidak dapat menyiapkan proyek.';}
+ finally{$('#coreProjectPrepare').disabled=false;}
+}
+async function confirmCoreProject(){
+ if(!pendingCoreProject)return;
+ const requested={...pendingCoreProject};$('#coreProjectConfirm').disabled=true;$('#coreProjectStatus').textContent='Membuat proyek setelah konfirmasi…';
+ try{
+  const result=await desktop.coreCreateProject({...requested,confirmed:true});
+  if(result?.error)throw new Error(result.error);
+  if(!result?.created)throw new Error('Core belum mengonfirmasi pembuatan proyek.');
+  $('#coreProjectStatus').textContent='Proyek "'+result.name+'" berhasil dibuat.';
+  $('#coreProjectName').value='';$('#coreProjectDescription').value='';resetCoreProjectConfirmation();await loadHumanALEWorkspace();
+ }catch(error){$('#coreProjectStatus').textContent=error?.message||'Pembuatan proyek gagal.';}
+ finally{$('#coreProjectConfirm').disabled=false;}
+}
 async function loadAgents(){
  if(!desktop)return;
  const list=$('#agentList'),select=$('#agentSelect');
@@ -1207,6 +1420,7 @@ const area=$('#avatarArea');
 area.onpointerdown=e=>{if(transitioning()||e.button!==0)return;area.setPointerCapture(e.pointerId);drag={x:e.screenX,y:e.screenY,ox:offset.x,oy:offset.y,moved:false,lastX:e.screenX,lastY:e.screenY};};
 area.onpointermove=e=>{const r=area.getBoundingClientRect(),pointer={x:Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1)),y:Math.max(-1,Math.min(1,(e.clientY-r.top)/r.height*2-1))};avatar.pointer=pointer;avatar.pointerActive=true;avatar.gazePointer=pointer;avatar.gazeActive=true;if(drag){if(Math.hypot(e.screenX-drag.x,e.screenY-drag.y)>4)drag.moved=true;if(drag.moved){if(desktop){desktop.move({dx:e.screenX-drag.lastX,dy:e.screenY-drag.lastY});}else{offset={x:Math.max(-innerWidth*.35,Math.min(innerWidth*.35,drag.ox+e.screenX-drag.x)),y:Math.max(-innerHeight*.35,Math.min(innerHeight*.35,drag.oy+e.screenY-drag.y))};area.style.translate=offset.x+'px '+offset.y+'px';}drag.lastX=e.screenX;drag.lastY=e.screenY;}}};
 area.onpointerup=e=>{if(drag&&!drag.moved){const region=avatar.pickBrainRegion?.(e.clientX,e.clientY);if(region){avatar.selectBrainRegion?.(region);toast('NARA · '+region.replaceAll('_',' '));}else avatar.trigger('blink');}drag=null;if(area.hasPointerCapture(e.pointerId))area.releasePointerCapture(e.pointerId);};area.onpointercancel=()=>drag=null;area.onpointerleave=()=>{if(!drag){avatar.pointerActive=false;avatar.pointer={x:0,y:0};if(!desktop){avatar.gazeActive=false;avatar.gazePointer={x:0,y:0};}}};area.onwheel=e=>{e.preventDefault();const current=Number(avatar.zoomTarget)||1;applyBrainZoom(current*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0018));};area.oncontextmenu=e=>{e.preventDefault();showDialog('#controls');};area.ondblclick=()=>showDialog('#controls');
+$('#androidSettingsToggle')?.addEventListener('click',()=>showDialog('#controls'));
 $('#reveal').onclick=()=>showDialog('#controls');$('#chat').onclick=()=>showDialog('#chatDialog');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panelOnly?desktop.closePanel():b.closest('dialog').close());document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{avatar.trigger(b.dataset.action);if(panelOnly)panelChannel?.postMessage({type:'action',action:b.dataset.action});});document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#avatarSize').oninput=e=>applyAvatarSize(e.target.value);
 $('#brainZoom').oninput=e=>applyBrainZoom(e.target.value);
@@ -1231,17 +1445,49 @@ function changeWakeEnabled(enabled){wakeEnabled=Boolean(enabled);if(desktop&&!pa
 $('#wakeToggle').onchange=e=>{if(panelOnly){panelChannel?.postMessage({type:'wake-toggle',enabled:e.target.checked});return;}changeWakeEnabled(e.target.checked);};
 $('#camera').onclick=toggleCamera;
 $('#center').onclick=center;
-$('#refreshStatus').onclick=()=>{checkAI();refreshCloudMemoryStatus();};
-$('#provider').onchange=e=>{aiProvider=['chatgpt',...apiProviders].includes(e.target.value)?e.target.value:'chatgpt';localStorage.setItem('dudidam-provider',aiProvider);history=[];stopCamera();setPersona(aiProvider);checkAI();};
-$('#agentHub').onclick=async()=>{if(!desktop)return;showDialog('#agentDialog');await loadAgents();};
+$('#refreshStatus').onclick=()=>{checkConversationEngine();refreshCloudMemoryStatus();};
+if(isAndroidApp){
+ $('#providerRow').hidden=false;$('#androidOpenCodeSettings').hidden=false;$('#provider').value=aiProvider==='copilot'?'copilot':'chatgpt';
+ $('#openCodeBaseUrl').value=localStorage.getItem('humanale-opencode-url')||'http://127.0.0.1:4096';
+ $('#openCodePassword').value='';
+ $('#openCodeCheck').onclick=async()=>{const value=$('#openCodePassword').value;if(value&&androidSecureStore){await androidSecureStore.set({key:'opencode.server.password',value});$('#openCodePassword').value='';}await checkAndroidOpenCode();};
+ $('#githubConnect').onclick=async()=>{try{await connectAndroidIntegration('github');}catch(error){toast(error?.message||'Integrasi GitHub belum tersedia pada OpenCode ini.');}};
+ $('#openCodeBaseUrl').addEventListener('change',()=>localStorage.setItem('humanale-opencode-url',$('#openCodeBaseUrl').value.trim()));
+}
+$('#provider').onchange=e=>{aiProvider=['chatgpt','copilot',...apiProviders].includes(e.target.value)?e.target.value:'chatgpt';localStorage.setItem('dudidam-provider',aiProvider);history=[];stopCamera();setPersona(aiProvider);checkAI();};
+$('#conversationEngine').value=localStorage.getItem('dudidam-conversation-engine')==='core'?'core':'provider';
+async function checkConversationEngine(){
+ if($('#conversationEngine').value!=='core'){checkAI();return;}
+ if(!desktop){$('#aiStatus').textContent='HumanALE Core tersedia di Desktop';$('#apiDetail').textContent='Buka aplikasi desktop untuk menggunakan Autonomous Core.';return;}
+ try{
+  const data=await desktop.coreStatus();
+  if(data?.error)throw new Error(data.error);
+  $('#aiStatus').textContent='HumanALE Core · '+(data.mode==='provider-connected'?'model terhubung':'mode lokal aktif');
+  $('#apiDetail').textContent='Percakapan diproses oleh Core HumanALE. Memori lokal tersimpan di data aplikasi desktop.';
+  $('#chatNote').textContent=data.mode==='provider-connected'?'HumanALE Autonomous Core · model endpoint terkonfigurasi.':'HumanALE Autonomous Core · fallback lokal aktif; konfigurasi endpoint model untuk penalaran bahasa penuh.';
+  $('#login').hidden=true;$('#chatgptLink').hidden=true;$('#camera').disabled=true;
+  $('#personaBadge').textContent='HUMANALE AUTONOMOUS CORE';
+ }catch(error){
+  $('#aiStatus').textContent='HumanALE Core · belum siap';
+  $('#apiDetail').textContent=error?.message||'Core belum dapat diakses.';
+ }
+}
+$('#conversationEngine').onchange=()=>{localStorage.setItem('dudidam-conversation-engine',$('#conversationEngine').value);history=[];stopCamera();if($('#conversationEngine').value==='core')checkConversationEngine();else{setPersona(aiProvider);checkAI();}};
+
+$('#agentHub').onclick=async()=>{if(!desktop)return;showDialog('#agentDialog');await Promise.all([loadAgents(),loadHumanALEWorkspace()]);};
 $('#agentRefresh').onclick=loadAgents;
+$('#coreWorkspaceRefresh').onclick=loadHumanALEWorkspace;
+$('#coreProjectForm').onsubmit=prepareCoreProject;
+$('#coreProjectConfirm').onclick=confirmCoreProject;
+$('#coreProjectName').addEventListener('input',resetCoreProjectConfirmation);
+$('#coreProjectDescription').addEventListener('input',resetCoreProjectConfirmation);
 $('#projectPick').onclick=chooseProjectFolder;
 $('#agentSelect').onchange=()=>{selectedDeveloperAgentId=$('#agentSelect').value;syncAgentMode();};
 $('#agentMode').onchange=syncAgentMode;
 $('#agentForm').onsubmit=runDeveloperAgent;
 $('#audioMic').onclick=startMicrophoneVisual;$('#systemAudio').onclick=startSystemAudio;$('#stopAudio').onclick=stopReactiveAudio;$('#musicFile').onchange=e=>playMusic(e.target.files?.[0]);$('#musicPlayer').onended=stopReactiveAudio;
 $('#popup').onclick=()=>{const pop=window.open(location.origin+'/?popup=1','dudidam-presence','popup=yes,width=420,height=480,left='+Math.round((screen.width-420)/2)+',top='+Math.round((screen.height-480)/2));if(!pop)toast('Browser memblokir pop-up. Izinkan pop-up untuk situs ini.');else toast('Widget pop-up dibuka dengan permukaan transparan. Transparansi hingga menembus desktop tersedia di HumanALE god egine Desktop.');};
-$('#login').onclick=async()=>{if(!desktop){location.href='/signin-with-chatgpt?return_to=%2F';return;}$('#login').disabled=true;try{const r=await (aiProvider==='copilot'?desktop.loginCopilot():desktop.login());if(r.error)toast(r.error);else toast('Login selesai.');await checkAI();}catch{toast('Login belum selesai. Coba lagi.');}finally{$('#login').disabled=false;}};
+$('#login').onclick=async()=>{if(isAndroidApp){$('#login').disabled=true;try{const secret=$('#openCodePassword')?.value||'';if(secret&&androidSecureStore){await androidSecureStore.set({key:'opencode.server.password',value:secret});$('#openCodePassword').value='';}await connectAndroidSelectedProvider();}catch(error){toast(error?.message||'Login provider belum selesai.');}finally{$('#login').disabled=false;}return;}if(!desktop){toast('Login model hanya tersedia setelah backend terhubung.');return;}$('#login').disabled=true;try{const r=await (aiProvider==='copilot'?desktop.loginCopilot():desktop.login());if(r.error)toast(r.error);else toast('Login selesai.');await checkAI();}catch{toast('Login belum selesai. Coba lagi.');}finally{$('#login').disabled=false;}};
 $('#clickThrough').onclick=()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());desktop?.passthroughLock(true);toast('Tembus klik penuh aktif. Matikan dari ikon HumanALE god egine di tray Windows.');};$('#minimize').onclick=()=>panelOnly?desktop.closePanel():dismissAle('hide');$('#closeApp').onclick=()=>panelOnly?desktop.closePanel():dismissAle('hide');
 $('#memoryContextMode')?.addEventListener('change',()=>{desktopContextBridge?.setMode($('#memoryContextMode').value);updateDesktopMemoryContextUi();toast('Memory context: '+$('#memoryContextMode').selectedOptions[0].textContent+'.');});
 $('#memoryContextSource')?.addEventListener('change',async()=>{
@@ -1349,4 +1595,4 @@ window.dudidamAvatar=Object.freeze({
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPassthrough(true);suspendWakeListening('ALE · wake mic dijeda');stopListening(false);stopSpeech(false);stopCamera();stopReactiveAudio();}else resumeWakeSoon(500);});
 window.addEventListener('pagehide',()=>{setPassthrough(true);wakeEnabled=false;suspendWakeListening('ALE · wake mic berhenti');stopListening(false);stopSpeech(false);stopCamera();stopReactiveAudio();assistantPopup.destroy?.();avatar.destroy?.();themeObserver.disconnect();systemThemeQuery.removeEventListener?.('change',syncSystemTheme);});
-applyBrainZoom(1,false);refreshIndonesianVoices();if(window.speechSynthesis){speechSynthesis.addEventListener?.('voiceschanged',refreshIndonesianVoices);}if(desktop)setPassthrough(true);setPersona(aiProvider);checkAI();if(desktop){refreshCloudMemoryStatus();setWakeStatus(!SR?'ALE · SpeechRecognition tidak tersedia':wakeEnabled?'ALE · menyalakan wake mic…':'ALE · wake mic nonaktif',false);if(wakeEnabled)startWakeListening();}
+applyBrainZoom(1,false);refreshIndonesianVoices();if(window.speechSynthesis){speechSynthesis.addEventListener?.('voiceschanged',refreshIndonesianVoices);}if(desktop)setPassthrough(true);setPersona(aiProvider);if(desktop&&$('#conversationEngine').value==='core')checkConversationEngine();else checkAI();if(desktop){refreshCloudMemoryStatus();setWakeStatus(!SR?'ALE · SpeechRecognition tidak tersedia':wakeEnabled?'ALE · menyalakan wake mic…':'ALE · wake mic nonaktif',false);if(wakeEnabled)startWakeListening();}

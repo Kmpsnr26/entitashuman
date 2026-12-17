@@ -17,10 +17,11 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.Set;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Local Indonesian TTS. No network voice or microphone permission is used. */
+/** Android Indonesian TTS. Prefers an installed local voice, then uses the system id-ID language fallback. */
 @CapacitorPlugin(name = "HumanALEVoice")
 public class HumanALEVoicePlugin extends Plugin {
     private static final int MAX_TEXT = 2000;
@@ -30,6 +31,7 @@ public class HumanALEVoicePlugin extends Plugin {
     private TextToSpeech tts;
     private boolean initializing = true, ready = false, destroyed = false;
     private String reason = "initializing", engine = "";
+    private boolean offlineVoice = true;
     private long sequence = 0;
     private Request active;
     private final Runnable initTimeout = () -> initializationFailed("unavailable");
@@ -65,13 +67,25 @@ public class HumanALEVoicePlugin extends Plugin {
             Voice best = null;
             Set<Voice> voices = tts.getVoices();
             if (voices != null) for (Voice voice : voices) {
-                if (voice == null || voice.isNetworkConnectionRequired()) continue;
+                if (voice == null) continue;
                 String language = voice.getLocale().getLanguage();
-                // Older Android Java Locale versions expose Indonesian as "in".
+                // Android versions may report Indonesian as either "id" or legacy "in".
                 if (!"id".equals(language) && !"in".equals(language)) continue;
                 if (best == null || voiceScore(voice) > voiceScore(best)) best = voice;
             }
-            if (best == null || tts.setVoice(best) != TextToSpeech.SUCCESS) { initializationFailed("missingData"); return; }
+            boolean languageReady = false;
+            if (best != null && tts.setVoice(best) == TextToSpeech.SUCCESS) {
+                languageReady = true;
+                offlineVoice = !best.isNetworkConnectionRequired();
+            } else {
+                int availability = tts.isLanguageAvailable(new Locale("id", "ID"));
+                if (availability >= TextToSpeech.LANG_AVAILABLE &&
+                    tts.setLanguage(new Locale("id", "ID")) >= TextToSpeech.LANG_AVAILABLE) {
+                    languageReady = true;
+                    offlineVoice = false; // setLanguage does not expose whether its selected voice needs network.
+                }
+            }
+            if (!languageReady) { initializationFailed("missingData"); return; }
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { main.post(() -> started(id)); }
                 @Override public void onDone(String id) { main.post(() -> completed(id)); }
@@ -85,7 +99,8 @@ public class HumanALEVoicePlugin extends Plugin {
     }
 
     private int voiceScore(Voice voice) {
-        return ("ID".equals(voice.getLocale().getCountry()) ? 10000 : 0) + voice.getQuality();
+        return ("ID".equals(voice.getLocale().getCountry()) ? 10000 : 0) +
+            (voice.isNetworkConnectionRequired() ? 0 : 5000) + voice.getQuality();
     }
 
     private void initializationFailed(String why) {
@@ -97,7 +112,7 @@ public class HumanALEVoicePlugin extends Plugin {
 
     @PluginMethod public void status(PluginCall call) { main.post(() -> {
         JSObject value = new JSObject();
-        value.put("configured", ready); value.put("ready", ready); value.put("offline", true);
+        value.put("configured", ready); value.put("ready", ready); value.put("offline", ready && offlineVoice);
         value.put("engine", engine); value.put("reason", destroyed ? "unavailable" : reason);
         value.put("state", initializing ? "initializing" : active == null ? reason : active.mode.equals("speak") ? "speaking" : "synthesizing");
         value.put("language", "id-ID"); call.resolve(value);
@@ -187,7 +202,7 @@ public class HumanALEVoicePlugin extends Plugin {
     }
 
     private JSObject result(Request request) {
-        JSObject value = new JSObject(); value.put("id", request.id); value.put("engine", engine); value.put("offline", true); return value;
+        JSObject value = new JSObject(); value.put("id", request.id); value.put("engine", engine); value.put("offline", offlineVoice); return value;
     }
 
     private void finish(Request request, JSObject value) {

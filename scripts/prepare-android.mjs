@@ -1,8 +1,9 @@
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {androidVersionFromPackageVersion} from './android-version.mjs';
 import {prepareAndroidVoice} from './android/prepare-voice.mjs';
 
 const manifestPath='android/app/src/main/AndroidManifest.xml';
+const networkConfigPath='android/app/src/main/res/xml/humanale_network_security_config.xml';
 const buildGradlePath='android/app/build.gradle';
 let manifest=await readFile(manifestPath,'utf8');
 let buildGradle=await readFile(buildGradlePath,'utf8');
@@ -13,7 +14,8 @@ const permissions=[
   '<uses-permission android:name="android.permission.INTERNET" />',
   '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
   '<uses-permission android:name="android.permission.CAMERA" />',
-  '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />'
+  '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
 ];
 
 for(const permission of permissions){
@@ -44,6 +46,22 @@ buildGradle=buildGradle
   .replace(/versionCode\s+\d+/,`versionCode ${versionCode}`)
   .replace(/versionName\s+["'][^"']+["']/,`versionName "${versionName}"`);
 
+await mkdir('android/app/src/main/res/xml',{recursive:true});
+await writeFile(networkConfigPath,`<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">127.0.0.1</domain>
+    <domain includeSubdomains="false">localhost</domain>
+  </domain-config>
+</network-security-config>
+`);
+manifest=manifest.replace(/<application\b[^>]*>/,tag=>{
+  let next=tag;
+  if(!next.includes('android:screenOrientation='))next=next.replace('android:theme="@style/AppTheme"','android:theme="@style/AppTheme" android:screenOrientation="unspecified"');
+  if(!next.includes('android:networkSecurityConfig='))next=next.replace('<application','<application android:networkSecurityConfig="@xml/humanale_network_security_config"');
+  return next;
+});
 await writeFile(manifestPath,manifest);
 await writeFile(buildGradlePath,buildGradle);
 await prepareAndroidVoice();

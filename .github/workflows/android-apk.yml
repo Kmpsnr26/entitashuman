@@ -1,4 +1,6 @@
-name: Build Android APK
+name: Build Android APK and secure bridge
+# Rebuild on the Android permission/runtime smoke-test revision.
+# Android UI smoke checks use the visible compact conversation settings control.
 
 on:
   workflow_dispatch:
@@ -25,7 +27,7 @@ on:
         type: boolean
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main, codex/neon-cloud-integration]
+    branches: [main, codex/neon-cloud-integration, codex/humanale-face-core-packaging-20261215]
     paths:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
@@ -40,12 +42,16 @@ on:
       - "scripts/humanale-certified-artifact-run.mjs"
       - "scripts/humanale-build-record.mjs"
       - "tests/humanale-build-record.test.mjs"
+      - "tests/android-runtime-smoke.test.mjs"
+      - "tests/android-version.test.mjs"
+      - "tests/android-voice-generator.test.mjs"
+      - "tests/android-voice-runtime.test.mjs"
       - "package-lock.json"
       - ".github/workflows/android-apk.yml"
       - "build.mjs"
       - "package.json"
   push:
-    branches: [main]
+    branches: [main, codex/humanale-autonomous-core-20261215]
     paths:
       - "public/**"
       - "sites/humanale-hologram/dist/**"
@@ -60,6 +66,10 @@ on:
       - "scripts/humanale-certified-artifact-run.mjs"
       - "scripts/humanale-build-record.mjs"
       - "tests/humanale-build-record.test.mjs"
+      - "tests/android-runtime-smoke.test.mjs"
+      - "tests/android-version.test.mjs"
+      - "tests/android-voice-generator.test.mjs"
+      - "tests/android-voice-runtime.test.mjs"
       - "package-lock.json"
       - ".github/workflows/android-apk.yml"
       - "build.mjs"
@@ -96,8 +106,15 @@ jobs:
       - name: Install project dependencies
         run: npm ci
 
-      - name: Verify web app
-        run: npm run verify
+      - name: Run Android and packaging regression tests
+        run: >-
+          node --test
+          tests/android-runtime-smoke.test.mjs
+          tests/android-version.test.mjs
+          tests/android-voice-generator.test.mjs
+          tests/android-voice-runtime.test.mjs
+          tests/humanale-build-record.test.mjs
+          tests/web-build-assets.test.mjs
 
       - name: Build web assets
         run: npm run build
@@ -126,6 +143,30 @@ jobs:
           cp "$APK" "release/HumanALE-Android-$SHORT_SHA-debug.apk"
           ls -lh release/*.apk
 
+      - name: Verify APK signature, package identity, SDK compatibility and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          PACKAGE=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK")
+          MIN_SDK=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest min-sdk "$APK")
+          TARGET_SDK=$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest target-sdk "$APK")
+          test "$PACKAGE" = "id.my.aleprinting.humanale"
+          test "$MIN_SDK" -le 23
+          test "$TARGET_SDK" -ge 33
+          mkdir -p release
+          sha256sum release/*.apk > release/SHA256SUMS.txt
+          {
+            echo "package=$PACKAGE"
+            echo "min_sdk=$MIN_SDK"
+            echo "target_sdk=$TARGET_SDK"
+            echo "apk_size=$(stat -c%s release/*.apk)"
+            cat release/SHA256SUMS.txt
+          } | tee release/android-apk-install-report.txt
+
       - name: Allow this runner to use hardware virtualization
         run: |
           test -c /dev/kvm || { echo "::error::Android runtime validation requires KVM"; exit 1; }
@@ -145,7 +186,7 @@ jobs:
           retention-days: 14
 
       - name: Upload verified debug APK artifact
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_debug_artifact && !inputs.build_signed_artifact && !inputs.publish_release }}
+        if: ${{ success() && (github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.upload_debug_artifact && !inputs.build_signed_artifact && !inputs.publish_release)) }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: HumanALE-Android-Debug-APK

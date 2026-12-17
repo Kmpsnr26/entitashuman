@@ -7,7 +7,7 @@ const {tmpdir,homedir}=require('node:os');
 const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
 
-let voiceRequests;
+let voiceRequests,humanALECoreBridge;
 let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
 let cloudAllowedOrigins=new Set();
 let announceNaraEvent=()=>{};
@@ -442,6 +442,24 @@ else{
   const trusted=e=>Boolean(e?.sender&&!e.sender.isDestroyed()&&(e.sender===win?.webContents||e.sender===panelWin?.webContents)&&e.senderFrame?.url?.startsWith(origin+'/'));
   const ownerActor=e=>String(e?.sender?.id||'');
   const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
+  const {createHumanALECoreBridge}=await import('./humanale-core-bridge.mjs');
+  humanALECoreBridge=await createHumanALECoreBridge({userDataPath:app.getPath('userData')});
+  ipcMain.handle('dudidam:core-status',e=>ownerTrusted(e)?humanALECoreBridge.status():{error:'Akses ditolak.'});
+  ipcMain.handle('dudidam:core-chat',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return await humanALECoreBridge.chat(value?.message,String(ownerActor(e))+':'+String(value?.sessionId||'desktop'));}
+   catch(error){return {error:error.message||'HumanALE Core gagal memproses pesan.'};}
+  });
+  ipcMain.handle('dudidam:core-agents',e=>ownerTrusted(e)?{agents:humanALECoreBridge.agents()}:{error:'Akses ditolak.'});
+  ipcMain.handle('dudidam:core-projects',async e=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return {projects:await humanALECoreBridge.projects()};}catch(error){return {error:error.message};}
+  });
+  ipcMain.handle('dudidam:core-project-create',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return await humanALECoreBridge.createProject(value?.name,value?.description,value?.confirmed===true);}
+   catch(error){return {error:error.message||'Pembuatan proyek gagal.'};}
+  });
   ipcMain.handle('dudidam:nara-network-open',e=>{
    if(!ownerTrusted(e))return {ok:false,error:'Creator unlock diperlukan.'};
    return openNaraNetworkWindow();

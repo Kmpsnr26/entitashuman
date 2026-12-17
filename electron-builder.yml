@@ -6,6 +6,7 @@ directories:
 files:
   - public/**/*
   - desktop/**/*
+  - humanale-core/**/*
   - nara-core/**/*
   - sites/humanale-hologram/dist/face-rig.js
   - sites/humanale-hologram/dist/neural-core.js

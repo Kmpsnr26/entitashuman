@@ -1,0 +1,51 @@
+name: HumanALE Windows Package
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "public/**"
+      - "humanale-core/**"
+      - "package.json"
+      - "package-lock.json"
+      - "electron-builder.yml"
+      - ".github/workflows/humanale-windows-package.yml"
+  push:
+    branches:
+      - codex/humanale-autonomous-core-20261215
+    paths:
+      - "desktop/**"
+      - "public/**"
+      - "humanale-core/**"
+      - "package.json"
+      - "package-lock.json"
+      - "electron-builder.yml"
+      - ".github/workflows/humanale-windows-package.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Windows x64 NSIS installer
+        run: npm run package:installer
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HumanALE-Windows-x64-Installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

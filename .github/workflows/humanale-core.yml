@@ -1,0 +1,44 @@
+name: HumanALE Core
+on:
+  push:
+    branches: [codex/humanale-autonomous-core-20261215]
+    paths:
+      - "humanale-core/**"
+      - "desktop/humanale-core-bridge.mjs"
+      - "desktop/main.cjs"
+      - "desktop/preload.cjs"
+      - "electron-builder.yml"
+      - "public/app.js"
+      - "public/index.html"
+      - "public/style.css"
+      - ".github/workflows/humanale-core.yml"
+  pull_request:
+    paths:
+      - "humanale-core/**"
+      - "desktop/humanale-core-bridge.mjs"
+      - "desktop/main.cjs"
+      - "desktop/preload.cjs"
+      - "electron-builder.yml"
+      - ".github/workflows/humanale-core.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: humanale-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node --check src/server.mjs
+      - run: node --check src/runtime.mjs
+      - run: node --check src/pair.mjs
+      - run: node --check ../desktop/humanale-core-bridge.mjs
+      - run: node --check ../desktop/main.cjs
+      - run: node --check ../desktop/preload.cjs
+      - run: node --check ../package-desktop.mjs
+      - run: node --check ../public/app.js

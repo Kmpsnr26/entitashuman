@@ -27,6 +27,17 @@ test('voice generator registers the local plugin before bridge creation and stay
  const plugin=await readFile(join(pkg,'HumanALEVoicePlugin.java'),'utf8');
  assert.ok(plugin.startsWith('package id.my.aleprinting.humanale;'));
  assert.ok(!plugin.includes('__APP_PACKAGE__'));
+ const secure=await readFile(join(pkg,'HumanALESecureStorePlugin.java'),'utf8');
+ const openCode=await readFile(join(pkg,'HumanALEOpenCodePlugin.java'),'utf8');
+ assert.ok(openCode.includes('@CapacitorPlugin(name = "HumanALEOpenCode")'));
+ assert.ok(openCode.includes('openExternal'));
+ assert.ok(openCode.includes('127.0.0.1'));
+ assert.ok(first.indexOf('registerPlugin(HumanALEOpenCodePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
+ assert.ok(secure.includes('@CapacitorPlugin(name = "HumanALESecureStore")'));
+ assert.ok(secure.includes('AndroidKeyStore'));
+ assert.ok(secure.includes('AES/GCM/NoPadding'));
+ assert.ok(!secure.includes('__APP_PACKAGE__'));
+ assert.ok(first.indexOf('registerPlugin(HumanALESecureStorePlugin.class)')<first.indexOf('super.onCreate(savedInstanceState)'));
 });
 
 test('voice generator preserves existing activity hooks and another registered plugin',async t=>{
@@ -38,9 +49,11 @@ test('voice generator preserves existing activity hooks and another registered p
  assert.ok(activity.includes('registerPlugin(OtherPlugin.class)'));
  assert.ok(activity.includes('keepExistingHook();'));
  assert.ok(activity.indexOf('registerPlugin(HumanALEVoicePlugin.class)')<activity.indexOf('super.onCreate(state)'));
+ assert.ok(activity.indexOf('registerPlugin(HumanALESecureStorePlugin.class)')<activity.indexOf('super.onCreate(state)'));
+ assert.equal(activity.split('registerPlugin(HumanALESecureStorePlugin.class)').length-1,1);
 });
 
-test('Android preparation retains manifest queries and registers TTS without new permissions',async t=>{
+test('Android preparation retains manifest queries, registers TTS and declares required permissions',async t=>{
  const {root,pkg}=await fixture(t);
  await cp(new URL('../scripts',import.meta.url),join(root,'scripts'),{recursive:true});
  await writeFile(join(root,'package.json'),JSON.stringify({version:'2.5.0'}));
@@ -54,8 +67,21 @@ test('Android preparation retains manifest queries and registers TTS without new
  assert.equal((second.match(/android.intent.action.TTS_SERVICE/g)||[]).length,1);
  assert.equal((second.match(/<queries>/g)||[]).length,1);
  assert.ok(second.includes('existing.package'));
- assert.equal((second.match(/<uses-permission/g)||[]).length,4);
+ const permissions=[
+  'android.permission.INTERNET',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.CAMERA',
+  'android.permission.MODIFY_AUDIO_SETTINGS',
+  'android.permission.POST_NOTIFICATIONS'
+ ];
+ assert.equal((second.match(/<uses-permission/g)||[]).length,permissions.length);
+ for(const permission of permissions) assert.ok(second.includes(permission),`missing ${permission}`);
  assert.ok(await readFile(join(pkg,'HumanALEVoicePlugin.java'),'utf8'));
+  const network=await readFile(join(root,'android/app/src/main/res/xml/humanale_network_security_config.xml'),'utf8');
+  assert.ok(network.includes('<base-config cleartextTrafficPermitted=\"false\"'));
+  assert.ok(network.includes('<domain includeSubdomains=\"false\">127.0.0.1</domain>'));
+  assert.ok(second.includes('android:networkSecurityConfig=\"@xml/humanale_network_security_config\"'));
+  assert.ok(!network.includes('0.0.0.0'));
  // Preparation must remain safe when run twice by separate build steps.
  assert.equal(second,first);
 });
