@@ -164,4 +164,4 @@
     create,
     regionIds:REGION_DEFINITIONS.map(item=>item[0])
   };
-})(typeof window === 'undefined' ? globalThis : window);
+})(globalThis);
