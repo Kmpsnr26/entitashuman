@@ -62,11 +62,8 @@
           "source": {
             "type": "git",
             "url": "https://github.com/Kmpsnr26/entitashuman",
-            "commit": "f9e3b39c7b6ae158cf101ad5c0c5b1c79dcc42e7",
+            "commit": "840a2d0baeeda49796578738b2e9b7be28191bde",
             "path": "dsh-plugin-pet-ale"
-          },
-          "engines": {
-            "dsh": ">=0.2.0 <0.4.0"
           }
         }
       ]
