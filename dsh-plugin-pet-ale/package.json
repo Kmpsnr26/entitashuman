@@ -1,0 +1,49 @@
+{
+  "name": "dsh-pet-ale",
+  "version": "0.1.0",
+  "description": "Pet ALE floating binary avatar companion for DeepSeek Harness, powered by the original HumanALE avatar engine.",
+  "type": "module",
+  "main": "lib/index.mjs",
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.mjs",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "vendor/avatar.js",
+    "scripts/build.mjs",
+    "src/client.js"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepare": "node scripts/build.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kmpsnr26/entitashuman.git",
+    "directory": "dsh-plugin-pet-ale"
+  },
+  "author": "Kmpsnr26",
+  "engines": {
+    "dsh": ">=0.2.0 <0.4.0",
+    "node": ">=22.12.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.1 <5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  }
+}
