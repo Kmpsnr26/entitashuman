@@ -455,10 +455,15 @@ else{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    try{return {projects:await humanALECoreBridge.projects()};}catch(error){return {error:error.message};}
   });
-  ipcMain.handle('dudidam:core-project-create',async(e,value)=>{
+  ipcMain.handle('dudidam:core-project-prepare',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.createProject(value?.name,value?.description,value?.confirmed===true);}
-   catch(error){return {error:error.message||'Pembuatan proyek gagal.'};}
+   try{return await humanALECoreBridge.prepareProject(value?.name,value?.description,ownerActor(e));}
+   catch(error){return {error:error.message||'Persiapan proyek gagal.'};}
+  });
+  ipcMain.handle('dudidam:core-project-confirm',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return await humanALECoreBridge.confirmProject(value?.token,ownerActor(e));}
+   catch(error){return {error:error.message||'Konfirmasi proyek gagal.'};}
   });
   ipcMain.handle('dudidam:nara-network-open',e=>{
    if(!ownerTrusted(e))return {ok:false,error:'Creator unlock diperlukan.'};
