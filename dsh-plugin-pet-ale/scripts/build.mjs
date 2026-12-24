@@ -12,7 +12,7 @@ avatar = avatar
   .replace('new ResizeObserver(()=>this.resize()).observe(canvas);', 'this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas);')
   .replace('requestAnimationFrame(time=>this.frame(time));', 'this.rafId=requestAnimationFrame(time=>this.frame(time));')
   .replace('requestAnimationFrame(next=>this.frame(next));', 'this.rafId=requestAnimationFrame(next=>this.frame(next));')
-  .replace('  resize(){', '  dispose(){this.paused=true;if(this.rafId)cancelAnimationFrame(this.rafId);this.resizeObserver?.disconnect();}\n\n  resize(){')
+  .replace('\n resize(){', '\n dispose(){this.paused=true;if(this.rafId)cancelAnimationFrame(this.rafId);this.resizeObserver?.disconnect();}\n\n resize(){')
 const client = await readFile(clientPath, 'utf8')
 const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'))
 const bundle = 'window.__ModuleLoader__.load({ id: ' + JSON.stringify(pkg.name) + ', factory: (require) => {\n'
