@@ -65,32 +65,34 @@ test('hologram includes responsive theme-aware motion and audio-reactive facial 
 });
 
 
-test('HumanALE v3 face keeps human-like proportions, lips, eyes and frequency-reactive ears',async()=>{
+test('HumanALE WebGL face geometry preserves human proportions, facial depth and reactive features',async()=>{
   const webgl=await read('public/webgl-avatar.js');
-  assert.match(webgl,/const rows=88,cols=68/);
-  assert.match(webgl,/\[1,\.38\]/);
+  assert.match(webgl,/export class WebGLAvatar/);
+  assert.match(webgl,/getContext\('webgl2'/);
+  assert.match(webgl,/function faceHalfWidth\(y\)/);
+  assert.match(webgl,/function faceDepth\(nx,ny\)/);
+  for(const feature of ['const nose=','const cheeks=','const eyes=','const upperLip=','const lowerLip=','const jaw=','const chin='])assert.ok(webgl.includes(feature),feature);
+  assert.match(webgl,/buildFaceTiles\(\)/);
+  assert.match(webgl,/buildEarVoxels\(\)/);
+  assert.match(webgl,/setEarSpectrum\(value=\{\}\)/);
+  assert.match(webgl,/const bands=\[this\.earSpectrum\.low,this\.earSpectrum\.mid,this\.earSpectrum\.high\]/);
   assert.match(webgl,/drawEarContour/);
-  assert.match(webgl,/earSpectrum\.low/);
-  assert.match(webgl,/drawHumanMouth/);
-  assert.match(webgl,/const cupid=/);
   assert.match(webgl,/const gazeX=/);
+  assert.match(webgl,/const gazeY=/);
   assert.match(webgl,/circle\(gazeX,gazeY/);
-  assert.match(webgl,/const upperLip=/);
-  assert.match(webgl,/const lowerLip=/);
-  assert.match(webgl,/const jaw=/);
 });
 
-
-test('HumanALE v4 reduces mask-like proportions and strengthens anatomical bust structure',async()=>{
+test('HumanALE WebGL bust and head structure remain connected and animated',async()=>{
   const webgl=await read('public/webgl-avatar.js');
-  assert.match(webgl,/buildEarVoxels/);
+  assert.match(webgl,/buildNeckAndShoulders\(\)/);
+  assert.match(webgl,/const nRows=this\.androidLite\?12:20,nCols=this\.androidLite\?18:30/);
   assert.match(webgl,/const y=-1\.12-t\*\.82/);
-  assert.match(webgl,/const slope=\.46\*Math\.pow\(Math\.abs\(nx\),1\.35\)/);
-  assert.match(webgl,/lowerCompression/);
   assert.match(webgl,/const half=\.205\*scale/);
-  assert.match(webgl,/for\(let i=0;i<112;i\+\+\)/);
-  assert.match(webgl,/quad\(-\.013,1\.34,\.013,-1\.12/);
-  assert.match(webgl,/if\(this\.state==='processing'\|\|this\.evolving\)/);
-  assert.match(webgl,/arc\(-\.30,\.43/);
-  assert.match(webgl,/const mouthY=-\.535/);
+  assert.match(webgl,/this\.rotation=\{x:0,y:0\}/);
+  assert.match(webgl,/this\.rotation\.x/);
+  assert.match(webgl,/this\.rotation\.y/);
+  assert.match(webgl,/this\.earSpectrum\.low/);
+  assert.match(webgl,/this\.earSpectrum\.mid/);
+  assert.match(webgl,/this\.earSpectrum\.high/);
+  assert.match(webgl,/drawElements\(/);
 });
