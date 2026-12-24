@@ -72,7 +72,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 12
         run: |
-          $executable = Join-Path (Get-Location).Path 'HumanALE-God-Engine-Desktop\\HumanALE-God-Engine.exe'
+          $executable = Join-Path (Join-Path (Get-Location).Path 'HumanALE-God-Engine-Desktop') 'HumanALE-God-Engine.exe'
           if (-not (Test-Path $executable)) { throw "Portable HumanALE executable is missing: $executable" }
           $smoke = Start-Process -FilePath $executable -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden
           if ($smoke.ExitCode -ne 0) { throw "Packaged HumanALE desktop smoke failed with exit code $($smoke.ExitCode)." }
