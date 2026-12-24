@@ -1,9 +1,19 @@
 param(
   [Parameter(Mandatory = $true)]
-  [string]$InstallerPath
+  [string]$PreviousInstallerPath,
+
+  [Parameter(Mandatory = $true)]
+  [string]$PreviousVersion,
+
+  [Parameter(Mandatory = $true)]
+  [string]$InstallerPath,
+
+  [Parameter(Mandatory = $true)]
+  [string]$CurrentVersion
 )
 
 $ErrorActionPreference = 'Stop'
+$previousInstaller = (Resolve-Path -LiteralPath $PreviousInstallerPath).Path
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
 $installRoot = Join-Path $env:RUNNER_TEMP 'HumanALE-Installer-Smoke'
 
@@ -11,8 +21,8 @@ if (Test-Path -LiteralPath $installRoot) {
   Remove-Item -LiteralPath $installRoot -Recurse -Force
 }
 
-function Install-HumanALE {
-  $process = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$installRoot") -PassThru -Wait -WindowStyle Hidden
+function Install-HumanALE([string]$packagePath) {
+  $process = Start-Process -FilePath $packagePath -ArgumentList @('/S', "/D=$installRoot") -PassThru -Wait -WindowStyle Hidden
   if ($process.ExitCode -ne 0) {
     throw "HumanALE NSIS installer exited with code $($process.ExitCode)."
   }
@@ -29,6 +39,17 @@ function Get-InstalledHumanALE {
   return $application
 }
 
+function Assert-InstalledVersion([string]$expectedVersion) {
+  $manifestPath = Join-Path $installRoot 'resources\app\package.json'
+  if (-not (Test-Path -LiteralPath $manifestPath)) {
+    throw "Installed HumanALE package manifest is missing from $installRoot."
+  }
+  $installedVersion = (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).version
+  if ($installedVersion -ne $expectedVersion) {
+    throw "Expected installed HumanALE $expectedVersion, found $installedVersion."
+  }
+}
+
 function Invoke-InstalledSmoke {
   $application = Get-InstalledHumanALE
   $process = Start-Process -FilePath $application.FullName -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden
@@ -37,15 +58,15 @@ function Invoke-InstalledSmoke {
   }
 }
 
-Install-HumanALE
-if (-not (Get-InstalledHumanALE)) { throw 'HumanALE install check failed.' }
+Install-HumanALE $previousInstaller
+if (-not (Get-InstalledHumanALE)) { throw 'Previous HumanALE install check failed.' }
+Assert-InstalledVersion $PreviousVersion
 Invoke-InstalledSmoke
-Write-Host 'HumanALE NSIS install and installed-runtime smoke passed.'
+Write-Host "HumanALE $PreviousVersion NSIS install and runtime smoke passed."
 
-# Running the same installer over the existing stable appId exercises NSIS
-# upgrade-in-place behavior without publishing an installer or touching a PC.
-Install-HumanALE
+# Install a newer package over the previous version using the stable appId.
+Install-HumanALE $installer
 if (-not (Get-InstalledHumanALE)) { throw 'HumanALE in-place update check failed.' }
+Assert-InstalledVersion $CurrentVersion
 Invoke-InstalledSmoke
-Write-Host 'HumanALE NSIS in-place installer update smoke passed.'
-
+Write-Host "HumanALE NSIS in-place update $PreviousVersion -> $CurrentVersion passed."

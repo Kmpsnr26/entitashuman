@@ -87,15 +87,38 @@ jobs:
             throw "Packaged HumanALE desktop smoke failed with exit code $($smoke.ExitCode)."
           }
           Write-Host 'Packaged HumanALE Desktop runtime smoke passed.'
-      - name: Build Windows x64 NSIS installer
-        run: npm run package:installer
-      - name: Smoke install and in-place installer update
+      - name: Build installers and smoke version upgrade
         shell: pwsh
-        timeout-minutes: 5
+        timeout-minutes: 20
         run: |
+          $currentVersion = node -p "require('./package.json').version"
+          $parts = $currentVersion.Split('.')
+          if ($parts.Length -ne 3) { throw "Expected a stable three-part version, got $currentVersion." }
+          $major = [int]$parts[0]
+          $minor = [int]$parts[1]
+          $patch = [int]$parts[2]
+          if ($patch -gt 0) { $patch-- }
+          elseif ($minor -gt 0) { $minor--; $patch = 99 }
+          elseif ($major -gt 0) { $major--; $minor = 99; $patch = 99 }
+          else { throw "Could not derive an older installer version from $currentVersion." }
+          $previousVersion = "$major.$minor.$patch"
+
+          npm version $previousVersion --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw "Could not prepare baseline version $previousVersion." }
+          npm run package:installer
+          if ($LASTEXITCODE -ne 0) { throw "Could not build baseline installer $previousVersion." }
+          $previousPackage = Get-ChildItem 'release' -Filter "HumanALE-God-Engine-Setup-$previousVersion-x64.exe" | Select-Object -First 1
+          if (-not $previousPackage) { throw "Baseline installer $previousVersion was not created." }
+          $previousInstaller = Join-Path $env:RUNNER_TEMP $previousPackage.Name
+          Copy-Item -LiteralPath $previousPackage.FullName -Destination $previousInstaller -Force
+
+          npm version $currentVersion --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw "Could not restore candidate version $currentVersion." }
+          npm run package:installer
+          if ($LASTEXITCODE -ne 0) { throw "Could not build candidate installer $currentVersion." }
           $installer = Get-ChildItem 'release' -Filter 'HumanALE-God-Engine-Setup-*-x64.exe' | Select-Object -First 1
-          if (-not $installer) { throw 'Windows NSIS installer was not created.' }
-          ./scripts/windows-installer-smoke.ps1 -InstallerPath $installer.FullName
+          if (-not $installer -or $installer.Name -notlike "*$currentVersion-x64.exe") { throw "Candidate installer $currentVersion was not created." }
+          ./scripts/windows-installer-smoke.ps1 -PreviousInstallerPath $previousInstaller -PreviousVersion $previousVersion -InstallerPath $installer.FullName -CurrentVersion $currentVersion
       - name: Upload portable and installer artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -105,4 +128,3 @@ jobs:
             HumanALE-God-Engine-Desktop/
           if-no-files-found: error
           retention-days: 14
-
