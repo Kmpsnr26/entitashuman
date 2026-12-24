@@ -46,3 +46,16 @@ test('conversation forwards model selection and cancels the running job', async 
   assert.equal(request.followDefaults, false);
   assert.equal(cancelButton.hidden, true);
 });
+
+test('a conversation retries availability after the initial workspace state changes', async () => {
+  const root = fakeDocument();
+  let checks = 0;
+  const ui = createNaraConversationUI({ root, storage: null, bridge: {
+    status: async () => ({ available: ++checks > 1, error: 'Belum tersedia.' }),
+    run: async () => ({ id: 'job', state: 'done', result: 'selesai' }),
+    job: async () => ({}), approve: async () => ({})
+  } });
+  await ui.ready;
+  assert.equal(await ui.run({ text: 'Halo' }), 'selesai');
+  assert.equal(checks, 2);
+});

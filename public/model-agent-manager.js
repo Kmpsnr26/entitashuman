@@ -52,6 +52,7 @@ export function createModelAgentManager({ bridge, inventoryBridge, onSelectionCh
   const errorMessage = error => error?.message || String(error || 'Terjadi kesalahan.');
   async function refresh() {
     const result = await bridge.list();
+    if (result?.error) throw new Error(String(result.error));
     if (!result || !Array.isArray(result.models) || !Array.isArray(result.agents)) throw new Error('Data pengaturan tidak tersedia.');
     state = { ...result, mcpServers: Array.isArray(result.mcpServers) ? result.mcpServers : [] };
     render();
@@ -286,7 +287,11 @@ export function createModelAgentManager({ bridge, inventoryBridge, onSelectionCh
     }
     body.replaceChildren(...sections, editor);
   }
-  refresh().then(() => message('Metadata tersimpan di perangkat. Koneksi model belum diuji.'))
-    .catch(error => message(errorMessage(error)));
+  function reloadPanel() {
+    return refresh().then(() => message('Metadata tersimpan di perangkat. Koneksi model belum diuji.'))
+      .catch(error => message(errorMessage(error)));
+  }
+  panel.addEventListener('toggle', () => { if (panel.open && !busy) void reloadPanel(); });
+  void reloadPanel();
   return { panel, refresh, getSelection };
 }

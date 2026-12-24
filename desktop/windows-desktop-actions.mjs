@@ -20,6 +20,12 @@ export function desktopStatus(platform=process.platform){
     :'Kontrol desktop memerlukan Windows.'};
 }
 
+export function desktopActionTimeout(action,args={}){
+  if(action!=='desktop_type'||typeof args.text!=='string')return 30000;
+  const typingMs=Array.from(args.text).reduce((total,ch)=>total+(ch.length===2?100:10),0);
+  return Math.min(120000,Math.max(30000,10000+typingMs));
+}
+
 export function validateDesktopAction(action,args={}){
   if(!args||typeof args!=='object'||Array.isArray(args))throw new Error('Argumen desktop harus berupa objek.');
   const keys=Object.keys(args);
@@ -78,7 +84,7 @@ async function runBridge(action,args){
     };
     const timer=setTimeout(()=>{
       child.kill();finish(new Error('Desktop bridge melewati batas waktu.'));
-    },30000);
+    },desktopActionTimeout(action,args));
     child.stdout.on('data',chunk=>{
       outSize+=chunk.length;
       if(outSize>4*1024*1024){child.kill();finish(new Error('Hasil desktop terlalu besar.'));return;}

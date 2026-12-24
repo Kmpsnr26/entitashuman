@@ -13,7 +13,7 @@ import {emotionFromText,emotions} from './avatar-emotion.js';
 import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
 const naraConversation=createNaraConversationUI({bridge:window.HumanALENaraDesktop});
-const modelAgentManager=createModelAgentManager({bridge:window.HumanALEWorkspace,inventoryBridge:window.HumanALENaraDesktop,onSelectionChange:()=>{if(desktop)checkAI();}});
+const modelAgentManager=createModelAgentManager({bridge:window.HumanALEWorkspace,inventoryBridge:window.HumanALENaraDesktop,onSelectionChange:()=>{if(desktop){if($('#conversationEngine')?.value==='core')checkConversationEngine();else checkAI();}}});
 document.body.classList.toggle('detached-panel',panelOnly);
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
@@ -223,9 +223,13 @@ $('#ownerChangeLogin')?.addEventListener('click',async()=>{
 
 desktop?.onOwnerState?.(state=>{
  applyOwnerState(state||{});
- if(ownerState.unlocked){resyncUnifiedRuntime();refreshIndonesianVoices();}
+ if(ownerState.unlocked){resyncUnifiedRuntime();refreshIndonesianVoices();refreshWorkspaceViews();}
 });
-refreshOwnerState();
+async function refreshWorkspaceViews(){
+ try{await modelAgentManager?.refresh?.();}catch{}
+ if($('#conversationEngine')?.value==='core')checkConversationEngine();else checkAI();
+}
+refreshOwnerState().then(()=>{if(ownerState.unlocked&&desktop)refreshWorkspaceViews();});
 
 function selectedMemorySource(){
  const stored=localStorage.getItem(MEMORY_SOURCE_KEY);

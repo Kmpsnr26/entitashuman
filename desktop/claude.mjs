@@ -26,7 +26,7 @@ export class ClaudeBridge{
   const timeout=setTimeout(()=>this.controller?.abort(),90000);
   try{
    const messages=[...data.history.map(item=>({role:item.role,content:item.content})),{role:'user',content:data.message}];
-   const system=humanaleSystemPrompt(data.message,'Jangan mengklaim dapat mengendalikan komputer atau membaca data pribadi.',data.memoryContext);
+   const system=humanaleSystemPrompt(data.message,'Jangan mengklaim dapat mengendalikan komputer atau membaca data pribadi.',data.memoryContext,data.purpose);
   const response=await this.fetch(endpoint,{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','Content-Type':'application/json'},body:JSON.stringify({model:selectedModel,max_tokens:limit,system,messages}),signal:requestSignal(this.controller,value)});
    let payload={};try{payload=await response.json();}catch{}
    if(!response.ok){

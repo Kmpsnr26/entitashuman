@@ -59,6 +59,7 @@ export function createNaraModelAdapter({ bridges }) {
     if (image && modelConfig?.capabilities?.vision === false) throw new Error('Model yang dipilih tidak mendukung gambar.');
     const result = await bridge.ask({
       message: instruction,
+      purpose: 'nara-planning',
       history: [...supplemental, ...history.slice(-(10 - supplemental.length))],
       ...(modelId ? { modelId } : {}),
       ...(modelConfig?.limits?.maxOutputTokens ? { maxOutputTokens: modelConfig.limits.maxOutputTokens } : {}),
