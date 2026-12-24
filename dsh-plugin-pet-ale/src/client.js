@@ -3,7 +3,7 @@ const h = React.createElement
 const { useEffect, useRef, useState } = React
 
 const STYLE_ID = 'dsh-pet-ale-style'
-const STYLE_TEXT = \`
+const STYLE_TEXT = `
 .pet-ale-layer{position:fixed;right:18px;bottom:18px;z-index:2147482500;pointer-events:none;font-family:inherit;color:var(--dsw-alias-text,#eaf6ff)}
 .pet-ale-card{box-sizing:border-box;width:248px;border:1px solid var(--dsw-alias-border,rgba(120,190,220,.35));border-radius:20px;overflow:hidden;background:var(--dsw-alias-surface,rgba(8,18,28,.94));color:var(--dsw-alias-text,#eaf6ff);box-shadow:0 16px 48px rgba(0,0,0,.28);backdrop-filter:blur(16px);pointer-events:auto;transition:width .2s ease,opacity .18s ease,transform .18s ease}
 .pet-ale-card.is-collapsed{width:164px}
@@ -24,7 +24,7 @@ const STYLE_TEXT = \`
 .pet-ale-hint{margin:0;padding:0 11px 10px;font-size:10px;line-height:1.4;opacity:.72;min-height:14px}
 .pet-ale-launch{pointer-events:auto;position:fixed;right:18px;bottom:18px;padding:10px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.08em;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media(prefers-reduced-motion:reduce){.pet-ale-card{transition:none}}
-\`
+`
 
 function PetALE() {
   const canvasRef = useRef(null)
