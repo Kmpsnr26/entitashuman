@@ -111,14 +111,15 @@ jobs:
           if (-not $previousPackage) { throw "Baseline installer $previousVersion was not created." }
           $previousInstaller = Join-Path $env:RUNNER_TEMP $previousPackage.Name
           Copy-Item -LiteralPath $previousPackage.FullName -Destination $previousInstaller -Force
+          Get-ChildItem -LiteralPath 'release' -File | Where-Object { $_.Name -match [regex]::Escape($previousVersion) } | Remove-Item -Force
 
           npm version $currentVersion --no-git-tag-version --allow-same-version
           if ($LASTEXITCODE -ne 0) { throw "Could not restore candidate version $currentVersion." }
           npm run package:installer
           if ($LASTEXITCODE -ne 0) { throw "Could not build candidate installer $currentVersion." }
-          $installer = Get-ChildItem 'release' -Filter 'HumanALE-God-Engine-Setup-*-x64.exe' | Select-Object -First 1
-          if (-not $installer -or $installer.Name -notlike "*$currentVersion-x64.exe") { throw "Candidate installer $currentVersion was not created." }
-          ./scripts/windows-installer-smoke.ps1 -PreviousInstallerPath $previousInstaller -PreviousVersion $previousVersion -InstallerPath $installer.FullName -CurrentVersion $currentVersion
+          $installer = Join-Path 'release' "HumanALE-God-Engine-Setup-$currentVersion-x64.exe"
+          if (-not (Test-Path -LiteralPath $installer)) { throw "Candidate installer $currentVersion was not created." }
+          ./scripts/windows-installer-smoke.ps1 -PreviousInstallerPath $previousInstaller -PreviousVersion $previousVersion -InstallerPath $installer -CurrentVersion $currentVersion
       - name: Upload portable and installer artifacts
         uses: actions/upload-artifact@v4
         with:
