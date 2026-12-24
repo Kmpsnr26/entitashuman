@@ -1,4 +1,5 @@
 import {validateChat} from './bridge.mjs';
+import {selectModel,outputTokenLimit,requestSignal} from './model-selection.mjs';
 import {humanaleSystemPrompt} from './humanale-brain.mjs';
 
 const endpoint='https://api.x.ai/v1/responses';
@@ -22,6 +23,7 @@ export class GrokBridge{
  constructor(fetchImpl=globalThis.fetch){this.fetch=fetchImpl;this.pending=false;this.controller=null;}
  async status(){return {configured:Boolean(apiKey()),mode:'xai-api',model:model()};}
  async ask(value){
+  const selectedModel=selectModel(value,model()),limit=outputTokenLimit(value);
   const data=validateChat(value);
   if(data.image)throw new Error('Foto belum diaktifkan untuk Grok. Pilih ChatGPT untuk menjelaskan foto.');
   const key=apiKey();
@@ -31,7 +33,7 @@ export class GrokBridge{
   const timeout=setTimeout(()=>this.controller?.abort(),90000);
   try{
    const prompt=humanaleSystemPrompt(data.message,'Jangan mengklaim dapat mengendalikan komputer, membaca data pribadi, atau melihat kamera langsung.',data.memoryContext)+'\nPercakapan sebelumnya dan pesan saat ini diberikan sebagai JSON berikut:\n'+JSON.stringify({history:data.history,message:data.message});
-   const response=await this.fetch(endpoint,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:model(),input:prompt}),signal:this.controller.signal});
+  const response=await this.fetch(endpoint,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:selectedModel,input:prompt,...(limit?{max_output_tokens:limit}:{})}),signal:requestSignal(this.controller,value)});
    let body={};try{body=await response.json();}catch{}
    if(!response.ok){
     if(response.status===401||response.status===403)throw new Error('Kunci xAI ditolak. Periksa XAI_API_KEY.');
@@ -40,7 +42,7 @@ export class GrokBridge{
    }
    const text=parseGrokResponse(body);
    if(!text)throw new Error('Grok tidak memberikan balasan teks.');
-   return {text,provider:'grok',model:model()};
+  return {text,provider:'grok',model:selectedModel};
   }catch(error){
    if(error?.name==='AbortError')throw new Error('Grok belum merespons dalam 90 detik. Coba lagi.');
    throw error;

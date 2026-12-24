@@ -7,11 +7,13 @@ import {AudioReactor} from './audio-reactor.js';
 import {containsAleWakeWord,HOLD_TO_SUMMON_MS} from './wake-utils.js';
 import {isExplicitProjectWorkRequest} from './work-intent.js';
 import {createNaraConversationUI} from './nara-conversation-ui.js';
+import {createModelAgentManager} from './model-agent-manager.js';
 import {WORK_AGENT_IDS,workReadinessError,selectWorkAgent,createAgentTaskPayload,hasAppliedWorkChanges} from './agent-task.js';
 import {emotionFromText,emotions} from './avatar-emotion.js';
 import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
 const naraConversation=createNaraConversationUI({bridge:window.HumanALENaraDesktop});
+const modelAgentManager=createModelAgentManager({bridge:window.HumanALEWorkspace,inventoryBridge:window.HumanALENaraDesktop,onSelectionChange:()=>{if(desktop)checkAI();}});
 document.body.classList.toggle('detached-panel',panelOnly);
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
@@ -386,7 +388,7 @@ themeObserver.observe(document.body,{attributes:true,attributeFilter:['class','d
 applyVisualTheme('auto');
 if(panelOnly)assistantPopup.hide();else assistantPopup.show();
 if(panelOnly)avatar.setPaused?.(true);
-const apiProviders=['copilot','openai','grok','gemini','claude','deepseek','askcodi'];
+const apiProviders=['copilot','openai','grok','gemini','claude','deepseek','askcodi','opencode','nvidia'];
 const SUMMON_DURATION_MS=4200;
 const DISMISS_DURATION_MS=3000;
 const DEFAULT_AVATAR_SIZE=420;
@@ -863,12 +865,17 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
   return;
  }
  if(!desktop){message('Login Sites hanya mengenali akun. Untuk percakapan model gunakan HumanALE god egine Desktop.','assistant',false);return;}
- if(!image&&naraConversation?.shouldHandle(text)){
+ const workspaceSelection=modelAgentManager?.getSelection()||{modelId:'',agentId:'',provider:'',followDefaults:false};
+ const selectedProvider=workspaceSelection.provider||aiProvider;
+ if(!aiReady&&!workspaceSelection.modelId&&['opencode','nvidia'].includes(selectedProvider)){message('OpenCode CLI belum ditemukan. Pasang CLI resmi, lalu periksa kembali.','assistant',false);return;}
+ if(selectedProvider==='nvidia'&&!workspaceSelection.modelId){message('Pilih model NVIDIA di pengelola model terlebih dahulu.','assistant',false);return;}
+ if(!image&&naraConversation&&(workspaceSelection.agentId||naraConversation.shouldHandle(text))){
   busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;
   state('NARA Core bekerja…');$('#liveText').textContent='Menyiapkan tugas NARA…';setEvolutionVisual('start');
-  let succeeded=false;
+  let succeeded=false,fallbackNotified=false;
   try{
-   const answer=await naraConversation.run({text,provider:aiProvider,history:history.slice(-10)},job=>{
+   const answer=await naraConversation.run({text,provider:selectedProvider,history:history.slice(-10),modelId:workspaceSelection.modelId,agentId:workspaceSelection.agentId,followDefaults:false},job=>{
+    if(job.modelUsed?.fallback&&!fallbackNotified){fallbackNotified=true;toast('Menggunakan model cadangan · '+(job.modelUsed.label||job.modelUsed.provider));}
     const label=job.pending?'Menunggu persetujuan tindakan':job.state==='running'?'NARA sedang bekerja':'Memproses hasil NARA';
     $('#liveText').textContent=label+' · '+(job.events?.length||0)+' langkah';
    });
@@ -909,9 +916,14 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
   finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
   return;
  }
- if(!aiReady){const missing={copilot:'GitHub Copilot CLI belum tersedia. Pasang dan login Copilot, lalu tekan Periksa lagi.',openai:'OpenAI API belum aktif. Atur OPENAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',grok:'Grok belum aktif. Atur XAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',gemini:'Gemini belum aktif. Atur GEMINI_API_KEY atau GOOGLE_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',claude:'Claude belum aktif. Atur ANTHROPIC_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',deepseek:'DeepSeek belum aktif. Atur DEEPSEEK_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',askcodi:'AskCodi belum aktif. Atur ASKCODI_API_KEY dan ASKCODI_MODEL, buka ulang HumanALE god egine, lalu tekan Periksa lagi.'}[aiProvider]||'Silakan pilih Login ChatGPT pada kontrol avatar, selesaikan login di browser, lalu Periksa lagi.';message(missing,'assistant',false);return;}
- busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Berpikir…');const providerName={copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok',gemini:'Gemini',claude:'Claude',deepseek:'DeepSeek',askcodi:'AskCodi'}[aiProvider]||'ChatGPT';$('#liveText').textContent=providerName+' sedang merespons…';
- try{const memoryContext=await prepareEffectiveMemoryContext(text,'reasoner');const result=await desktop.ask({provider:aiProvider,message:text,history:history.slice(-10),image,memoryContext});if(result.error)throw new Error(result.error);history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);}
+ if(workspaceSelection.provider){
+  try{const status=await desktop.status(selectedProvider);aiReady=Boolean(status?.configured);}
+  catch{aiReady=false;}
+  if(!aiReady&&!workspaceSelection.modelId){message('Penyedia model terpilih belum siap. Periksa koneksi penyedia di pengaturan.','assistant',false);return;}
+ }
+ if(!aiReady&&!workspaceSelection.modelId){const missing={copilot:'GitHub Copilot CLI belum tersedia. Pasang dan login Copilot, lalu tekan Periksa lagi.',openai:'OpenAI API belum aktif. Atur OPENAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',grok:'Grok belum aktif. Atur XAI_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',gemini:'Gemini belum aktif. Atur GEMINI_API_KEY atau GOOGLE_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',claude:'Claude belum aktif. Atur ANTHROPIC_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',deepseek:'DeepSeek belum aktif. Atur DEEPSEEK_API_KEY pada environment Windows, buka ulang HumanALE god egine, lalu tekan Periksa lagi.',askcodi:'AskCodi belum aktif. Atur ASKCODI_API_KEY dan ASKCODI_MODEL, buka ulang HumanALE god egine, lalu tekan Periksa lagi.'}[aiProvider]||'Silakan pilih Login ChatGPT pada kontrol avatar, selesaikan login di browser, lalu Periksa lagi.';message(missing,'assistant',false);return;}
+ busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Berpikir…');const providerName={copilot:'GitHub Copilot',openai:'OpenAI API',grok:'Grok',gemini:'Gemini',claude:'Claude',deepseek:'DeepSeek',askcodi:'AskCodi'}[selectedProvider]||selectedProvider;$('#liveText').textContent=providerName+' sedang merespons…';
+ try{const memoryContext=await prepareEffectiveMemoryContext(text,'reasoner');const result=await desktop.ask({provider:selectedProvider,message:text,history:history.slice(-10),image,memoryContext,workspaceSelection:{modelId:workspaceSelection.modelId,agentId:workspaceSelection.agentId,followDefaults:false}});if(result.error)throw new Error(result.error);if(result.modelUsed?.fallback)toast('Menggunakan model cadangan · '+(result.modelUsed.label||result.modelUsed.provider));history.push({role:'user',content:text},{role:'assistant',content:result.text});history=history.slice(-10);panelChannel?.postMessage({type:'history',history});message(result.text);}
  catch(e){message(e.message||('Koneksi '+providerName+' gagal. Coba lagi.'),'assistant',false);}finally{busy=false;avatar.thinking=false;$('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';if(!avatar.speaking&&!listening)state();}
 }
 async function androidSecureGet(key){
@@ -1019,14 +1031,17 @@ async function submitAndroidOpenCode(text){
 }
 async function checkAI(){
  try{
-  const data=desktop?await desktop.status(aiProvider):await (await fetch('/api/status',{cache:'no-store'})).json();
+  const provider=modelAgentManager?.getSelection().provider||aiProvider;
+  const data=desktop?await desktop.status(provider):await (await fetch('/api/status',{cache:'no-store'})).json();
   aiReady=!!data.configured&&!!desktop;
  const isAndroidApp=window.Capacitor?.getPlatform?.()==='android';
- const hasLogin=aiProvider==='chatgpt'||aiProvider==='copilot';
- const noImage=['copilot','grok','claude','deepseek','askcodi'].includes(aiProvider);
- $('#login').hidden=desktop&&!hasLogin;$('#login').textContent=aiProvider==='copilot'?'Login Copilot':'Login ChatGPT';$('#chatgptLink').hidden=desktop&&aiProvider!=='chatgpt';$('#camera').disabled=noImage;
+ const hasLogin=provider==='chatgpt'||provider==='copilot';
+  const noImage=['copilot','grok','claude','deepseek','askcodi','opencode','nvidia'].includes(provider);
+ $('#login').hidden=desktop&&!hasLogin;$('#login').textContent=provider==='copilot'?'Login Copilot':'Login ChatGPT';$('#chatgptLink').hidden=desktop&&provider!=='chatgpt';$('#camera').disabled=noImage;
   if(noImage&&cameraStream)stopCamera();
  const details={
+   opencode:{label:'OpenCode CLI',missing:'CLI belum ditemukan',ready:'OpenCode CLI tersedia. Koneksi model diuji saat pesan pertama dikirim.',setup:'Pasang OpenCode CLI resmi dan pilih model berformat provider/model di pengelola model.',note:'OpenCode CLI memakai mode plan dan dapat menjalankan server privat internalnya. Lampiran gambar belum didukung.'},
+   nvidia:{label:'NVIDIA via OpenCode',missing:'OpenCode CLI diperlukan',ready:'OpenCode CLI tersedia. Pilih model NVIDIA di pengelola model untuk menguji koneksi.',setup:'Pasang OpenCode CLI resmi, lalu pilih penyedia nvidia dan ID model NVIDIA di pengelola model.',note:'NVIDIA diakses melalui OpenCode. Koneksi dan akses model belum terverifikasi.'},
   copilot:{label:'GitHub Copilot',missing:'CLI belum terpasang',ready:'Percakapan memakai GitHub Copilot CLI lokal. Login dan akses Copilot diperiksa saat pesan pertama dikirim.',setup:'Pasang GitHub Copilot CLI resmi, login sebagai akun GitHub yang memiliki akses Copilot, lalu Periksa lagi.',note:'GitHub Copilot CLI · riwayat percakapan hanya di memori aplikasi · foto belum didukung.'},
    openai:{label:'OpenAI API',missing:'OPENAI_API_KEY diperlukan',ready:'Percakapan dan foto dikirim dari proses desktop langsung ke OpenAI Responses API. API key tidak dikirim ke renderer.',setup:'Atur OPENAI_API_KEY pada environment Windows lalu buka ulang HumanALE god egine. Model default: gpt-5.4-mini.',note:'OpenAI Responses API · riwayat percakapan di memori aplikasi · foto kamera didukung.'},
    grok:{label:'Grok',missing:'XAI_API_KEY diperlukan',ready:'Percakapan dikirim dari proses desktop langsung ke xAI API. XAI_API_KEY tidak dikirim ke renderer.',setup:'Atur XAI_API_KEY pada environment Windows lalu buka ulang HumanALE god egine. Model default: grok-4.6.',note:'Grok via xAI API · riwayat percakapan di memori aplikasi · foto belum diaktifkan.'},
@@ -1035,7 +1050,7 @@ async function checkAI(){
    deepseek:{label:'DeepSeek',missing:'DEEPSEEK_API_KEY diperlukan',ready:'Percakapan dikirim dari proses desktop langsung ke DeepSeek Responses API. API key tidak dikirim ke renderer.',setup:'Atur DEEPSEEK_API_KEY pada environment Windows lalu buka ulang HumanALE god egine. Model default: deepseek-flash.',note:'DeepSeek API · riwayat percakapan di memori aplikasi · foto belum diaktifkan.'},
    askcodi:{label:'AskCodi',missing:'key/model diperlukan',ready:'Percakapan dikirim dari proses desktop ke AskCodi API Gateway. Kredensial tidak dikirim ke renderer.',setup:'Atur ASKCODI_API_KEY dan ASKCODI_MODEL pada environment Windows lalu buka ulang HumanALE god egine.',note:'AskCodi API Gateway · riwayat percakapan di memori aplikasi · foto belum diaktifkan.'}
   };
-  const meta=details[aiProvider];
+  const meta=details[provider];
   if(meta){
    $('#aiStatus').textContent=aiReady?meta.label+' · '+(data.verified?(data.evidence==='successful-request'?'permintaan sebelumnya berhasil':'login lokal terverifikasi'):'siap diuji'):meta.label+' · '+meta.missing;
    $('#apiDetail').textContent=aiReady?meta.ready:meta.setup;

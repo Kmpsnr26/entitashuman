@@ -1,4 +1,5 @@
 import {validateChat} from './bridge.mjs';
+import {selectModel,outputTokenLimit,requestSignal} from './model-selection.mjs';
 import {humanaleSystemPrompt} from './humanale-brain.mjs';
 
 const endpoint='https://api.deepseek.com/responses';
@@ -22,6 +23,7 @@ export class DeepSeekBridge{
  constructor(fetchImpl=globalThis.fetch){this.fetch=fetchImpl;this.pending=false;this.controller=null;}
  async status(){return {configured:Boolean(apiKey()),mode:'deepseek-api',model:model()};}
  async ask(value){
+  const selectedModel=selectModel(value,model()),limit=outputTokenLimit(value);
   const data=validateChat(value);
   if(data.image)throw new Error('Foto belum diaktifkan untuk DeepSeek di HumanALE god egine. Pilih OpenAI API, ChatGPT, atau Gemini untuk menjelaskan foto.');
   const key=apiKey();
@@ -32,7 +34,7 @@ export class DeepSeekBridge{
   try{
    const instructions=humanaleSystemPrompt(data.message,'Jangan mengklaim dapat mengendalikan komputer atau membaca data pribadi.',data.memoryContext);
    const input='Percakapan sebelumnya dan pesan saat ini:\n'+JSON.stringify({history:data.history,message:data.message});
-   const response=await this.fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:model(),instructions,input}),signal:this.controller.signal});
+  const response=await this.fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:selectedModel,instructions,input,...(limit?{max_output_tokens:limit}:{})}),signal:requestSignal(this.controller,value)});
    let payload={};try{payload=await response.json();}catch{}
    if(!response.ok){
     if(response.status===401||response.status===403)throw new Error('Kunci DeepSeek ditolak. Periksa DEEPSEEK_API_KEY.');
@@ -41,7 +43,7 @@ export class DeepSeekBridge{
    }
    const text=parseDeepSeekResponse(payload);
    if(!text)throw new Error('DeepSeek tidak memberikan balasan teks.');
-   return {text,provider:'deepseek',model:model()};
+  return {text,provider:'deepseek',model:selectedModel};
   }catch(error){
    if(error?.name==='AbortError')throw new Error('DeepSeek belum merespons dalam 90 detik. Coba lagi.');
    throw error;

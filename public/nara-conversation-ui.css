@@ -8,6 +8,8 @@
  border-radius:6px;background:#0b202b;color:#d8eff5;font:inherit
 }
 .nara-conversation-status{color:#8bb4c1;font-size:10px}
+.nara-conversation-controls button{padding:4px 8px;font:inherit}
+.nara-conversation-controls button[hidden]{display:none!important}
 .nara-conversation-approval{
  flex-shrink:0;min-height:0;padding:8px;margin:4px 0;border:1px solid #e5bb6b88;
  border-radius:8px;background:#271f10;color:#ffe3ae;font-size:12px

@@ -1,4 +1,5 @@
 import {validateChat} from './bridge.mjs';
+import {selectModel,outputTokenLimit,requestSignal} from './model-selection.mjs';
 import {humanaleSystemPrompt} from './humanale-brain.mjs';
 
 const baseURL='https://api.askcodi.com/v1';
@@ -19,7 +20,7 @@ export class AskCodiBridge{
  async ask(value){
   const data=validateChat(value);
   if(data.image)throw new Error('Foto belum diaktifkan untuk AskCodi. Pilih ChatGPT atau Gemini untuk menjelaskan foto.');
-  const key=apiKey(),selectedModel=model();
+  const key=apiKey(),selectedModel=selectModel(value,model()),limit=outputTokenLimit(value);
   if(!key)throw new Error('ASKCODI_API_KEY belum diatur. Tambahkan environment variable lalu buka ulang HumanALE god egine.');
   if(!selectedModel)throw new Error('ASKCODI_MODEL belum diatur. Isi model AskCodi yang tersedia untuk workspace kamu.');
   if(this.pending)throw new Error('Tunggu balasan AskCodi sebelumnya selesai.');
@@ -31,7 +32,7 @@ export class AskCodiBridge{
     ...data.history.map(item=>({role:item.role,content:item.content})),
     {role:'user',content:data.message}
    ];
-   const response=await this.fetch(baseURL+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:selectedModel,messages}),signal:this.controller.signal});
+   const response=await this.fetch(baseURL+'/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:selectedModel,messages,...(limit?{max_tokens:limit}:{})}),signal:requestSignal(this.controller,value)});
    let payload={};try{payload=await response.json();}catch{}
    if(!response.ok){
     if(response.status===401||response.status===403)throw new Error('Kunci AskCodi ditolak. Periksa ASKCODI_API_KEY.');
