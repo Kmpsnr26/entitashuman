@@ -169,4 +169,4 @@
     create:options=>new HumanALESensorRouter(options),
     HumanALESensorRouter
   });
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);
