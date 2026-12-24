@@ -51,12 +51,22 @@ public static class HumanALEDesktopNative {
     item.data.keyboard.flags = up ? 2u : 0u;
     Send(item);
   }
-  public static void Character(char ch, bool up) {
-    Input item = new Input();
-    item.type = 1;
-    item.data.keyboard.scan = ch;
-    item.data.keyboard.flags = up ? 6u : 4u;
-    Send(item);
+  public static void Text(string text) {
+    for (int i = 0; i < text.Length;) {
+      int count = char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]) ? 2 : 1;
+      Input[] items = new Input[count * 2];
+      for (int j = 0; j < count; j++) {
+        items[j * 2].type = 1;
+        items[j * 2].data.keyboard.scan = text[i + j];
+        items[j * 2].data.keyboard.flags = 4u;
+        items[j * 2 + 1] = items[j * 2];
+        items[j * 2 + 1].data.keyboard.flags = 6u;
+      }
+      if (SendInput((uint)items.Length, items, Marshal.SizeOf(typeof(Input))) != items.Length)
+        throw new InvalidOperationException("Windows menolak sebagian input desktop.");
+      i += count;
+      System.Threading.Thread.Sleep(count == 2 ? 100 : 10);
+    }
   }
   private static void Send(Input item) {
     if (SendInput(1, new Input[] {item}, Marshal.SizeOf(typeof(Input))) != 1)
@@ -77,9 +87,9 @@ public static class HumanALEDesktopNative {
       HOME=36; END=35; PAGEUP=33; PAGEDOWN=34; UP=38; DOWN=40; LEFT=37; RIGHT=39;
       CTRL=17; ALT=18; SHIFT=16; WIN=91
     }
-    if ($codes.ContainsKey($key)) { return [ushort]$codes[$key] }
-    if ($key -match '^F([1-9]|1[0-2])$') { return [ushort](111 + [int]$Matches[1]) }
-    if ($key -match '^[A-Z0-9]$') { return [ushort][char]$key }
+    if ($codes.ContainsKey($key)) { return [uint16]$codes[$key] }
+    if ($key -match '^F([1-9]|1[0-2])$') { return [uint16](111 + [int]$Matches[1]) }
+    if ($key -match '^[A-Z0-9]$') { return [uint16][char]$key }
     throw 'Tombol tidak dikenal.'
   }
 
@@ -170,10 +180,7 @@ public static class HumanALEDesktopNative {
       if (!$text.Length -or $text.Length -gt 2000 -or $text -match '[\x00-\x1f\x7f]') {
         throw 'Teks tidak valid.'
       }
-      foreach ($ch in $text.ToCharArray()) {
-        [HumanALEDesktopNative]::Character($ch, $false)
-        [HumanALEDesktopNative]::Character($ch, $true)
-      }
+      [HumanALEDesktopNative]::Text($text)
       @{ typed=$text.Length }
     }
     'desktop_key' {

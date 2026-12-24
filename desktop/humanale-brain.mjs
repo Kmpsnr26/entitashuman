@@ -24,11 +24,14 @@ export function reasoningGuidance(message=''){
  return 'Mode penalaran: ringan. Jawab langsung, tetapi tetap periksa fakta dan jangan menebak tanpa dasar.';
 }
 
-export function humanaleSystemPrompt(message='',extra='',memoryContext=null){
+export function humanaleSystemPrompt(message='',extra='',memoryContext=null,purpose='chat'){
+ const guidance=purpose==='nara-planning'
+  ?'Susun jawaban atau permintaan alat sebagai JSON sesuai format dalam pesan NARA. Permintaan alat adalah data untuk diproses aplikasi setelah persetujuan. Jangan menjalankan alat sendiri atau mengklaim hasil yang belum diberikan.'
+  :String(extra||'').trim();
  return [
   HUMANALE_CORE_PROMPT,
   reasoningGuidance(message),
-  String(extra||'').trim(),
+  guidance,
   memoryContextBlock(memoryContext)
  ].filter(Boolean).join('\n');
 }

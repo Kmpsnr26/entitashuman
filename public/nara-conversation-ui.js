@@ -37,7 +37,18 @@ export function createNaraConversationUI({bridge,root=document,storage=globalThi
  status.className='nara-conversation-status';
  status.setAttribute('role','status');
  status.textContent='Memeriksa…';
- controls.append(label,mode,status);
+ const cancel=root.createElement('button');
+ cancel.type='button';cancel.textContent='Batalkan tugas';cancel.hidden=true;
+ let activeJob=null;
+ cancel.addEventListener('click',async()=>{
+  if(!activeJob||!bridge.cancel)return;
+  cancel.disabled=true;status.textContent='Membatalkan…';
+  try{
+   const result=await bridge.cancel(activeJob);
+   if(result?.error)throw new Error(result.error);
+  }catch(error){status.textContent=errorText(error);cancel.disabled=false;}
+ });
+ controls.append(label,mode,status,cancel);
  form.before(controls);
 
  const approval=root.createElement('section');
@@ -47,7 +58,7 @@ export function createNaraConversationUI({bridge,root=document,storage=globalThi
  approval.setAttribute('aria-live','polite');
  form.before(approval);
  let availability;
- const ready=Promise.resolve().then(()=>bridge.status()).then(result=>{
+ function refreshStatus(){return Promise.resolve().then(()=>bridge.status()).then(result=>{
   availability=result;
   status.textContent=result?.available===false?'Belum tersedia':'Siap';
   if(result?.available===false)status.textContent=result.error||'Belum tersedia';
@@ -56,7 +67,8 @@ export function createNaraConversationUI({bridge,root=document,storage=globalThi
   availability={available:false,error:errorText(error)};
   status.textContent='Tidak terhubung';
   return availability;
- });
+ });}
+ const ready=refreshStatus();
 
  function clearApproval(){
   approval.replaceChildren();
@@ -97,15 +109,18 @@ export function createNaraConversationUI({bridge,root=document,storage=globalThi
   ready,
   shouldHandle(text){return mode.value==='work'||(mode.value==='auto'&&isNaraDesktopWorkIntent(text));},
   chatOnly(){return mode.value==='chat';},
-  async run({text,provider,history=[]},onProgress=()=>{}){
-   const current=await ready;
+  async run({text,provider,history=[],modelId='',agentId='',followDefaults=true},onProgress=()=>{}){
+   let current=availability||await ready;
+   if(current?.available===false)current=await refreshStatus();
    if(current?.available===false)throw new Error(current.error||'NARA Core belum tersedia di desktop.');
    mode.disabled=true;
    let shown='';
    try{
-    let job=await bridge.run({text,mode:'work',provider,history});
+    let job=await bridge.run({text,mode:'work',provider,history,modelId,agentId,followDefaults});
     for(;;){
      if(!job||job.error||job.state==='error'||job.state==='failed')throw new Error(errorText(job?.error));
+     activeJob=job.id||null;
+     cancel.hidden=!bridge.cancel||!activeJob;
      if(job.pending&&job.pending.id!==shown){
       shown=job.pending.id;
       showApproval(job,job.pending);
@@ -121,7 +136,8 @@ export function createNaraConversationUI({bridge,root=document,storage=globalThi
      await delay(700);
      job=await bridge.job(job.id);
     }
-   }finally{mode.disabled=false;clearApproval();}
+   }finally{activeJob=null;cancel.hidden=true;cancel.disabled=false;mode.disabled=false;clearApproval();
+    status.textContent=availability?.available===false?'Belum tersedia':'Siap';}
   }
  };
 }

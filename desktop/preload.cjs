@@ -1,9 +1,20 @@
 const {contextBridge,ipcRenderer}=require('electron');
+contextBridge.exposeInMainWorld('HumanALEWorkspace',Object.freeze({
+ list:()=>ipcRenderer.invoke('dudidam:workspace-list'),
+ saveModel:value=>ipcRenderer.invoke('dudidam:workspace-saveModel',value),
+ deleteModel:id=>ipcRenderer.invoke('dudidam:workspace-deleteModel',id),
+ saveAgent:value=>ipcRenderer.invoke('dudidam:workspace-saveAgent',value),
+ deleteAgent:id=>ipcRenderer.invoke('dudidam:workspace-deleteAgent',id),
+ setDefault:value=>ipcRenderer.invoke('dudidam:workspace-setDefault',value),
+ saveMcpServer:value=>ipcRenderer.invoke('dudidam:workspace-saveMcpServer',value),
+ deleteMcpServer:id=>ipcRenderer.invoke('dudidam:workspace-deleteMcpServer',id)
+}));
 contextBridge.exposeInMainWorld('HumanALENaraDesktop',Object.freeze({
  status:()=>ipcRenderer.invoke('dudidam:nara-conversation-status'),
  run:payload=>ipcRenderer.invoke('dudidam:nara-conversation-run',payload),
  job:id=>ipcRenderer.invoke('dudidam:nara-conversation-job',id),
- approve:payload=>ipcRenderer.invoke('dudidam:nara-conversation-approve',payload)
+ approve:payload=>ipcRenderer.invoke('dudidam:nara-conversation-approve',payload),
+ cancel:id=>ipcRenderer.invoke('dudidam:nara-conversation-cancel',id)
 }));
 contextBridge.exposeInMainWorld('dudidamDesktop',Object.freeze({
  status:provider=>ipcRenderer.invoke('dudidam:status',provider),

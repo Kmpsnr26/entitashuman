@@ -1,5 +1,7 @@
-const {app,BrowserWindow,ipcMain,shell,dialog,screen,desktopCapturer,Tray,Menu,nativeImage,globalShortcut,session}=require('electron');
-const http=require('node:http');
+const {app,BrowserWindow,ipcMain,shell,dialog,screen,desktopCapturer,Tray,Menu,nativeImage,globalShortcut,session,protocol}=require('electron');
+if(process.argv.includes('--ui-smoke'))require('./ui-smoke.cjs');
+const {readAppAsset}=require('./app-assets.cjs');
+protocol.registerSchemesAsPrivileged([{scheme:'humanale-app',privileges:{standard:true,supportFetchAPI:true}}]);
 const {readFile,writeFile}=require('node:fs/promises');
 const {mkdtempSync,existsSync}=require('node:fs');
 const path=require('node:path');
@@ -8,7 +10,7 @@ const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
 
 let voiceRequests,humanALECoreBridge,naraConversationRuntime;
-let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
+let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
 let cloudAllowedOrigins=new Set();
 let announceNaraEvent=()=>{};
 let networkStudioStopPromise=null,networkStudioOpenPromise=null,networkStudioQuitReady=false,ciSmokeOwnerPassword='';
@@ -379,6 +381,9 @@ else{
   },2000);
   dataFlowTimer.unref?.();
   bridges={chatgpt:new ChatGPTBridge(),copilot:new CopilotBridge(),openai:new OpenAIBridge(),grok:new GrokBridge(),gemini:new GeminiBridge(),claude:new ClaudeBridge(),deepseek:new DeepSeekBridge(),askcodi:new AskCodiBridge()};
+  const [{createOpenCodeCli},{createNvidiaViaOpenCode}]=await Promise.all([import('./opencode-cli.mjs'),import('./nvidia-opencode.mjs')]);
+  bridges.opencode=createOpenCodeCli({cwd:()=>agentHub.getProjectRoot()});
+  bridges.nvidia=createNvidiaViaOpenCode(bridges.opencode);
   try{
    const cloudOrigin=normalizeOrigin(process.env.NARA_CLOUD_ORIGIN||'');
    const authOrigin=normalizeOrigin(process.env.NARA_AUTH_ORIGIN||cloudOrigin);
@@ -415,33 +420,16 @@ else{
   const root=path.resolve(__dirname,'../public');
   const avatarSourceRoot=path.resolve(__dirname,'../sites/humanale-hologram/dist');
   const avatarRoot=existsSync(avatarSourceRoot)?avatarSourceRoot:path.resolve(root,'humanale');
-  const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};
   const vendorAssets={
    '/vendor/xterm.js':{path:path.resolve(__dirname,'../node_modules/@xterm/xterm/lib/xterm.js'),type:'text/javascript; charset=utf-8'},
    '/vendor/xterm.css':{path:path.resolve(__dirname,'../node_modules/@xterm/xterm/css/xterm.css'),type:'text/css; charset=utf-8'},
    '/vendor/addon-fit.js':{path:path.resolve(__dirname,'../node_modules/@xterm/addon-fit/lib/addon-fit.js'),type:'text/javascript; charset=utf-8'}
   };
-  server=http.createServer(async(req,res)=>{try{
-   const url=new URL(req.url,'http://localhost');
-   const vendor=vendorAssets[url.pathname];
-   if(vendor){const data=await readFile(vendor.path);res.writeHead(200,{'Content-Type':vendor.type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);return;}
-   const humanale=url.pathname.startsWith('/humanale/'),assetPath=humanale?url.pathname.slice('/humanale'.length):url.pathname;
-   const base=humanale?avatarRoot:root;
-   const asset=path.resolve(base,'.'+decodeURIComponent(assetPath==='/'?'/index.html':assetPath));
-   if(!asset.startsWith(base+path.sep)||!types[path.extname(asset)]){res.writeHead(404);res.end();return;}
-   const data=await readFile(asset);res.writeHead(200,{'Content-Type':types[path.extname(asset)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);
-  }catch{res.writeHead(404);res.end();}});
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  origin='http://127.0.0.1:'+server.address().port;
-  try{
-   nara.dispatch('server.observe',{
-    scope:'loopback',
-    host:'127.0.0.1',
-    port:server.address().port,
-    transport:'HTTP',
-    health:'online'
-   },{source:'desktop-server'});
-  }catch{}
+  origin='humanale-app://app';
+  protocol.handle('humanale-app',async request=>{
+   const asset=await readAppAsset(request.url,{root,avatarRoot,vendorAssets});
+   return asset?new Response(asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-store'}}):new Response(null,{status:404});
+  });
   const workArea=screen.getPrimaryDisplay().workAreaSize,width=Math.min(420,workArea.width),height=Math.min(480,workArea.height);baseWindowSize={width,height};
   const position=safePosition(await readWindowPosition(),width,height);
   win=new BrowserWindow({width,height,x:position.x,y:position.y,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,title:'HumanALE god egine — Avatar Transparan',show:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false,spellcheck:false}});
@@ -454,19 +442,35 @@ else{
    return actor+':'+String(ownerGate?.sessionId(actor)||'');
   };
   const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
-  const [{createNaraConversationRuntime},{createNaraModelAdapter},{getDesktopTools,desktopStatus}]=await Promise.all([
-   import('./nara-conversation-runtime.mjs'),import('./nara-model-adapter.mjs'),import('./windows-desktop-actions.mjs')
+  const [{createNaraConversationRuntime},{createNaraModelAdapter},{getDesktopTools,desktopStatus},{createModelAgentStore},{resolveWorkspaceChat},{createNaraFallbackProvider,runWithModelFallback}]=await Promise.all([
+   import('./nara-conversation-runtime.mjs'),import('./nara-model-adapter.mjs'),import('./windows-desktop-actions.mjs'),import('./model-agent-store.mjs'),import('./workspace-chat-selection.mjs'),import('./model-fallback.mjs')
   ]);
+  const modelStore=createModelAgentStore({filePath:path.join(app.getPath('userData'),'model-agent-workspace.json')});
+  for(const method of ['list','saveModel','deleteModel','saveAgent','deleteAgent','setDefault','saveMcpServer','deleteMcpServer']){
+   ipcMain.handle('dudidam:workspace-'+method,async(e,value)=>{
+    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+    try{
+     const result=await modelStore[method](value);
+     if(method==='saveMcpServer'||method==='deleteMcpServer')await naraConversationRuntime.reloadMcp();
+     return result;
+    }catch(error){return {error:error.message};}
+   });
+  }
   naraConversationRuntime=createNaraConversationRuntime({
    workspaceRoot:()=>agentHub.getProjectRoot(),desktopTools:getDesktopTools(),
-   provider:createNaraModelAdapter({bridges}),nara
+   provider:createNaraFallbackProvider(createNaraModelAdapter({bridges}),modelStore),nara,modelStore
   });
+  void naraConversationRuntime.initialize().catch(error=>console.warn('Inisialisasi NARA belum tersedia:',error.message));
   const naraConversationOwners=new Map();
   const ownedJob=(e,id)=>typeof id==='string'&&naraConversationOwners.get(id)===ownerActor(e);
   const naraFailure=error=>({state:'error',error:error?.message||'Tugas NARA gagal.'});
-  ipcMain.handle('dudidam:nara-conversation-status',e=>ownerTrusted(e)
-   ?{...naraConversationRuntime.status(),desktop:desktopStatus()}
-   :{available:false,error:'Akses ditolak.'});
+  ipcMain.handle('dudidam:nara-conversation-status',async e=>{
+   if(!ownerTrusted(e))return {available:false,error:'Akses ditolak.'};
+   try{
+    await naraConversationRuntime.initialize();
+    return {...naraConversationRuntime.status(),desktop:desktopStatus()};
+   }catch(error){return {available:false,error:error.message};}
+  });
   ipcMain.handle('dudidam:nara-conversation-run',(e,value)=>{
    if(!ownerTrusted(e))return naraFailure(new Error('Akses ditolak.'));
    try{
@@ -483,6 +487,10 @@ else{
   ipcMain.handle('dudidam:nara-conversation-approve',(e,value)=>{
    if(!ownerTrusted(e)||!ownedJob(e,value?.id))return naraFailure(new Error('Tugas tidak tersedia.'));
    try{return naraConversationRuntime.approve(value);}catch(error){return naraFailure(error);}
+  });
+  ipcMain.handle('dudidam:nara-conversation-cancel',(e,id)=>{
+   if(!ownerTrusted(e)||!ownedJob(e,id))return naraFailure(new Error('Tugas tidak tersedia.'));
+   try{return naraConversationRuntime.cancel(id);}catch(error){return naraFailure(error);}
   });
   const {createHumanALECoreBridge}=await import('./humanale-core-bridge.mjs');
   humanALECoreBridge=await createHumanALECoreBridge({userDataPath:app.getPath('userData')});
@@ -677,21 +685,26 @@ else{
    try{return await cloudMemory.context(value);}catch(error){return {error:error.message};}
   });
 
-  const pickProvider=value=>['copilot','openai','grok','gemini','claude','deepseek','askcodi'].includes(value)?value:'chatgpt';
+  const pickProvider=value=>['copilot','openai','grok','gemini','claude','deepseek','askcodi','opencode','nvidia'].includes(value)?value:'chatgpt';
+  const reportChatProvider=options=>['opencode','nvidia'].includes(options.id)?(options.raw||{configured:false,statusError:options.statusError}):recordNaraProviderStatus(options);
   ipcMain.handle('dudidam:status',async(e,provider)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    const selected=pickProvider(provider);
    try{
     const raw=await bridges[selected].status();
-    return recordNaraProviderStatus({nara,id:selected,raw,busy:bridges[selected].pending===true});
+    return reportChatProvider({nara,id:selected,raw,busy:bridges[selected].pending===true});
    }catch{
-    return recordNaraProviderStatus({nara,id:selected,statusError:'STATUS_FAILED'});
+    return reportChatProvider({nara,id:selected,statusError:'STATUS_FAILED'});
    }
   });
   ipcMain.handle('dudidam:ask',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    dataFlowMeter?.recordIn(value);
-   const provider=pickProvider(value?.provider);
+   let selection,provider;
+   try{
+    selection=resolveWorkspaceChat(await modelStore.list(),value?.workspaceSelection||{},pickProvider(value?.provider));
+    provider=selection.provider;
+   }catch(error){return {error:error.message};}
    let memoryContext=null;
    try{memoryContext=validateMemoryContext(value?.memoryContext,{allowedTargets:['reasoner']});}
    catch(error){nara.dispatch('context.blocked',{target:'reasoner',reason:'invalid-packet',source:'desktop'});return {error:error.message};}
@@ -700,22 +713,33 @@ else{
    nara.dispatch('observe.complete',{source:'chat'});
    nara.dispatch('reason.start',{label:'Memproses jawaban melalui '+provider,source:'chat'});
    try{
-    const payload={...value,memoryContext};delete payload.provider;
-    const result=await bridges[provider].ask(payload);
+    const execution=await runWithModelFallback({model:selection.model,modelStore,invoke:async model=>{
+     const target=model?.provider||provider;
+     if(!['chatgpt','copilot','openai','grok','gemini','claude','deepseek','askcodi','opencode','nvidia'].includes(target)||!bridges[target])throw new Error('Penyedia model belum terhubung.');
+     if(model&&['chatgpt','copilot'].includes(target))throw new Error('Pemilihan ID model belum didukung konektor ini.');
+     if(value?.image&&model?.capabilities?.vision===false)throw new Error('Model yang dipilih tidak mendukung gambar.');
+     const payload={...value,memoryContext};delete payload.provider;delete payload.workspaceSelection;delete payload.modelId;delete payload.maxOutputTokens;
+     if(model){payload.modelId=model.modelId;if(model.limits?.maxOutputTokens)payload.maxOutputTokens=model.limits.maxOutputTokens;}
+     const response=await bridges[target].ask(payload);
+     if(response?.error||typeof response?.text!=='string'||!response.text.trim())throw new Error(response?.error||'Provider belum memberikan balasan teks yang dapat digunakan.');
+     return response;
+    }});
+    if(execution.fallback)provider=execution.fallback.provider;
+    const result=execution.fallback?{...execution.result,modelUsed:{id:execution.fallback.id,label:execution.fallback.label,provider,fallback:true}}:execution.result;
     const usableResponse=!result?.error&&typeof result?.text==='string'&&Boolean(result.text.trim());
     if(!usableResponse){
-     recordNaraProviderStatus({nara,id:provider,requestFailed:true});
+     reportChatProvider({nara,id:provider,requestFailed:true});
      nara.dispatch('reason.complete',{source:'chat'});
      nara.dispatch('error.detected',{message:'Permintaan provider belum berhasil.',source:'chat'});
      return {error:'Provider belum memberikan balasan teks yang dapat digunakan.'};
     }else{
-     recordNaraProviderStatus({nara,id:provider,raw:{configured:true},requestSucceeded:true});
+     reportChatProvider({nara,id:provider,raw:{configured:true},requestSucceeded:true});
      nara.dispatch('reason.complete',{source:'chat'});
     }
     dataFlowMeter?.recordOut(result);
     return result;
    }catch(error){
-    recordNaraProviderStatus({nara,id:provider,requestFailed:true});
+    reportChatProvider({nara,id:provider,requestFailed:true});
     nara.dispatch('reason.complete',{source:'chat'});
     nara.dispatch('error.detected',{message:'Permintaan provider belum berhasil.',source:'chat'});
     return {error:error.message};
@@ -1076,5 +1100,5 @@ else{
   console.log('HumanALE god egine desktop ready: transparent=true; frame=false; alwaysOnTop=true; tray=true; systemAudio=loopback');
  }).catch(error=>{console.error('HumanALE god egine startup failed:',error);app.exit(1);});
  app.on('window-all-closed',()=>{});
-  app.on('before-quit',()=>{quitting=true;globalShortcut.unregisterAll();clearTimeout(saveTimer);clearInterval(pointerTimer);clearInterval(backdropTimer);Object.values(bridges||{}).forEach(item=>item?.stop());agentHub?.stop();terminalManager?.killAll?.();indonesianStt?.stop();indonesianTts?.stop();panelWin?.destroy();server?.close();tray?.destroy();});
+  app.on('before-quit',()=>{quitting=true;globalShortcut.unregisterAll();clearTimeout(saveTimer);clearInterval(pointerTimer);clearInterval(backdropTimer);naraConversationRuntime?.close();Object.values(bridges||{}).forEach(item=>item?.stop());agentHub?.stop();terminalManager?.killAll?.();indonesianStt?.stop();indonesianTts?.stop();panelWin?.destroy();tray?.destroy();});
 }
