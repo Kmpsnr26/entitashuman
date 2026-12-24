@@ -156,4 +156,4 @@
     create:options=>new HumanALEContextBridge(options),
     HumanALEContextBridge
   });
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);
