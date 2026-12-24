@@ -76,8 +76,17 @@ jobs:
         run: |
           $executable = Join-Path (Join-Path (Get-Location).Path 'HumanALE-God-Engine-Desktop') 'HumanALE-God-Engine.exe'
           if (-not (Test-Path $executable)) { throw "Portable HumanALE executable is missing: $executable" }
-          $smoke = Start-Process -FilePath $executable -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden
-          if ($smoke.ExitCode -ne 0) { throw "Packaged HumanALE desktop smoke failed with exit code $($smoke.ExitCode)." }
+          $stdout = Join-Path $env:RUNNER_TEMP 'humanale-packaged-smoke.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'humanale-packaged-smoke.stderr.log'
+          $smoke = Start-Process -FilePath $executable -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if ($smoke.ExitCode -ne 0) {
+            Write-Host '--- Packaged HumanALE Desktop stdout ---'
+            if (Test-Path $stdout) { Get-Content -LiteralPath $stdout -Tail 80 }
+            Write-Host '--- Packaged HumanALE Desktop stderr ---'
+            if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Tail 80 }
+            throw "Packaged HumanALE desktop smoke failed with exit code $($smoke.ExitCode)."
+          }
+          Write-Host 'Packaged HumanALE Desktop runtime smoke passed.'
       - name: Build Windows x64 NSIS installer
         run: npm run package:installer
       - name: Upload portable and installer artifacts
