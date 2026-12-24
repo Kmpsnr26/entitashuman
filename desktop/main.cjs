@@ -1,1026 +1,427 @@
-const {app,BrowserWindow,ipcMain,shell,dialog,screen,desktopCapturer,Tray,Menu,nativeImage,globalShortcut,session}=require('electron');
-const http=require('node:http');
-const {readFile,writeFile}=require('node:fs/promises');
-const {mkdtempSync,existsSync}=require('node:fs');
-const path=require('node:path');
-const {tmpdir,homedir}=require('node:os');
-const {randomUUID}=require('node:crypto');
-const {spawn}=require('node:child_process');
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíÛ¯{Ý:-jZ.¶›­–)Þ³V6öç7B¶Ä'&÷w6W%v–æF÷rÆ—4Ö–âÇ6†VÆÂÆF–ÆörÇ67&VVâÆFW6·F÷6GW&W"ÅG&’ÄÖVçRÆæF—fT–ÖvRÆvÆö&Å6†÷'F7WBÇ6W76–öçÓ×&WV—&R‚vVÆV7G&öâr“°Ð¦6öç7B‡GG×&WV—&R‚væöFS¦‡GGr“°Ð¦6öç7B·&VDf–ÆRÇw&—FTf–ÆWÓ×&WV—&R‚væöFS¦g2÷&öÖ—6W2r“°Ð¦6öç7B¶Ö¶GFV×7–æ2ÆW†—7G57–æ7Ó×&WV—&R‚væöFS¦g2r“°Ð¦6öç7BFƒ×&WV—&R‚væöFS§F‚r“°Ð¦6öç7B·F×F—"Æ†öÖVF—'Ó×&WV—&R‚væöFS¦÷2r“°Ð¦6öç7B·&æFöÕUT”GÓ×&WV—&R‚væöFS¦7'—Fòr“°Ð¦6öç7B·7vçÓ×&WV—&R‚væöFS¦6†–ÆE÷&ö6W72r“°Ð Ð¦ÆWBfö–6U&WVW7G2Æ‡VÖäÄT6÷&T'&–FvS°Ð¦ÆWBv–âÇæVÅv–âÆ6Æ÷VDÆöv–åv–âÆæ&æWGv÷&µv–âÆæ&æWGv÷&µ7GVF–òÆ7&VFTæ&7GVF–õ6W'fW"Ç6W'fW"Æ÷&–v–âÆ'&–FvW2Æ6Æ÷VDÖVÖ÷'’ÆvVçD‡V"Ææ&vVçD6ö÷&F–æF÷"ÇFW&Ö–æÄÖævW"ÇFW&Ö–æÅöÆ–7’Æ–æFöæW6–å7GBÆ–æFöæW6–åGG2Ææ&Ææ&fö–6RÆ‡VÖæÆU'VçF–ÖRÆ÷væW%7F÷&RÆ÷væW$vFRÇ7—7FVÔö'6W'fW"ÆFFfÆ÷tÖWFW"ÆW‡W&–Væ6U7F÷&RÆW‡W&–Væ6U6fUF–ÖW"Ç7F÷7—7FVÔö'6W'fW"ÆFFfÆ÷uF–ÖW"ÇG&’Ç6fUF–ÖW"Çö–çFW%F–ÖW"Æ&6¶G&÷F–ÖW"Ææ&f—7VÅFW7E'Vææ–æsÖfÇ6RÆæ&6¶–ÆÄ66†S×¶C£ÆvVçG3¥µ×Ó°Ð¦ÆWB6Æ÷VDÆÆ÷vVD÷&–v–ç3ÖæWr6WB‚“°Ð¦ÆWBææ÷Væ6Tæ&WfVçCÒ‚“Óç·Ó°Ð¦ÆWBæWGv÷&µ7GVF–õ7F÷&öÖ—6SÖçVÆÂÆæWGv÷&µ7GVF–ô÷Vå&öÖ—6SÖçVÆÂÆæWGv÷&µ7GVF–õV—E&VG“ÖfÇ6RÆ6•6Öö¶T÷væW%77v÷&CÒrs°Ð¦ÆWB&6Uv–æF÷u6—¦S×·v–GFƒ£C#Æ†V–v‡C£CƒÓ°Ð¦ÆWBæVÅ¦ööÔf7F÷#Ó°Ð¦ÆWBV—GF–æsÖfÇ6S°Ð¦ÆWBVæF–ætF—6Ö—73Òrs°Ð¦ÆWB77F‡&÷VvƒÖfÇ6S°Ð¦ÆWB77F‡&÷Vv„Æö6¶VCÖfÇ6S°Ð¦ÆWBæVÅf–Ww÷'D÷VãÖfÇ6S°Ð¦ÆWB&6¶G&÷6×Æ–æsÖfÇ6S°Ð¦6öç7B7VÖÖöå6†÷'F7WCÒt6öÖÖæD÷$6öçG&öÂ´ÇB³Rs°Ð¦6öç7B6•6Öö¶S×&ö6W72æ&wbæ–æ6ÇVFW2‚rÒÖ6’×6Öö¶Rr“°Ð¦ÆWB6•6Öö¶U†6SÒvFW6·F÷×7F'GWs°Ð¦6öç7BÖ&´4•6Öö¶U†6S×†6SÓç¶6•6Öö¶U†6SÕ7G&–ær‡†6WÇÂwVæ¶æ÷vâr“¶–b†6•6Öö¶R–6öç6öÆRæÆör‚u´4’4Ôô´UÒr¶6•6Öö¶U†6R“·Ó°Ð¦–b‡&ö6W72çÆFf÷&ÓÓÓÒwv–ã3"r–ç6WDW6W$ÖöFVÄ–B‚v–Bæ×’æÆW&–çF–æræGVF–FÒr“°Ð¦–b†6•6Öö¶R–ç6WEF‚‚wW6W$FFrÆÖ¶GFV×7–æ2‡F‚æ¦ö–â‡F×F—"‚’ÂvGVF–FÒÖ6’×6Öö¶RÒr’’“°Ð¦6öç7B6•6Öö¶UvF6†FösÖ6•6Öö¶S÷6WEF–ÖV÷WB‚‚“Óç°Ð¢6öç6öÆRæW'&÷"‚u´4’4Ôô´UÒF–ÖVB÷WBGW&–ærr¶6•6Öö¶U†6R²râr“°Ð¢æW†—Bƒ“°Ð§ÒÃƒó“¦çVÆÃ°Ð¦6•6Öö¶UvF6†FösòçVç&Vcòâ‚“°Ð¦æöâ‚v&Vf÷&R×V—BrÆWfVçCÓç°Ð¢–b‚æWGv÷&µ7GVF–õV—E&VG’bb†æ&æWGv÷&µ7GVF–÷ÇÆæWGv÷&µ7GVF–õ7F÷&öÖ—6WÇÆæWGv÷&µ7GVF–ô÷Vå&öÖ—6R’—°Ð¢WfVçBç&WfVçDFVfVÇB‚“°Ð¢fö–B&öÖ—6Rç&W6öÇfR†æWGv÷&µ7GVF–ô÷Vå&öÖ—6RÐ¢æ6F6‚†W'&÷#Óç¶6öç6öÆRæW'&÷"‚u´ä$5ETD”òõTåÒrÆW'&÷#òæÖW76vWÇÂt÷Vâf–ÆVBâr“·ÒÐ¢çF†Vâ‚‚“Óç7F÷æ&æWGv÷&µ7GVF–ò‚’Ð¢æf–æÆÇ’‚‚“Óç¶æWGv÷&µ7GVF–õV—E&VG“×G'VS¶çV—B‚“·Ò“°Ð¢&WGW&ã°Ð¢ÐÐ¢G'—·7F÷7—7FVÔö'6W'fW#òâ‚“·Ö6F6‡·ÐÐ¢G'—¶–b†FFfÆ÷uF–ÖW"–6ÆV$–çFW'fÂ†FFfÆ÷uF–ÖW"“·Ö6F6‡·ÐÐ¢G'—¶–b†W‡W&–Væ6U6fUF–ÖW"–6ÆV%F–ÖV÷WB†W‡W&–Væ6U6fUF–ÖW"“·Ö6F6‡·ÐÐ¢G'—¶–b†W‡W&–Væ6U7F÷&Rbfæ&òæW‡W&–Væ6R–W‡W&–Væ6U7F÷&Rç6fU7–æ2†æ&æW‡W&–Væ6Rç6æ6†÷B‚’“·Ö6F6‡·ÐÐ¢G'—¶‡VÖæÆU'VçF–ÖSòç7F÷‚“·Ö6F6‡·ÐÐ¢G'—¶æ&òç7F÷‚“·Ö6F6‡·ÐÐ§Ò“°Ð Ð¦gVæ7F–öâ7FFUF‚‚—·&WGW&âF‚æ¦ö–â†ævWEF‚‚wW6W$FFr’Âwv–æF÷r×7FFRæ§6öâr“·ÐÐ¦gVæ7F–öâ&ö¦V7E&ö÷EF‚‚—·&WGW&âF‚æ¦ö–â†ævWEF‚‚wW6W$FFr’Âw&ö¦V7B×&ö÷BçG‡Br“·ÐÐ¦7–æ2gVæ7F–öâ&VE&ö¦V7E&ö÷B‚—·G'—·&WGW&â†v—B&VDf–ÆR‡&ö¦V7E&ö÷EF‚‚’ÂwWFc‚r’’çG&–Ò‚“·Ö6F6‡·&WGW&ârs·×ÐÐ¦7–æ2gVæ7F–öâ&VEv–æF÷u÷6—F–öâ‚—·G'—¶6öç7BfÇVSÔ¥4ôâç'6R†v—B&VDf–ÆR‡7FFUF‚‚’ÂwWFc‚r’“·&WGW&âçVÖ&W"æ—4f–æ—FR‡fÇVSòç‚’bdçVÖ&W"æ—4f–æ—FR‡fÇVSòç’“÷fÇVS¦çVÆÃ·Ö6F6‡·&WGW&âçVÆÃ·×ÐÐ¦gVæ7F–öâ6fU÷6—F–öâ‡6fVBÇv–GF‚Æ†V–v‡B—°Ð¢6öç7BF—7Æ“×6fVC÷67&VVâævWDF—7Æ”æV&W7Eö–çB‡·ƒ¤ÖF‚ç&÷VæB‡6fVBç‚·v–GF‚ó"’Ç“¤ÖF‚ç&÷VæB‡6fVBç’¶†V–v‡Bó"—Ò“§67&VVâævWE&–Ö'”F—7Æ’‚“°Ð¢6öç7B&VÖF—7Æ’çv÷&´&V°Ð¢6öç7BfÆÆ&6³×·ƒ¤ÖF‚ç&÷VæB†&Vç‚²†&Vçv–GF‚×v–GF‚’ó"’Ç“¤ÖF‚ç&÷VæB†&Vç’²†&Væ†V–v‡BÖ†V–v‡B’ó"—Ó°Ð¢–b‚6fVB—&WGW&âfÆÆ&6³°Ð¢&WGW&â·ƒ¤ÖF‚æÖ‚†&Vç‚×v–GF‚³#ÄÖF‚æÖ–â†&Vç‚¶&Vçv–GF‚Ó#ÄÖF‚ç&÷VæB‡6fVBç‚’’’Ç“¤ÖF‚æÖ‚†&Vç’Ö†V–v‡B³#ÄÖF‚æÖ–â†&Vç’¶&Væ†V–v‡BÓ#ÄÖF‚ç&÷VæB‡6fVBç’’’—Ó°Ð§ÐÐ¦gVæ7F–öâ6fU÷6—F–öå6ööâ‚—°Ð¢6ÆV%F–ÖV÷WB‡6fUF–ÖW"“°Ð¢6fUF–ÖW#×6WEF–ÖV÷WB†7–æ2‚“Óç¶–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚’—&WGW&ã¶6öç7B·‚Ç•Ó×v–âævWE÷6—F–öâ‚“·G'—¶v—Bw&—FTf–ÆR‡7FFUF‚‚’Ä¥4ôâç7G&–æv–g’‡·‚Ç—Ò’ÂwWFc‚r“·Ö6F6‡·×ÒÃ#S“°Ð§ÐÐ¦gVæ7F–öâ6†÷tfF"‚—°Ð¢–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚’—&WGW&ã°Ð¢VæF–ætF—6Ö—73Òrs·v–âç6†÷r‚“·v–âç6WDÇv—4öåF÷‡G'VRÂvfÆöF–ærr“·v–âæÖ÷fUF÷‚“·v–âæfö7W2‚“°Ð¢–b‚v–âçvV$6öçFVçG2æ—4ÆöF–ær‚’—v–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ§6†÷rr“°Ð§ÐÐ¦gVæ7F–öâ7VÖÖöäfF"‚—°Ð¢–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚’—&WGW&ã°Ð¢VæF–ætF—6Ö—73Òrs·v–âç6†÷r‚“·v–âæ6VçFW"‚“·v–âç6WDÇv—4öåF÷‡G'VRÂvfÆöF–ærr“·v–âæÖ÷fUF÷‚“°Ð¢–b‚v–âçvV$6öçFVçG2æ—4ÆöF–ær‚’—v–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ§7VÖÖöâr“°Ð§ÐÐ¦gVæ7F–öâf–æ—6„F—6Ö—72‚—°Ð¢6öç7B&V6öã×VæF–ætF—6Ö—77ÇÂv†–FRs·VæF–ætF—6Ö—73Òrs°Ð¢–b‡&V6öãÓÓÒwV—Br—·V—GF–æs×G'VS¶çV—B‚“·&WGW&ã·ÐÐ¢æVÅv–ãòæ†–FR‚“°Ð¢v–ãòæ†–FR‚“°Ð§ÐÐ¦gVæ7F–öâ&WVW7DF—6Ö—72‡&V6öãÒv†–FRr—°Ð¢–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚’—¶–b‡&V6öãÓÓÒwV—Br—·V—GF–æs×G'VS¶çV—B‚“·×&WGW&ã·ÐÐ¢–b‡&V6öãÓÓÒwV—Br–ææ÷Væ6Tæ&WfVçB‚væ&ç6‡WFF÷vâr“°Ð¢VæF–ætF—6Ö—73×&V6öãÓÓÒwV—BsòwV—Bs¢v†–FRs°Ð¢–b‚v–âæ—5f—6–&ÆR‚—ÇÇv–âçvV$6öçFVçG2æ—4ÆöF–ær‚’—¶f–æ—6„F—6Ö—72‚“·&WGW&ã·ÐÐ¢v–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ¦F—6Ö—72rÇVæF–ætF—6Ö—72“°Ð§ÐÐ¦7–æ2gVæ7F–öâ7F÷æ&æWGv÷&µ7GVF–ò‚—°Ð¢–b†æWGv÷&µ7GVF–õ7F÷&öÖ—6R—&WGW&âæWGv÷&µ7GVF–õ7F÷&öÖ—6S°Ð¢6öç7B7GVF–óÖæ&æWGv÷&µ7GVF–ó°Ð¢æ&æWGv÷&µ7GVF–óÖçVÆÃ°Ð¢æWGv÷&µ7GVF–õ7F÷&öÖ—6S×7GVF–ðÐ¢õ&öÖ—6Rç&W6öÇfR‚’çF†Vâ‚‚“Óç7GVF–òç7F÷‚’’æ6F6‚†W'&÷#Óç¶6öç6öÆRæW'&÷"‚u´ä$5ETD”ò4…UDDõtåÒrÆW'&÷#òæÖW76vWÇÂu6‡WFF÷vâf–ÆVBâr“·ÒÐ¢¥&öÖ—6Rç&W6öÇfR‚“°Ð¢&WGW&âæWGv÷&µ7GVF–õ7F÷&öÖ—6S°Ð§ÐÐ¦gVæ7F–öâ÷Väæ&æWGv÷&µv–æF÷r‚—°Ð¢–b†æ&æWGv÷&µv–âbbæ&æWGv÷&µv–âæ—4FW7G&÷–VB‚’—°Ð¢æ&æWGv÷&µv–âç6†÷r‚“¶æ&æWGv÷&µv–âæfö7W2‚“·&WGW&â&öÖ—6Rç&W6öÇfR‡¶ö³§G'VWÒ“°Ð¢ÐÐ¢–b†æWGv÷&µ7GVF–ô÷Vå&öÖ—6R—&WGW&âæWGv÷&µ7GVF–ô÷Vå&öÖ—6S°Ð¢6öç7B&Wf–÷W57F÷ÖæWGv÷&µ7GVF–õ7F÷&öÖ—6S°Ð¢æWGv÷&µ7GVF–ô÷Vå&öÖ—6SÒ†7–æ2‚“Óç°Ð¢ÆWB7GVF–óÖçVÆÃ°Ð¢G'—°Ð¢–b‡&Wf–÷W57F÷–v—B&Wf–÷W57F÷°Ð¢æWGv÷&µ7GVF–õ7F÷&öÖ—6SÖçVÆÃ°Ð¢7GVF–óÖ7&VFTæ&7GVF–õ6W'fW"‡°Ð¢†÷7C¢s#rãããrÀÐ¢÷'C£ÀÐ¢æ&ÀÐ¢VÖ&VFFVC§G'VRÀÐ¢7&VF÷$WFƒ§·&WV—&VC§G'VRÆ7&VFVçF–Å7F÷&S¦÷væW%7F÷&WÒÀÐ¢fö–6T&6¶VæC§°Ð¢7–çF†W6—¦S¢†7F÷"ÇfÇVR“Óçfö–6U&WVW7G2ç7–çF†W6—¦R†7F÷"ÇfÇVR’ÀÐ¢7F÷¦7F÷#Óçfö–6U&WVW7G2ç7F÷†7F÷"Ð¢ÐÐ¢Ò“°Ð¢6öç7BFG&W73Öv—B7GVF–òç7F'B‚“°Ð¢æ&æWGv÷&µ7GVF–ó×7GVF–ó°Ð¢6öç7B7GVF–ô÷&–v–ãÒv‡GG¢òó#rããã¢r¶FG&W72ç÷'C°Ð¢6öç7BæWGv÷&µv–æF÷sÖæWr'&÷w6W%v–æF÷r‡°Ð¢v–GFƒ£3cÆ†V–v‡C£“ÆÖ–åv–GFƒ£ƒcÆÖ–ä†V–v‡C£c#ÀÐ¢&6¶w&÷VæD6öÆ÷#¢r33sbrÇ6†÷s¦fÇ6RÀÐ¢F—FÆS¢t‡VÖäÄR+rä$6÷&RæWGv÷&²rÀÐ¢vV%&VfW&Væ6W3§°Ð¢æöFT–çFVw&F–öã¦fÇ6RÆ6öçFW‡D—6öÆF–öã§G'VRÇ6æF&÷ƒ§G'VRÀÐ¢'F—F–öã¢væ&ÖæWGv÷&²×7GVF–òpÐ¢ÐÐ¢Ò“°Ð¢æ&æWGv÷&µv–ãÖæWGv÷&µv–æF÷s°Ð¢6öç7BÆÆ÷u7GVF–õW&Ã×fÇVSÓç°Ð¢G'—·&WGW&âæWrU$Â‡fÇVR’æ÷&–v–ãÓÓ×7GVF–ô÷&–v–ã·ÐÐ¢6F6‡·&WGW&âfÇ6S·ÐÐ¢Ó°Ð¢æWGv÷&µv–æF÷rçvV$6öçFVçG2ç6WEv–æF÷t÷Vä†æFÆW"‚‚“Óâ‡¶7F–öã¢vFVç’wÒ’“°Ð¢æWGv÷&µv–æF÷rçvV$6öçFVçG2æöâ‚wv–ÆÂÖæf–vFRrÂ†WfVçBÇW&Â“Óç°Ð¢–b‚ÆÆ÷u7GVF–õW&Â‡W&Â’–WfVçBç&WfVçDFVfVÇB‚“°Ð¢Ò“°Ð¢æWGv÷&µv–æF÷rçvV$6öçFVçG2æöâ‚wv–ÆÂÖg&ÖRÖæf–vFRrÂ†WfVçBÇW&Â“Óç°Ð¢–b‚ÆÆ÷u7GVF–õW&Â‡W&Â’–WfVçBç&WfVçDFVfVÇB‚“°Ð¢Ò“°Ð¢æWGv÷&µv–æF÷rçvV$6öçFVçG2æöâ‚wv–ÆÂ×&VF—&V7BrÂ†WfVçBÇW&Â“Óç°Ð¢–b‚ÆÆ÷u7GVF–õW&Â‡W&Â’–WfVçBç&WfVçDFVfVÇB‚“°Ð¢Ò“°Ð¢æWGv÷&µv–æF÷rçvV$6öçFVçG2ç6W76–öâç6WEW&Ö—76–öå&WVW7D†æFÆW"‚…ö6öçFVçG2Å÷W&Ö—76–öâÆ6ÆÆ&6²“Óæ6ÆÆ&6²†fÇ6R’“°Ð¢æWGv÷&µv–æF÷ræöæ6R‚v6Æ÷6VBrÂ‚“Óç°Ð¢–b†æ&æWGv÷&µv–ãÓÓÖæWGv÷&µv–æF÷r–æ&æWGv÷&µv–ãÖçVÆÃ°Ð¢fö–B7F÷æ&æWGv÷&µ7GVF–ò‚“°Ð¢Ò“°Ð¢v—BæWGv÷&µv–æF÷rçvV$6öçFVçG2ç6W76–öâæ6ÆV%7F÷&vTFF‡·7F÷&vW3¥²v6öö¶–W2u×Ò“°Ð¢v—BæWGv÷&µv–æF÷ræÆöEU$Â‡7GVF–ô÷&–v–â²róöVÖ&VFFVCÓr“°Ð¢æWGv÷&µv–æF÷rç6†÷r‚“°Ð¢&WGW&â¶ö³§G'VWÓ°Ð¢Ö6F6‚†W'&÷"—°Ð¢–b†æ&æWGv÷&µ7GVF–óÓÓ×7GVF–ò–v—B7F÷æ&æWGv÷&µ7GVF–ò‚“°Ð¢VÇ6R–b‡7GVF–ò–v—B7GVF–òç7F÷‚“°Ð¢–b†æ&æWGv÷&µv–âbbæ&æWGv÷&µv–âæ—4FW7G&÷–VB‚’–æ&æWGv÷&µv–âæ6Æ÷6R‚“°Ð¢æ&æWGv÷&µv–ãÖçVÆÃ°Ð¢&WGW&â¶ö³¦fÇ6RÆW'&÷#¢tä$6÷&RæWGv÷&²7GVF–òvvÂF–'V¶âwÓ°Ð¢ÐÐ¢Ò’‚’æf–æÆÇ’‚‚“Óç¶æWGv÷&µ7GVF–ô÷Vå&öÖ—6SÖçVÆÃ·Ò“°Ð¢&WGW&âæWGv÷&µ7GVF–ô÷Vå&öÖ—6S°Ð§ÐÐ¦gVæ7F–öâ&V'V–ÆEG&”ÖVçR‚—°Ð¢–b‚G&—ÇÇG&’æ—4FW7G&÷–VB‚’—&WGW&ã°Ð¢G&’ç6WD6öçFW‡DÖVçR„ÖVçRæ'V–ÆDg&öÕFV×ÆFR…°Ð¢¶Æ&VÃ¢uF×–Æ¶â‡VÖäÄRvöBVv–æRrÆ6Æ–6³§6†÷tfF'ÒÀÐ¢¶Æ&VÃ¢uævv–ÂÄR„7G&Â´ÇB³R’rÆ6Æ–6³§7VÖÖöäfF'ÒÀÐ¢¶Æ&VÃ¢u6VÖ'Vç––¶ârÆ6Æ–6³¢‚“Óç&WVW7DF—6Ö—72‚v†–FRr—ÒÀÐ¢·G—S¢w6W&F÷"wÒÀÐ¢¶Æ&VÃ¢u6VÆÇRF’F2rÇG—S¢v6†V6¶&÷‚rÆ6†V6¶VC§v–ãòæ—4Çv—4öåF÷‚“ó÷G'VRÆ6Æ–6³¦—FVÓÓçv–ãòç6WDÇv—4öåF÷†—FVÒæ6†V6¶VBÂvfÆöF–ærr—ÒÀÐ¢¶Æ&VÃ¢uFVÖ'W2¶Æ–²VçV‚rÇG—S¢v6†V6¶&÷‚rÆ6†V6¶VC§77F‡&÷Vv„Æö6¶VBÆ6Æ–6³¦—FVÓÓç6WE77F‡&÷Vv„Æö6²†—FVÒæ6†V6¶VB—ÒÀÐ¢·G—S¢w6W&F÷"wÒÀÐ¢¶Æ&VÃ¢t¶VÇV"rÆ6Æ–6³¢‚“Óç&WVW7DF—6Ö—72‚wV—Br—ÐÐ¢Ò’“°Ð§ÐÐ¦gVæ7F–öâÇ•77F‡&÷Vv‚‡fÇVR—°Ð¢6öç7BæW‡CÔ&ööÆVâ‡fÇVR“°Ð¢–b†æW‡CÓÓ×77F‡&÷Vv‚—&WGW&ã°Ð¢77F‡&÷VvƒÖæW‡C°Ð¢v–ãòç6WD–væ÷&TÖ÷W6TWfVçG2‡77F‡&÷Vv‚Ç¶f÷'v&C§G'VWÒ“°Ð§ÐÐ¦gVæ7F–öâ6WDG–æÖ–577F‡&÷Vv‚‡fÇVR—¶–b‚77F‡&÷Vv„Æö6¶VB–Ç•77F‡&÷Vv‚‡fÇVR“·ÐÐ¦gVæ7F–öâ6WE77F‡&÷Vv„Æö6²‡fÇVR—·77F‡&÷Vv„Æö6¶VCÔ&ööÆVâ‡fÇVR“¶Ç•77F‡&÷Vv‚‡77F‡&÷Vv„Æö6¶VB“·&V'V–ÆEG&”ÖVçR‚“·ÐÐ¦gVæ7F–öâ&W6—¦Tf÷%æVÂ‡¦ööÓÓÆ÷VãÖfÇ6R—°Ð¢–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚’—&WGW&ã°Ð¢æVÅf–Ww÷'D÷VãÔ&ööÆVâ†÷Vâ“°Ð¢æVÅ¦ööÔf7F÷#ÔÖF‚æÖ‚ƒÄÖF‚æÖ–âƒãCRÄçVÖ&W"‡¦ööÒ—ÇÃ’“°Ð¢6öç7Bf7F÷#×æVÅf–Ww÷'D÷Vã÷æVÅ¦ööÔf7F÷#£°Ð¢6öç7B¶öÆErÆöÆD…Ó×v–âævWE6—¦R‚’Å¶öÆE‚ÆöÆE•Ó×v–âævWE÷6—F–öâ‚“°Ð¢6öç7B6VçFW#×·ƒ¤ÖF‚ç&÷VæB†öÆE‚¶öÆEró"’Ç“¤ÖF‚ç&÷VæB†öÆE’¶öÆD‚ó"—Ó°Ð¢6öç7BF—7Æ“×67&VVâævWDF—7Æ”æV&W7Eö–çB†6VçFW"’Æ&VÖF—7Æ’çv÷&´&V°Ð¢6öç7Bv–GFƒÔÖF‚æÖ–â†&Vçv–GF‚ÄÖF‚ç&÷VæB†&6Uv–æF÷u6—¦Rçv–GF‚¦f7F÷"’“°Ð¢6öç7B†V–v‡CÔÖF‚æÖ–â†&Væ†V–v‡BÄÖF‚ç&÷VæB†&6Uv–æF÷u6—¦Ræ†V–v‡B¦f7F÷"’“°Ð¢6öç7BƒÔÖF‚æÖ‚†&Vç‚ÄÖF‚æÖ–â†&Vç‚¶&Vçv–GF‚×v–GF‚ÄÖF‚ç&÷VæB†6VçFW"ç‚×v–GF‚ó"’’“°Ð¢6öç7B“ÔÖF‚æÖ‚†&Vç’ÄÖF‚æÖ–â†&Vç’¶&Væ†V–v‡BÖ†V–v‡BÄÖF‚ç&÷VæB†6VçFW"ç’Ö†V–v‡Bó"’’“°Ð¢6öç7B¶7W'&VçErÆ7W'&VçD…Ó×v–âævWE6—¦R‚“°Ð¢–b†7W'&VçEsÓÓ×v–GF‚bf7W'&VçDƒÓÓÖ†V–v‡B—&WGW&ã°Ð¢v–âç6WD&÷VæG2‡·‚Ç’Çv–GF‚Æ†V–v‡GÒÆfÇ6R“°Ð§ÐÐ¦gVæ7F–öâ&W6—¦Tf÷$fF"‡fÇVSÓC#—°Ð¢6öç7B6—¦SÔÖF‚æÖ‚ƒƒÄÖF‚æÖ–âƒSCÄçVÖ&W"‡fÇVR—ÇÃC#’“°Ð¢&6Uv–æF÷u6—¦S×·v–GFƒ¤ÖF‚æÖ‚ƒ3cÇ6—¦R³C’Æ†V–v‡C¤ÖF‚æÖ‚ƒC#Ç6—¦R³—Ó°Ð¢&W6—¦Tf÷%æVÂ‡æVÅ¦ööÔf7F÷"ÇæVÅf–Ww÷'D÷Vâ“°Ð§ÐÐ¦7–æ2gVæ7F–öâ÷VåæVÂ‡f–WsÒv6öçG&öÇ2r—°Ð¢–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚’—&WGW&ã°Ð¢6öç7BÆÆ÷vVCÕ²v6öçG&öÇ2rÂvfF%7GVF–òrÂv‡VÖæÆUf—7VÅ7GVF–òrÂv6†DF–ÆörrÂvvVçDF–ÆörrÂwFW&Ö–æÄF–ÆöruÓ°Ð¢6öç7BF&vWCÖÆÆ÷vVBæ–æ6ÇVFW2‡f–Wr“÷f–Ws¢v6öçG&öÇ2s°Ð¢6öç7B&÷VæG3×v–âævWD&÷VæG2‚’ÆF—7Æ“×67&VVâævWDF—7Æ”æV&W7Eö–çB‡·ƒ¦&÷VæG2ç‚¶&÷VæG2çv–GF‚ó"Ç“¦&÷VæG2ç’¶&÷VæG2æ†V–v‡Bó'Ò’Æ&VÖF—7Æ’çv÷&´&V°Ð¢6öç7BFW&Ö–æÅf–Ws×F&vWCÓÓÒwFW&Ö–æÄF–ÆörrÇ7GVF–õf–Ws×F&vWCÓÓÒvfF%7GVF–òrÇf—7VÅ7GVF–õf–Ws×F&vWCÓÓÒv‡VÖæÆUf—7VÅ7GVF–òs°Ð¢6öç7Bv–GFƒÔÖF‚æÖ–â‡FW&Ö–æÅf–Wsó“§f—7VÅ7GVF–õf–Wsó“#§7GVF–õf–WsóS#£CcÆ&Vçv–GF‚’Æ†V–v‡CÔÖF‚æÖ–â‡FW&Ö–æÅf–Wsós#§f—7VÅ7GVF–õf–WsósC§7GVF–õf–Wsósc£cƒÆ&Væ†V–v‡B“°Ð¢–b‡æVÅv–âbbæVÅv–âæ—4FW7G&÷–VB‚’—°Ð¢6öç7B7W'&VçC×æVÅv–âævWD&÷VæG2‚“°Ð¢ÆWBƒÔÖF‚æÖ‚†&Vç‚ÄÖF‚æÖ–â†&Vç‚¶&Vçv–GF‚×v–GF‚Æ7W'&VçBç‚’“°Ð¢–b†&Vçv–GFƒãÖ&÷VæG2çv–GF‚·v–GF‚³b—°Ð¢6öç7B÷fW&Æ4fF#×ƒÆ&÷VæG2ç‚¶&÷VæG2çv–GF‚bg‚·v–GFƒæ&÷VæG2çƒ°Ð¢–b†÷fW&Æ4fF"—°Ð¢6öç7B&–v‡EƒÖ&÷VæG2ç‚¶&÷VæG2çv–GF‚³bÆÆVgEƒÖ&÷VæG2ç‚×v–GF‚Óc°Ð¢–b‡&–v‡E‚·v–GFƒÃÖ&Vç‚¶&Vçv–GF‚—ƒ×&–v‡Eƒ°Ð¢VÇ6R–b†ÆVgEƒãÖ&Vç‚—ƒÖÆVgEƒ°Ð¢VÇ6W°Ð¢6öç7BÆVgDfF%ƒÖ&Vç‚·v–GF‚³c°Ð¢6öç7B&–v‡DfF%ƒÖ&Vç‚¶&Vçv–GF‚×v–GF‚ÓbÖ&÷VæG2çv–GFƒ°Ð¢6öç7BWEæVÄÆVgCÔÖF‚æ'2†&÷VæG2ç‚ÖÆVgDfF%‚“ÃÔÖF‚æ'2†&÷VæG2ç‚×&–v‡DfF%‚“°Ð¢6öç7BfF%ƒ×WEæVÄÆVgCöÆVgDfF%ƒ§&–v‡DfF%ƒ°Ð¢v–âç6WE÷6—F–öâ†fF%‚Æ&÷VæG2ç’“°Ð¢ƒ×WEæVÄÆVgCö&Vçƒ¦fF%‚¶&÷VæG2çv–GF‚³c°Ð¢ÐÐ¢ÐÐ¢ÐÐ¢6öç7B“ÔÖF‚æÖ‚†&Vç’ÄÖF‚æÖ–â†&Vç’¶&Væ†V–v‡BÖ†V–v‡BÆ7W'&VçBç’’“°Ð¢æVÅv–âç6WD&÷VæG2‡·‚Ç’Çv–GF‚Æ†V–v‡GÒÆfÇ6R“°Ð¢æVÅv–âç6†÷r‚“·æVÅv–âæfö7W2‚“·æVÅv–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ§æVÂ×f–WrrÇF&vWB“·&WGW&ã°Ð¢ÐÐ¢6öç7B&–v‡E76SÖ&Vç‚¶&Vçv–GF‚Ò†&÷VæG2ç‚¶&÷VæG2çv–GF‚’ÆÆVgE76SÖ&÷VæG2ç‚Ö&Vçƒ°Ð¢ÆWBƒ°Ð¢–b‡&–v‡E76Sã×v–GF‚³b—ƒÖ&÷VæG2ç‚¶&÷VæG2çv–GF‚³c°Ð¢VÇ6R–b†ÆVgE76Sã×v–GF‚³b—ƒÖ&÷VæG2ç‚×v–GF‚Óc°Ð¢VÇ6R–b†&Vçv–GFƒãÖ&÷VæG2çv–GF‚·v–GF‚³b—°Ð¢6öç7BÆVgDfF%ƒÖ&Vç‚·v–GF‚³c°Ð¢6öç7B&–v‡DfF%ƒÖ&Vç‚¶&Vçv–GF‚×v–GF‚ÓbÖ&÷VæG2çv–GFƒ°Ð¢6öç7BWEæVÄÆVgCÔÖF‚æ'2†&÷VæG2ç‚ÖÆVgDfF%‚“ÃÔÖF‚æ'2†&÷VæG2ç‚×&–v‡DfF%‚“°Ð¢6öç7BfF%ƒ×WEæVÄÆVgCöÆVgDfF%ƒ§&–v‡DfF%ƒ°Ð¢v–âç6WE÷6—F–öâ†fF%‚Æ&÷VæG2ç’“°Ð¢ƒ×WEæVÄÆVgCö&Vçƒ¦fF%‚¶&÷VæG2çv–GF‚³c°Ð¢ÖVÇ6Rƒ×&–v‡E76SãÖÆVgE76Sö&Vç‚¶&Vçv–GF‚×v–GFƒ¦&Vçƒ°Ð¢6öç7B“ÔÖF‚æÖ‚†&Vç’ÄÖF‚æÖ–â†&Vç’¶&Væ†V–v‡BÖ†V–v‡BÆ&÷VæG2ç’’“°Ð¢æVÅv–ãÖæWr'&÷w6W%v–æF÷r‡·v–GF‚Æ†V–v‡BÇ‚Ç’ÆÖ–åv–GFƒ£3SÆÖ–ä†V–v‡C£3cÆ&6¶w&÷VæD6öÆ÷#¢r3ƒcrÆg&ÖS§G'VRÇ&W6—¦&ÆS§G'VRÆÇv—4öåF÷§G'VRÇ6†÷s¦fÇ6RÇF—FÆS¢t‡VÖäÄRvöBVv–æR+ræVÂrÇvV%&VfW&Væ6W3§·&VÆöC§F‚æ¦ö–â…õöF—&æÖRÂw&VÆöBæ6§2r’ÆæöFT–çFVw&F–öã¦fÇ6RÆ6öçFW‡D—6öÆF–öã§G'VRÇ6æF&÷ƒ§G'VRÇ7VÆÆ6†V6³¦fÇ6W×Ò“°Ð¢æVÅv–âç6WDÇv—4öåF÷‡G'VRÂvfÆöF–ærr“°Ð¢æVÅv–âçvV$6öçFVçG2ç6WEv–æF÷t÷Vä†æFÆW"‚‡·W&ÇÒ“Óç·G'—¶–b…²v‡GG3¢òö6†FwBæ6öÒrÂv‡GG3¢òöv—F‡V"æ6öÒuÒæ–æ6ÇVFW2†æWrU$Â‡W&Â’æ÷&–v–â’—6†VÆÂæ÷VäW‡FW&æÂ‡W&Â“·Ö6F6‡·×&WGW&â¶7F–öã¢vFVç’wÓ·Ò“°Ð¢æVÅv–âçvV$6öçFVçG2æöâ‚wv–ÆÂÖæf–vFRrÂ†WfVçBÇW&Â“Óç¶–b‚W&Âç7F'G5v—F‚†÷&–v–â²ròr’–WfVçBç&WfVçDFVfVÇB‚“·Ò“°Ð¢æVÅv–âçvV$6öçFVçG2æöâ‚wv–ÆÂÖGF6‚×vV'f–WrrÆWfVçCÓæWfVçBç&WfVçDFVfVÇB‚’“°Ð¢æVÅv–âæöâ‚v6Æ÷6VBrÂ‚“Óç·æVÅv–ãÖçVÆÃ·Ò“°Ð¢G'—°Ð¢v—BæVÅv–âæÆöEU$Â†÷&–v–â²ró÷æVÃÒr¶Væ6öFUU$”6ö×öæVçB‡F&vWB’“°Ð¢–b†÷væW$vFSòæ—5VæÆö6¶VB…7G&–ær‡v–ãòçvV$6öçFVçG3òæ–GÇÂrr’’—°Ð¢÷væW$vFRçVæÆö6²…7G&–ær‡æVÅv–âçvV$6öçFVçG2æ–B’“°Ð¢æVÅv–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ¦÷væW"×7FFRrÆ÷væW$vFRç7FGW2…7G&–ær‡æVÅv–âçvV$6öçFVçG2æ–B’’“°Ð¢ÐÐ¢æVÅv–ãòç6†÷r‚“·æVÅv–ãòæfö7W2‚“°Ð¢ÐÐ¢6F6‚†W'&÷"—¶6öç6öÆRæW'&÷"‚t‡VÖäÄRvöBVv–æRæVÂf–ÆVC¢rÆW'&÷"“·F‡&÷rW'&÷#·ÐÐ§ÐÐ¦gVæ7F–öâ6fT6Æ÷VDæf–vF–öâ‡fÇVR—°Ð¢G'—·&WGW&â6Æ÷VDÆÆ÷vVD÷&–v–ç2æ†2†æWrU$Â‡fÇVR’æ÷&–v–â“·ÐÐ¢6F6‡·&WGW&âfÇ6S·ÐÐ§ÐÐ Ð¦gVæ7F–öâV&Æ—6„vÆö&Åö–çFW"‚—°Ð¢–b‚v–çÇÇv–âæ—4FW7G&÷–VB‚—ÇÂv–âæ—5f—6–&ÆR‚—ÇÇv–âçvV$6öçFVçG2æ—4ÆöF–ær‚’—&WGW&ã°Ð¢6öç7Bö–çC×67&VVâævWD7W'6÷%67&VVåö–çB‚’Æ&V3×67&VVâævWDÆÄF—7Æ—2‚’æÖ†F—7Æ“ÓæF—7Æ’çv÷&´&V“°Ð¢6öç7BÆVgCÔÖF‚æÖ–â‚ââæ&V2æÖ†&VÓæ&Vç‚’’ÇF÷ÔÖF‚æÖ–â‚ââæ&V2æÖ†&VÓæ&Vç’’“°Ð¢6öç7B&–v‡CÔÖF‚æÖ‚‚ââæ&V2æÖ†&VÓæ&Vç‚¶&Vçv–GF‚’’Æ&÷GFöÓÔÖF‚æÖ‚‚ââæ&V2æÖ†&VÓæ&Vç’¶&Væ†V–v‡B’“°Ð¢6öç7B&÷VæG3×v–âævWD&÷VæG2‚’Æ6VçFW%ƒÖ&÷VæG2ç‚¶&÷VæG2çv–GF‚ó"Æ6VçFW%“Ö&÷VæG2ç’¶&÷VæG2æ†V–v‡Bó#°Ð¢6öç7BƒÔÖF‚æÖ‚‚ÓÄÖF‚æÖ–âƒÂ‡ö–çBç‚Ö6VçFW%‚’ôÖF‚æÖ‚ƒÂ‡&–v‡BÖÆVgB’ó"’’“°Ð¢6öç7B“ÔÖF‚æÖ‚‚ÓÄÖF‚æÖ–âƒÂ‡ö–çBç’Ö6VçFW%’’ôÖF‚æÖ‚ƒÂ†&÷GFöÒ×F÷’ó"’’“°Ð¢v–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ¦vÆö&Â×ö–çFW"rÇ·‚Ç—Ò“°Ð§ÐÐ Ð¦7–æ2gVæ7F–öâ6×ÆTfF$&6¶G&÷†&÷VæG2—°Ð¢6öç7B6öÇVÖç3ÓbÇ&÷w3Ó#°Ð¢6öç7B6÷W&6W3Öv—BFW6·F÷6GW&W"ævWE6÷W&6W2‡·G—W3¥²w67&VVâuÒÇF‡VÖ&æ–Å6—¦S§·v–GFƒ£CƒÆ†V–v‡C£CƒÒÆfWF6…v–æF÷t–6öç3¦fÇ6WÒ“°Ð¢6öç7BF—7Æ—3×67&VVâævWDÆÄF—7Æ—2‚“°Ð¢6öç7B–ÖvW3×6÷W&6W2æÖ‡6÷W&6SÓç°Ð¢6öç7BF—7Æ“ÖF—7Æ—2æf–æB†—FVÓÓå7G&–ær†—FVÒæ–B“ÓÓÕ7G&–ær‡6÷W&6RæF—7Æ•ö–B’“°Ð¢–b‚F—7Æ—ÇÇ6÷W&6RçF‡VÖ&æ–Âæ—4V×G’‚’—&WGW&âçVÆÃ°Ð¢&WGW&â¶&÷VæG3¦F—7Æ’æ&÷VæG2Ç6—¦S§6÷W&6RçF‡VÖ&æ–ÂævWE6—¦R‚’Æ'—FW3§6÷W&6RçF‡VÖ&æ–ÂçFô&—FÖ‚—Ó°Ð¢Ò’æf–ÇFW"„&ööÆVâ“°Ð¢–b‚–ÖvW2æÆVæwF‚—F‡&÷ræWrW'&÷"‚tæòF—7Æ’—†VÇ2f–Æ&ÆRr“°Ð¢6öç7BfÇVW3ÕµÓ°Ð¢f÷"†ÆWB&÷sÓ·&÷sÇ&÷w3·&÷r²²–f÷"†ÆWB6öÇVÖãÓ¶6öÇVÖãÆ6öÇVÖç3¶6öÇVÖâ²²—°Ð¢6öç7B7ƒÖ&÷VæG2ç‚²†6öÇVÖâ²ãR’ö6öÇVÖç2¦&÷VæG2çv–GFƒ°Ð¢6öç7B7“Ö&÷VæG2ç’²‡&÷r²ãR’÷&÷w2¦&÷VæG2æ†V–v‡C°Ð¢6öç7B–ÖvSÖ–ÖvW2æf–æB†—FVÓÓç7ƒãÖ—FVÒæ&÷VæG2ç‚bg7ƒÆ—FVÒæ&÷VæG2ç‚¶—FVÒæ&÷VæG2çv–GF‚bg7“ãÖ—FVÒæ&÷VæG2ç’bg7“Æ—FVÒæ&÷VæG2ç’¶—FVÒæ&÷VæG2æ†V–v‡B“°Ð¢–b‚–ÖvR—·fÇVW2çW6‚†çVÆÂ“¶6öçF–çVS·ÐÐ¢6öç7BƒÔÖF‚æÖ–â†–ÖvRç6—¦Rçv–GF‚ÓÄÖF‚æÖ‚ƒÄÖF‚æfÆö÷"‚‡7‚Ö–ÖvRæ&÷VæG2ç‚’ö–ÖvRæ&÷VæG2çv–GF‚¦–ÖvRç6—¦Rçv–GF‚’’“°Ð¢6öç7B“ÔÖF‚æÖ–â†–ÖvRç6—¦Ræ†V–v‡BÓÄÖF‚æÖ‚ƒÄÖF‚æfÆö÷"‚‡7’Ö–ÖvRæ&÷VæG2ç’’ö–ÖvRæ&÷VæG2æ†V–v‡B¦–ÖvRç6—¦Ræ†V–v‡B’’“°Ð¢ÆWB7VÓÓÆ6÷VçCÓ°Ð¢f÷"†ÆWBG“ÒÓ¶G“ÃÓ¶G’²²–f÷"†ÆWBGƒÒÓ¶GƒÃÓ¶G‚²²—°Ð¢6öç7B—ƒÔÖF‚æÖ‚ƒÄÖF‚æÖ–â†–ÖvRç6—¦Rçv–GF‚ÓÇ‚¶G‚’“°Ð¢6öç7B—“ÔÖF‚æÖ‚ƒÄÖF‚æÖ–â†–ÖvRç6—¦Ræ†V–v‡BÓÇ’¶G’’“°Ð¢6öç7Böfg6WCÒ†—’¦–ÖvRç6—¦Rçv–GF‚¶—‚’£C°Ð¢7VÒ³Ò†–ÖvRæ'—FW5¶öfg6WB³%Ò¢ã##b¶–ÖvRæ'—FW5¶öfg6WB³Ò¢ãsS"¶–ÖvRæ'—FW5¶öfg6WEÒ¢ãs#"’ó#SS°Ð¢6÷VçB²³°Ð¢ÐÐ¢fÇVW2çW6‚‡7VÒö6÷VçB“°Ð¢ÐÐ¢&WGW&â¶6öÇVÖç2Ç&÷w2ÇfÇVW7Ó°Ð§ÐÐ¦7–æ2gVæ7F–öâV&Æ—6„fF$&6¶G&÷‚—°Ð¢–b†&6¶G&÷6×Æ–æwÇÂv–çÇÇv–âæ—4FW7G&÷–VB‚—ÇÂv–âæ—5f—6–&ÆR‚—ÇÇv–âçvV$6öçFVçG2æ—4ÆöF–ær‚’—&WGW&ã°Ð¢&6¶G&÷6×Æ–æs×G'VS°Ð¢G'—°Ð¢6öç7Bw&–CÖv—B6×ÆTfF$&6¶G&÷‡v–âævWD&÷VæG2‚’“°Ð¢–b‡v–âbbv–âæ—4FW7G&÷–VB‚’bbv–âçvV$6öçFVçG2æ—4ÆöF–ær‚’—v–âçvV$6öçFVçG2ç6VæB‚vGVF–FÓ¦&6¶G&÷rÆw&–B“°Ð¢Ö6F6‡·ÐÐ¢f–æÆÇ—¶&6¶G&÷6×Æ–æsÖfÇ6S·ÐÐ§ÐÐ Ð¦–b‚ç&WVW7E6–ævÆT–ç7Fæ6TÆö6²‚’–çV—B‚“°Ð¦VÇ6W°Ð¢æöâ‚w6V6öæBÖ–ç7Fæ6RrÇ6†÷tfF"“°Ð¢çv†Vå&VG’‚’çF†Vâ†7–æ2‚“Óç°Ð¢6öç7B·´6†DuD'&–FvWÒÇ´6÷–Æ÷D'&–FvWÒÇ´÷Vä”'&–FvWÒÇ´w&ö´'&–FvWÒÇ´vVÖ–æ”'&–FvWÒÇ´6ÆVFT'&–FvWÒÇ´FVW6VV´'&–FvWÒÇ´6´6öF”'&–FvWÒÇ´FWfVÆ÷W$vVçD‡V"ÆvVçDFVf–æ—F–öç7ÒÇ·fÆ–FFTÖVÖ÷'”6öçFW‡GÒÇ´æ&6Æ÷VD6öçFW‡D6Æ–VçBÆæ÷&ÖÆ—¦T÷&–v–çÒÇµFW&Ö–æÄÖævW'ÒÇöÆ–7”ÖöGVÆRÇ´–æFöæW6–å7GGÒÇ´–æFöæW6–åGG7ÒÇ¶7&VFU7—7FVÔö'6W'fW"Æ7&VFTFFfÆ÷tÖWFW'ÕÓÖv—B&öÖ—6RæÆÂ…¶–×÷'B‚râö'&–FvRæÖ§2r’Æ–×÷'B‚râö6÷–Æ÷BæÖ§2r’Æ–×÷'B‚râö÷Væ’Ö’æÖ§2r’Æ–×÷'B‚râöw&ö²æÖ§2r’Æ–×÷'B‚râövVÖ–æ’æÖ§2r’Æ–×÷'B‚râö6ÆVFRæÖ§2r’Æ–×÷'B‚râöFVW6VV²æÖ§2r’Æ–×÷'B‚râö6¶6öF’æÖ§2r’Æ–×÷'B‚râövVçBÖ‡V"æÖ§2r’Æ–×÷'B‚râöÖVÖ÷'’Ö6öçFW‡BæÖ§2r’Æ–×÷'B‚râöæ&Ö6Æ÷VBÖ6öçFW‡BæÖ§2r’Æ–×÷'B‚râ÷FW&Ö–æÂÖÖævW"æÖ§2r’Æ–×÷'B‚râ÷FW&Ö–æÂ×öÆ–7’æÖ§2r’Æ–×÷'B‚râö–æFöæW6–â×7GBæÖ§2r’Æ–×÷'B‚râö–æFöæW6–â×GG2æÖ§2r’Æ–×÷'B‚râ÷7—7FVÒÖö'6W'fW"æÖ§2r•Ò“°Ð¢6öç7B·¶7&VFT÷&6†W7G&F÷"Æ7&VFTW‡W&–Væ6TÖöFVÂÆvWD‡VÖäÄUFW7E66Væ&–òÆÆ—7D‡VÖäÄUFW7E66Væ&–÷2Æ7&VFU6¶–ÆÅ6æ6†÷GÒÇ¶7&VFUfö–6TfVVF&6·ÒÇ¶7&VFTW‡W&–Væ6U7F÷&WÒÇ¶7&VFT÷væW%7F÷&WÒÇ¶7&VFT‡VÖäÄU'VçF–ÖT†÷7GÒÇ¶7&VFTæ&vVçD6ö÷&F–æF÷'ÒÇ¶7&VFT‡VÖäÄT÷væW$vFRÆ—4÷væW%F&vWEVæÆö6¶VBÆWF†÷&—¦VDF—7Æ”ÖVF–F&vWGÒÇ¶7&VFTæ&7GVF–õ6W'fW#§7GVF–õ6W'fW$f7F÷'—ÒÇ¶&ö÷G7G&æ&6öææV7F–öç2Ç&V6÷&Dæ&&÷f–FW%7FGW2Ç&V6÷&Dæ&vVçD‡V%7FGW7ÕÓÖv—B&öÖ—6RæÆÂ…°Ð¢–×÷'B‚rââöæ&Ö6÷&Rö'&–âö–æFW‚æ§2r’ÀÐ¢–×÷'B‚rââöæ&Ö6÷&R÷fö–6Rö–æFW‚æ§2r’ÀÐ¢–×÷'B‚rââöæ&Ö6÷&R÷W'6—7FVæ6RöW‡W&–Væ6R×7F÷&RæÖ§2r’ÀÐ¢–×÷'B‚rââöæ&Ö6÷&R÷6V7W&—G’ö÷væW"×7F÷&RæÖ§2r’ÀÐ¢–×÷'B‚râö‡VÖæÆR×'VçF–ÖRÖ†÷7BæÖ§2r’ÀÐ¢–×÷'B‚râöæ&ÖvVçBÖ6ö÷&F–æF÷"æÖ§2r’ÀÐ¢–×÷'B‚râö‡VÖæÆRÖ÷væW"ÖvFRæÖ§2r’ÀÐ¢–×÷'B‚rââöæ&Ö6÷&R÷7GVF–ò÷6W'fW"æÖ§2r’ÀÐ¢–×÷'B‚râ÷7F'GWÖ6öææV7F–öç2æÖ§2rÐ¢Ò“°Ð¢7&VFTæ&7GVF–õ6W'fW#×7GVF–õ6W'fW$f7F÷'“°Ð¢æ&fö–6SÖ7&VFUfö–6TfVVF&6²‚“°Ð¢7—7FVÔö'6W'fW#Ö7&VFU7—7FVÔö'6W'fW"‡¶–çFW'fÄ×3£SÒ“°Ð¢FFfÆ÷tÖWFW#Ö7&VFTFFfÆ÷tÖWFW"‚“°Ð¢W‡W&–Væ6U7F÷&SÖ7&VFTW‡W&–Væ6U7F÷&R‡¶f–ÆUFƒ§F‚æ¦ö–â†ævWEF‚‚wW6W$FFr’Âvæ&ÖW‡W&–Væ6Ræ§6öâr—Ò“°Ð¢6öç7B÷væW%7F÷&UFƒÖ6•6Öö¶PÐ¢÷F‚æ¦ö–â†ævWEF‚‚wW6W$FFr’Âvæ&Ö÷væW"æ§6öârÐ¢¢‡&ö6W72æVçbää$ôõtäU%õ5Dõ$WÇÇF‚æ¦ö–â††öÖVF—"‚’Ârææ&rÂv÷væW"æ§6öâr’“°Ð¢÷væW%7F÷&SÖ7&VFT÷væW%7F÷&R‡¶f–ÆUFƒ¦÷væW%7F÷&UF‡Ò“°Ð¢6öç7B&ö÷G7G&÷væW%77v÷&CÕ7G&–ær‡&ö6W72æVçbää$ô5$TDõ%õ55tõ$GÇÂrr“°Ð¢–b‚÷væW%7F÷&Ræ6öæf–wW&VB‚’bf&ö÷G7G&÷væW%77v÷&B—°Ð¢÷væW%7F÷&Rç&÷f—6–öâ‡°Ð¢W6W&æÖS§&ö6W72æVçbää$ô5$TDõ%õU4U$äÔWÇÂv7&VF÷"rÀÐ¢77v÷&C¦&ö÷G7G&÷væW%77v÷&@Ð¢Ò“°Ð¢ÐÐ¢FVÆWFR&ö6W72æVçbää$ô5$TDõ%õ55tõ$C°Ð¢÷væW$vFSÖ7&VFT‡VÖäÄT÷væW$vFR‡·7F÷&S¦÷væW%7F÷&WÒ“°Ð¢6öç7BW‡W&–Væ6SÖ7&VFTW‡W&–Væ6TÖöFVÂ‚“°Ð¢ÆWB&W7F÷&VDW‡W&–Væ6SÖçVÆÃ°Ð¢G'—°Ð¢&W7F÷&VDW‡W&–Væ6SÖv—BW‡W&–Væ6U7F÷&RæÆöB‚“°Ð¢–b‡&W7F÷&VDW‡W&–Væ6R–W‡W&–Væ6Ræ‡–G&FR‡&W7F÷&VDW‡W&–Væ6R“°Ð¢Ö6F6‚†W'&÷"—°Ð¢6öç6öÆRæW'&÷"‚u´ä$U…U$”Tä4R$U5Dõ$UÒrÆW'&÷"æÖW76vR“°Ð¢ÐÐ¢æ&Ö7&VFT÷&6†W7G&F÷"‡¶FWf–6U&öf–ÆS§7—7FVÔö'6W'fW"æFWf–6U&öf–ÆR‚’ÆW‡W&–Væ6WÒ“°Ð¢æ&ç7F'B‚“°Ð¢–b‡&W7F÷&VDW‡W&–Væ6R—°Ð¢G'—¶æ&æF—7F6‚‚vW‡W&–Væ6Rç&W7F÷&VBrÇ°Ð¢7G&FVv–W3¦W‡W&–Væ6Rç6æ6†÷B‚’ç7G&FVv–W2æÆVæwF€Ð¢ÒÇ·6÷W&6S¢vW‡W&–Væ6R×7F÷&RwÒ“·Ö6F6‡·ÐÐ¢ÐÐ¢æ&æ6öæf–wW&TFWf–6R‡7—7FVÔö'6W'fW"æFWf–6U&öf–ÆR‚’“°Ð¢7F÷7—7FVÔö'6W'fW#×7—7FVÔö'6W'fW"ç7F'B‡6æ6†÷CÓç°Ð¢G'—¶æ&æF—7F6‚‚w7—7FVÒçFVÆVÖWG'’rÇ6æ6†÷BÇ·6÷W&6S¢w7—7FVÒÖö'6W'fW"wÒ“·Ö6F6‡·ÐÐ¢Ò“°Ð¢FFfÆ÷uF–ÖW#×6WD–çFW'fÂ‚‚“Óç°Ð¢G'—¶æ&æF—7F6‚‚vFFfÆ÷rç6×ÆRrÆFFfÆ÷tÖWFW"ç6æ6†÷B‚’Ç·6÷W&6S¢vFFfÆ÷rÖÖWFW"wÒ“·Ö6F6‡·ÐÐ¢ÒÃ#“°Ð¢FFfÆ÷uF–ÖW"çVç&Vcòâ‚“°Ð¢'&–FvW3×¶6†FwC¦æWr6†DuD'&–FvR‚’Æ6÷–Æ÷C¦æWr6÷–Æ÷D'&–FvR‚’Æ÷Væ“¦æWr÷Vä”'&–FvR‚’Æw&ö³¦æWrw&ö´'&–FvR‚’ÆvVÖ–æ“¦æWrvVÖ–æ”'&–FvR‚’Æ6ÆVFS¦æWr6ÆVFT'&–FvR‚’ÆFVW6VV³¦æWrFVW6VV´'&–FvR‚’Æ6¶6öF“¦æWr6´6öF”'&–FvR‚—Ó°Ð¢G'—°Ð¢6öç7B6Æ÷VD÷&–v–ãÖæ÷&ÖÆ—¦T÷&–v–â‡&ö6W72æVçbää$ô4ÄõTEôõ$”t”çÇÂrr“°Ð¢6öç7BWF„÷&–v–ãÖæ÷&ÖÆ—¦T÷&–v–â‡&ö6W72æVçbää$ôUD…ôõ$”t”çÇÆ6Æ÷VD÷&–v–â“°Ð¢–b‚6Æ÷VD÷&–v–âbfWF„÷&–v–â—F‡&÷ræWrW'&÷"‚tä$ôUD…ôõ$”t”âÖVÖ'WGV†¶âä$ô4ÄõTEôõ$”t”ââr“°Ð¢6Æ÷VDÆÆ÷vVD÷&–v–ç3ÖæWr6WB…¶6Æ÷VD÷&–v–âÆWF„÷&–v–åÒæf–ÇFW"„&ööÆVâ’“°Ð¢6Æ÷VDÖVÖ÷'“ÖæWræ&6Æ÷VD6öçFW‡D6Æ–VçB‡°Ð¢÷&–v–ã¦6Æ÷VD÷&–v–âÀÐ¢fWF6„–×Ã¢†–çWBÆ–æ—B“Óç6W76–öâæFVfVÇE6W76–öâæfWF6‚†–çWBÆ–æ—B’ÀÐ¢fÆ–FFTÖVÖ÷'”6öçFW‡@Ð¢Ò“°Ð¢Ö6F6‚†W'&÷"—°Ð¢6öç6öÆRæW'&÷"‚u´ä$4ÄõTB%$”DtR4ôäd”uÒrÆW'&÷"æÖW76vR“°Ð¢6Æ÷VDÆÆ÷vVD÷&–v–ç3ÖæWr6WB‚“°Ð¢6Æ÷VDÖVÖ÷'“ÖæWræ&6Æ÷VD6öçFW‡D6Æ–VçB‡¶÷&–v–ã¢rwÒ“°Ð¢ÐÐ¢vVçD‡V#ÖæWrFWfVÆ÷W$vVçD‡V"‚“°Ð¢æ&vVçD6ö÷&F–æF÷#Ö7&VFTæ&vVçD6ö÷&F–æF÷"‡¶æ&ÆvVçD‡V'Ò’æ&–æB‚“°Ð¢6öç7B6fVE&ö¦V7E&ö÷CÖv—B&VE&ö¦V7E&ö÷B‚“¶–b‡6fVE&ö¦V7E&ö÷B–vVçD‡V"ç6WE&ö¦V7E&ö÷B‡6fVE&ö¦V7E&ö÷B“°Ð¢fö–B&ö÷G7G&æ&6öææV7F–öç2‡¶'&–FvW2ÆvVçD‡V"Ææ&Ò’æ6F6‚‚‚“Óç°Ð¢G'—¶æ&æF—7F6‚‚w7F'GWæ6öææV7F–öç2rÇ·VæF–æs¦fÇ6WÒÇ·6÷W&6S¢w7F'GWÖ6öææV7F–öç2wÒ“·Ö6F6‡·ÐÐ¢Ò“°Ð¢FW&Ö–æÅöÆ–7“×öÆ–7”ÖöGVÆS°Ð¢6öç7BVÖ—EFW&Ö–æÃÒ†6†ææVÂÂââæ&w2“Óç¶f÷"†6öç7BF&vWBöb·v–âÇæVÅv–åÒ—¶–b†—4÷væW%F&vWEVæÆö6¶VB‡F&vWBÆ÷væW$vFR’bbF&vWBçvV$6öçFVçG2æ—4ÆöF–ær‚’—F&vWBçvV$6öçFVçG2ç6VæB†6†ææVÂÂââæ&w2“·×Ó°Ð¢FW&Ö–æÄÖævW#ÖæWrFW&Ö–æÄÖævW"‡°Ð¢v÷&·76S¦vVçD‡V"ævWE&ö¦V7E&ö÷B‚’ÀÐ¢öäFF¢†–BÆFF“ÓæVÖ—EFW&Ö–æÂ‚vGVF–FÓ§FW&Ö–æÂÖFFrÆ–BÆFF’ÀÐ¢öäW†—C¢†–BÆW†—D6öFR“ÓæVÖ—EFW&Ö–æÂ‚vGVF–FÓ§FW&Ö–æÂÖW†—BrÆ–BÆW†—D6öFRÐ¢Ò“°Ð¢–æFöæW6–å7GCÖæWr–æFöæW6–å7GB‚“°Ð¢–æFöæW6–åGG3ÖæWr–æFöæW6–åGG2‚“°Ð¢6öç7B¶7&VFUfö–6U&WVW7D6ö÷&F–æF÷'ÓÖv—B–×÷'B‚râ÷fö–6R×&WVW7BÖ6ö÷&F–æF÷"æÖ§2r“°Ð¢fö–6U&WVW7G3Ö7&VFUfö–6U&WVW7D6ö÷&F–æF÷"†–æFöæW6–åGG2“°Ð¢6öç7BvVçDÆ–æ·3Ôö&¦V7Bæg&öÔVçG&–W2†vVçDFVf–æ—F–öç2‚’æÖ†—FVÓÓå¶—FVÒæ–BÆ—FVÒçW&ÅÒ’“°Ð¢6öç7B&ö÷C×F‚ç&W6öÇfR…õöF—&æÖRÂrââ÷V&Æ–2r“°Ð¢6öç7BfF%6÷W&6U&ö÷C×F‚ç&W6öÇfR…õöF—&æÖRÂrââ÷6—FW2ö‡VÖæÆRÖ†öÆöw&ÒöF—7Br“°Ð¢6öç7BfF%&ö÷CÖW†—7G57–æ2†fF%6÷W&6U&ö÷B“öfF%6÷W&6U&ö÷C§F‚ç&W6öÇfR‡&ö÷BÂv‡VÖæÆRr“°Ð¢6öç7BG—W3×²ræ‡FÖÂs¢wFW‡Bö‡FÖÃ²6†'6WC×WFbÓ‚rÂræ772s¢wFW‡Bö773²6†'6WC×WFbÓ‚rÂræ§2s¢wFW‡Bö¦f67&—C²6†'6WC×WFbÓ‚rÂrçærs¢v–ÖvR÷ærrÂrç7frs¢v–ÖvR÷7fr·†ÖÂwÓ°Ð¢6öç7BfVæF÷$76WG3×°Ð¢r÷fVæF÷"÷‡FW&Òæ§2s§·Fƒ§F‚ç&W6öÇfR…õöF—&æÖRÂrââöæöFUöÖöGVÆW2ô‡FW&Ò÷‡FW&ÒöÆ–"÷‡FW&Òæ§2r’ÇG—S¢wFW‡Bö¦f67&—C²6†'6WC×WFbÓ‚wÒÀÐ¢r÷fVæF÷"÷‡FW&Òæ772s§·Fƒ§F‚ç&W6öÇfR…õöF—&æÖRÂrââöæöFUöÖöGVÆW2ô‡FW&Ò÷‡FW&Òö772÷‡FW&Òæ772r’ÇG—S¢wFW‡Bö773²6†'6WC×WFbÓ‚wÒÀÐ¢r÷fVæF÷"öFFöâÖf—Bæ§2s§·Fƒ§F‚ç&W6öÇfR…õöF—&æÖRÂrââöæöFUöÖöGVÆW2ô‡FW&ÒöFFöâÖf—BöÆ–"öFFöâÖf—Bæ§2r’ÇG—S¢wFW‡Bö¦f67&—C²6†'6WC×WFbÓ‚wÐÐ¢Ó°Ð¢6W'fW#Ö‡GGæ7&VFU6W'fW"†7–æ2‡&WÇ&W2“Óç·G'—°Ð¢6öç7BW&ÃÖæWrU$Â‡&WçW&ÂÂv‡GG¢òöÆö6Æ†÷7Br“°Ð¢6öç7BfVæF÷#×fVæF÷$76WG5·W&ÂçF†æÖUÓ°Ð¢–b‡fVæF÷"—¶6öç7BFFÖv—B&VDf–ÆR‡fVæF÷"çF‚“·&W2çw&—FT†VBƒ#Ç²t6öçFVçBÕG—Rs§fVæF÷"çG—RÂt66†RÔ6öçG&öÂs¢væò×7F÷&RrÂu‚Ô6öçFVçBÕG—RÔ÷F–öç2s¢væ÷6æ–fbwÒ“·&W2æVæB†FF“·&WGW&ã·ÐÐ¢6öç7B‡VÖæÆS×W&ÂçF†æÖRç7F'G5v—F‚‚rö‡VÖæÆRòr’Æ76WEFƒÖ‡VÖæÆS÷W&ÂçF†æÖRç6Æ–6R‚rö‡VÖæÆRræÆVæwF‚“§W&ÂçF†æÖS°Ð¢6öç7B&6SÖ‡VÖæÆSöfF%&ö÷C§&ö÷C°Ð¢6öç7B76WC×F‚ç&W6öÇfR†&6RÂrâr¶FV6öFUU$”6ö×öæVçB†76WEFƒÓÓÒròsòrö–æFW‚æ‡FÖÂs¦76WEF‚’“°Ð¢–b‚76WBç7F'G5v—F‚†&6R·F‚ç6W—ÇÂG—W5·F‚æW‡FæÖR†76WB•Ò—·&W2çw&—FT†VBƒCB“·&W2æVæB‚“·&WGW&ã·ÐÐ¢6öç7BFFÖv—B&VDf–ÆR†76WB“·&W2çw&—FT†VBƒ#Ç²t6öçFVçBÕG—Rs§G—W5·F‚æW‡FæÖR†76WB•ÒÂt66†RÔ6öçG&öÂs¢væò×7F÷&RrÂu‚Ô6öçFVçBÕG—RÔ÷F–öç2s¢væ÷6æ–fbwÒ“·&W2æVæB†FF“°Ð¢Ö6F6‡·&W2çw&—FT†VBƒCB“·&W2æVæB‚“·×Ò“°Ð¢v—BæWr&öÖ—6R‡&W6öÇfSÓç6W'fW"æÆ—7FVâƒÂs#rãããrÇ&W6öÇfR’“°Ð¢÷&–v–ãÒv‡GG¢òó#rããã¢r·6W'fW"æFG&W72‚’ç÷'C°Ð¢G'—°Ð¢æ&æF—7F6‚‚w6W'fW"æö'6W'fRrÇ°Ð¢66÷S¢vÆö÷&6²rÀÐ¢†÷7C¢s#rãããrÀÐ¢÷'C§6W'fW"æFG&W72‚’ç÷'BÀÐ¢G&ç7÷'C¢t…EErÀÐ¢†VÇFƒ¢vöæÆ–æRpÐ¢ÒÇ·6÷W&6S¢vFW6·F÷×6W'fW"wÒ“°Ð¢Ö6F6‡·ÐÐ¢6öç7Bv÷&´&V×67&VVâævWE&–Ö'”F—7Æ’‚’çv÷&´&V6—¦RÇv–GFƒÔÖF‚æÖ–âƒC#Çv÷&´&Vçv–GF‚’Æ†V–v‡CÔÖF‚æÖ–âƒCƒÇv÷&´&Væ†V–v‡B“¶&6Uv–æF÷u6—¦S×·v–GF‚Æ†V–v‡GÓ°Ð¢6öç7B÷6—F–öã×6fU÷6—F–öâ†v—B&VEv–æF÷u÷6—F–öâ‚’Çv–GF‚Æ†V–v‡B“°Ð¢v–ãÖæWr'&÷w6W%v–æF÷r‡·v–GF‚Æ†V–v‡BÇƒ§÷6—F–öâç‚Ç“§÷6—F–öâç’Æg&ÖS¦fÇ6RÇG&ç7&VçC§G'VRÆ&6¶w&÷VæD6öÆ÷#¢r3rÆ†56†F÷s¦fÇ6RÇ&W6—¦&ÆS¦fÇ6RÆÇv—4öåF÷§G'VRÇ6¶—F6¶&#§G'VRÇF—FÆS¢t‡VÖäÄRvöBVv–æR(	BfF"G&ç7&ârÇ6†÷s¦fÇ6RÇvV%&VfW&Væ6W3§·&VÆöC§F‚æ¦ö–â…õöF—&æÖRÂw&VÆöBæ6§2r’ÆæöFT–çFVw&F–öã¦fÇ6RÆ6öçFW‡D—6öÆF–öã§G'VRÇ6æF&÷ƒ§G'VRÆ&6¶w&÷VæEF‡&÷GFÆ–æs¦fÇ6RÇ7VÆÆ6†V6³¦fÇ6W×Ò“°Ð¢v–âç6WDÇv—4öåF÷‡G'VRÂvfÆöF–ærr“°Ð¢v–âç6WEf—6–&ÆTöäÆÅv÷&·76W2‡G'VRÇ·f—6–&ÆTöägVÆÅ67&VVã§G'VWÒ“°Ð¢6öç7BG'W7FVCÖSÓä&ööÆVâ†Sòç6VæFW"bbRç6VæFW"æ—4FW7G&÷–VB‚’bb†Rç6VæFW#ÓÓ×v–ãòçvV$6öçFVçG7ÇÆRç6VæFW#ÓÓ×æVÅv–ãòçvV$6öçFVçG2’bfRç6VæFW$g&ÖSòçW&Ãòç7F'G5v—F‚†÷&–v–â²ròr’“°Ð¢6öç7B÷væW$7F÷#ÖSÓå7G&–ær†Sòç6VæFW#òæ–GÇÂrr“°Ð¢6öç7B÷væW%6W76–öä7F÷#ÖSÓç°Ð¢6öç7B7F÷#Ö÷væW$7F÷"†R“°Ð¢&WGW&â7F÷"²s¢rµ7G&–ær†÷væW$vFSòç6W76–öä–B†7F÷"—ÇÂrr“°Ð¢Ó°Ð¢6öç7B÷væW%G'W7FVCÖSÓçG'W7FVB†R’bf÷væW$vFSòæ—5VæÆö6¶VB†÷væW$7F÷"†R’“°Ð¢6öç7B¶7&VFT‡VÖäÄT6÷&T'&–FvWÓÖv—B–×÷'B‚râö‡VÖæÆRÖ6÷&RÖ'&–FvRæÖ§2r“°Ð¢‡VÖäÄT6÷&T'&–FvSÖv—B7&VFT‡VÖäÄT6÷&T'&–FvR‡·W6W$FFFƒ¦ævWEF‚‚wW6W$FFr—Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦6÷&R×7FGW2rÆSÓæ÷væW%G'W7FVB†R“ö‡VÖäÄT6÷&T'&–FvRç7FGW2‚“§¶W'&÷#¢t·6W2F—FöÆ²âwÒ“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦6÷&RÖ6†BrÆ7–æ2†RÇfÇVR“Óç°Ð¢–b‚÷væW%G'W7FVB†R’—&WGW&â¶W'&÷#¢t·6W2F—FöÆ²âwÓ°Ð¢G'—·&WGW&âv—B‡VÖäÄT6÷&T'&–FvRæ6†B‡fÇVSòæÖW76vRÅ7G&–ær†÷væW$7F÷"†R’’²s¢rµ7G&–ær‡fÇVSòç6W76–öä–GÇÂvFW6·F÷r’“·ÐÐ¢6F6‚†W'&÷"—·&WGW&â¶W'&÷#¦W'&÷"æÖW76vWÇÂt‡VÖäÄR6÷&RvvÂÖV×&÷6W2W6ââwÓ·ÐÐ¢Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦6÷&RÖvVçG2rÆSÓæ÷væW%G'W7FVB†R“÷¶vVçG3¦‡VÖäÄT6÷&T'&–FvRævVçG2‚—Ó§¶W'&÷#¢t·6W2F—FöÆ²âwÒ“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦6÷&R×&ö¦V7G2rÆ7–æ2SÓç°Ð¢–b‚÷væW%G'W7FVB†R’—&WGW&â¶W'&÷#¢t·6W2F—FöÆ²âwÓ°Ð¢G'—·&WGW&â·&ö¦V7G3¦v—B‡VÖäÄT6÷&T'&–FvRç&ö¦V7G2‚—Ó·Ö6F6‚†W'&÷"—·&WGW&â¶W'&÷#¦W'&÷"æÖW76vWÓ·ÐÐ¢Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦6÷&R×&ö¦V7B×&W&RrÆ7–æ2†RÇfÇVR“Óç°Ð¢–b‚÷væW%G'W7FVB†R’—&WGW&â¶W'&÷#¢t·6W2F—FöÆ²âwÓ°Ð¢G'—·&WGW&âv—B‡VÖäÄT6÷&T'&–FvRç&W&U&ö¦V7B‡fÇVSòææÖRÇfÇVSòæFW67&—F–öâÆ÷væW%6W76–öä7F÷"†R’“·ÐÐ¢6F6‚†W'&÷"—·&WGW&â¶W'&÷#¦W'&÷"æÖW76vWÇÂuW'6–â&÷–V²vvÂâwÓ·ÐÐ¢Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦6÷&R×&ö¦V7BÖ6öæf—&ÒrÆ7–æ2†RÇfÇVR“Óç°Ð¢–b‚÷væW%G'W7FVB†R’—&WGW&â¶W'&÷#¢t·6W2F—FöÆ²âwÓ°Ð¢G'—·&WGW&âv—B‡VÖäÄT6÷&T'&–FvRæ6öæf—&Õ&ö¦V7B‡fÇVSòçFö¶VâÆ÷væW%6W76–öä7F÷"†R’“·ÐÐ¢6F6‚†W'&÷"—·&WGW&â¶W'&÷#¦W'&÷"æÖW76vWÇÂt¶öæf—&Ö6’&÷–V²vvÂâwÓ·ÐÐ¢Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦æ&ÖæWGv÷&²Ö÷VârÆSÓç°Ð¢–b‚÷væW%G'W7FVB†R’—&WGW&â¶ö³¦fÇ6RÆW'&÷#¢t7&VF÷"VæÆö6²F—W&ÇV¶ââwÓ°Ð¢&WGW&â÷Väæ&æWGv÷&µv–æF÷r‚“°Ð¢Ò“°Ð¢–b†6•6Öö¶Rbb÷væW%7F÷&Ræ6öæf–wW&VB‚’—°Ð¢6•6Öö¶T÷væW%77v÷&CÒt4’Òr·&æFöÕUT”B‚’²rÔæ&s°Ð¢6öç7B&÷f—6–öæVCÖ÷væW$vFRç&÷f—6–öâ…7G&–ær‡v–âçvV$6öçFVçG2æ–B’Ç°Ð¢W6W&æÖS¢v6’Ö÷væW"rÀÐ¢77v÷&C¦6•6Öö¶T÷væW%77v÷&BÀÐ¢6öæf—&Õ77v÷&C¦6•6Öö¶T÷væW%77v÷&@Ð¢Ò“°Ð¢–b‚&÷f—6–öæVBæö²—F‡&÷ræWrW'&÷"‚t4’7&VF÷"&÷f—6–öæ–ærvvÃ¢r·&÷f—6–öæVBæW'&÷"“°Ð¢ÐÐ¢6öç7B66†VGVÆTW‡W&–Væ6U6fSÒ‚“Óç°Ð¢–b†W‡W&–Væ6U6fUF–ÖW"–6ÆV%F–ÖV÷WB†W‡W&–Væ6U6fUF–ÖW"“°Ð¢W‡W&–Væ6U6fUF–ÖW#×6WEF–ÖV÷WB†7–æ2‚“Óç°Ð¢W‡W&–Væ6U6fUF–ÖW#ÖçVÆÃ°Ð¢G'—°Ð¢6öç7B6fVCÖv—BW‡W&–Væ6U7F÷&Rç6fR†æ&æW‡W&–Væ6Rç6æ6†÷B‚’“°Ð¢æ&æF—7F6‚‚vW‡W&–Væ6RçW'6—7FVBrÇ°Ð¢7G&FVv–W3§6fVBç7G&FVv–W2æÆVæwF‚ÀÐ¢†—7F÷'“§6fVBæ†—7F÷'’æÆVæwF€Ð¢ÒÇ·6÷W&6S¢vW‡W&–Væ6R×7F÷&RwÒ“°Ð¢Ö6F6‚†W'&÷"—°Ð¢6öç6öÆRæW'&÷"‚u´ä$U…U$”Tä4R4dUÒrÆW'&÷"æÖW76vR“°Ð¢ÐÐ¢ÒÃ#S“°Ð¢W‡W&–Væ6U6fUF–ÖW"çVç&Vcòâ‚“°Ð¢Ó°Ð¢‡VÖæÆU'VçF–ÖSÖ7&VFT‡VÖäÄU'VçF–ÖT†÷7B‡°Ð¢æ&ÀÐ¢fö–6TfVVF&6³¦æ&fö–6RÀÐ¢FFfÆ÷tÖWFW"ÀÐ¢vWEF&vWG3¢‚“Óå·v–âÇæVÅv–åÒæf–ÇFW"‡F&vWCÓçF&vWBbf÷væW$vFSòæ—5VæÆö6¶VB…7G&–ær‡F&vWBçvV$6öçFVçG2æ–B’’’ÀÐ¢—5G'W7FVDWfVçC¦÷væW%G'W7FVBÀÐ¢öäW‡W&–Væ6TF—'G“§66†VGVÆTW‡W&–Væ6U6fPÐ¢Ò“°Ð¢‡VÖæÆU'VçF–ÖRæ&–æD—2†—4Ö–â“°Ð¢‡VÖæÆU'VçF–ÖRç7F'B‚“°Ð¢ææ÷Væ6Tæ&WfVçCÒ†WfVçBÇ–ÆöC×·Ò“Óæ‡VÖæÆU'VçF–ÖRæææ÷Væ6R†WfVçBÇ–ÆöB“°Ð Ð¢6öç7BV&Æ—6„÷væW%7FFSÒ‚“Óç°Ð¢f÷"†6öç7BF&vWBöb·v–âÇæVÅv–åÒ—°Ð¢–b‚F&vWGÇÇF&vWBæ—4FW7G&÷–VB‚—ÇÇF&vWBçvV$6öçFVçG2æ—4ÆöF–ær‚’–6öçF–çVS°Ð¢F&vWBçvV$6öçFVçG2ç6VæB‚vGVF–FÓ¦÷væW"×7FFRrÆ÷væW$vFRç7FGW2…7G&–ær‡F&vWBçvV$6öçFVçG2æ–B’’“°Ð¢ÐÐ¢Ó°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦÷væW"×7FGW2rÆSÓçG'W7FVB†R“ö÷væW$vFRç7FGW2†÷væW$7F÷"†R’“§¶W'&÷#¢t·6W2F—FöÆ²âwÒ“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦÷væW"×&÷f—6–öârÂ†RÇfÇVR“Óç°Ð¢–b‚G'W7FVB†R’—&WGW&â¶W'&÷#¢t·6W2F—FöÆ²âwÓ°Ð¢6öç7B&W7VÇCÖ÷væW$vFRç&÷f—6–öâ†÷væW$7F÷"†R’ÇfÇVR“·V&Æ—6„÷væW%7FFR‚“·&WGW&â&W7VÇC°Ð¢Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦÷væW"ÖÆöv–ârÂ†RÇfÇVR“Óç°Ð¢–b‚G'W7FVB†R’—&WGW&â¶W'&÷#¢t·6W2F—FöÆ²âwÓ°Ð¢6öç7B&W7VÇCÖ÷væW$vFRæÆöv–â†÷væW$7F÷"†R’ÇfÇVR“·V&Æ—6„÷væW%7FFR‚“·&WGW&â&W7VÇC°Ð¢Ò“°Ð¢—4Ö–âæ†æFÆR‚vGVF–FÓ¦÷væW"ÖÆöv÷WBrÆSÓç°Ð¢–b‚G'W7FVB†R’—.½ï{h‘éì¶»§q«^wX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
 
-let voiceRequests,humanALECoreBridge;
-let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
-let cloudAllowedOrigins=new Set();
-let announceNaraEvent=()=>{};
-let networkStudioStopPromise=null,networkStudioOpenPromise=null,networkStudioQuitReady=false,ciSmokeOwnerPassword='';
-let baseWindowSize={width:420,height:480};
-let panelZoomFactor=1;
-let quitting=false;
-let pendingDismiss='';
-let passthrough=false;
-let passthroughLocked=false;
-let panelViewportOpen=false;
-let backdropSampling=false;
-const summonShortcut='CommandOrControl+Alt+5';
-const ciSmoke=process.argv.includes('--ci-smoke');
-if(process.platform==='win32')app.setAppUserModelId('id.my.aleprinting.dudidam');
-if(ciSmoke)app.setPath('userData',mkdtempSync(path.join(tmpdir(),'dudidam-ci-smoke-')));
-app.on('before-quit',event=>{
- if(!networkStudioQuitReady&&(naraNetworkStudio||networkStudioStopPromise||networkStudioOpenPromise)){
-  event.preventDefault();
-  void Promise.resolve(networkStudioOpenPromise)
-   .catch(error=>{console.error('[NARA STUDIO OPEN]',error?.message||'Open failed.');})
-   .then(()=>stopNaraNetworkStudio())
-   .finally(()=>{networkStudioQuitReady=true;app.quit();});
-  return;
- }
- try{stopSystemObserver?.();}catch{}
- try{if(dataFlowTimer)clearInterval(dataFlowTimer);}catch{}
- try{if(experienceSaveTimer)clearTimeout(experienceSaveTimer);}catch{}
- try{if(experienceStore&&nara?.experience)experienceStore.saveSync(nara.experience.snapshot());}catch{}
- try{humanaleRuntime?.stop();}catch{}
- try{nara?.stop();}catch{}
-});
+OOžØÛÛœÝ]Ú[™ÝË™YY[P]˜]\Ë™Ù]˜\˜R[X[STÛXÞOËŠ
+NÜ™]\›ˆ›ÛÛX[Š	‰œ˜ÛÛ›ÛYžOOOIÓTWÐÓÔ‘IÉ‰œœÝ]OOOIÚYIÉ‰œœ™[™\™\“[ÙOOOIÙXÛÉÊNßJJ
+HŠNÃBˆYŠZ[X[˜[RYTÛXÞJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHYZÈY[™\š[XHÛXÞHYKÙXÛÈ\šHTHÛÜ™K‰ÊNÃBˆÛÛœÝX\š[™ÔÛXÞOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜Q\Ü]Ú
+	Ø]Y[Ë™[™\™ÞIËÙ[™\™ÞN‹KÝÎ‹Œ‹ZY‹YÚ‹ŸJK[Š™\Ý[O›ÛÛX[Š™\Ý[Ë›ÚÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœÝ]OOOIÛ\Ý[š[™ÉÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœ™[™\™\“[ÙOOOIØXÝ]™IÊJHŠNÃBˆYŠZX\š[™ÔÛXÞJ]›ÝÈ™]È\œ›ÜŠ	ÓTHÛÜ™HØYØ[Y[™ÝX˜Z[X[SHÙH\Ý[š[™ËØXÝ]™K‰ÊNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KLŒ
+JNÃBˆÛÛœÝ[X[˜[S\Ý[š[™ÔÛXÞOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
 
-function statePath(){return path.join(app.getPath('userData'),'window-state.json');}
-function projectRootPath(){return path.join(app.getPath('userData'),'project-root.txt');}
-async function readProjectRoot(){try{return (await readFile(projectRootPath(),'utf8')).trim();}catch{return '';}}
-async function readWindowPosition(){try{const value=JSON.parse(await readFile(statePath(),'utf8'));return Number.isFinite(value?.x)&&Number.isFinite(value?.y)?value:null;}catch{return null;}}
-function safePosition(saved,width,height){
- const display=saved?screen.getDisplayNearestPoint({x:Math.round(saved.x+width/2),y:Math.round(saved.y+height/2)}):screen.getPrimaryDisplay();
- const area=display.workArea;
- const fallback={x:Math.round(area.x+(area.width-width)/2),y:Math.round(area.y+(area.height-height)/2)};
- if(!saved)return fallback;
- return {x:Math.max(area.x-width+120,Math.min(area.x+area.width-120,Math.round(saved.x))),y:Math.max(area.y-height+120,Math.min(area.y+area.height-120,Math.round(saved.y)))};
-}
-function savePositionSoon(){
- clearTimeout(saveTimer);
- saveTimer=setTimeout(async()=>{if(!win||win.isDestroyed())return;const [x,y]=win.getPosition();try{await writeFile(statePath(),JSON.stringify({x,y}),'utf8');}catch{}},250);
-}
-function showAvatar(){
- if(!win||win.isDestroyed())return;
- pendingDismiss='';win.show();win.setAlwaysOnTop(true,'floating');win.moveTop();win.focus();
- if(!win.webContents.isLoading())win.webContents.send('dudidam:show');
-}
-function summonAvatar(){
- if(!win||win.isDestroyed())return;
- pendingDismiss='';win.show();win.center();win.setAlwaysOnTop(true,'floating');win.moveTop();
- if(!win.webContents.isLoading())win.webContents.send('dudidam:summon');
-}
-function finishDismiss(){
- const reason=pendingDismiss||'hide';pendingDismiss='';
- if(reason==='quit'){quitting=true;app.quit();return;}
- panelWin?.hide();
- win?.hide();
-}
-function requestDismiss(reason='hide'){
- if(!win||win.isDestroyed()){if(reason==='quit'){quitting=true;app.quit();}return;}
- if(reason==='quit')announceNaraEvent('nara.shutdown');
- pendingDismiss=reason==='quit'?'quit':'hide';
- if(!win.isVisible()||win.webContents.isLoading()){finishDismiss();return;}
- win.webContents.send('dudidam:dismiss',pendingDismiss);
-}
-async function stopNaraNetworkStudio(){
- if(networkStudioStopPromise)return networkStudioStopPromise;
- const studio=naraNetworkStudio;
- naraNetworkStudio=null;
- networkStudioStopPromise=studio
-  ?Promise.resolve().then(()=>studio.stop()).catch(error=>{console.error('[NARA STUDIO SHUTDOWN]',error?.message||'Shutdown failed.');})
-  :Promise.resolve();
- return networkStudioStopPromise;
-}
-function openNaraNetworkWindow(){
- if(naraNetworkWin&&!naraNetworkWin.isDestroyed()){
-  naraNetworkWin.show();naraNetworkWin.focus();return Promise.resolve({ok:true});
- }
- if(networkStudioOpenPromise)return networkStudioOpenPromise;
- const previousStop=networkStudioStopPromise;
- networkStudioOpenPromise=(async()=>{
-  let studio=null;
-  try{
-   if(previousStop)await previousStop;
-   networkStudioStopPromise=null;
-   studio=createNaraStudioServer({
-    host:'127.0.0.1',
-    port:0,
-    nara,
-    embedded:true,
-    creatorAuth:{required:true,credentialStore:ownerStore},
-    voiceBackend:{
-     synthesize:(actor,value)=>voiceRequests.synthesize(actor,value),
-     stop:actor=>voiceRequests.stop(actor)
-    }
-   });
-   const address=await studio.start();
-   naraNetworkStudio=studio;
-   const studioOrigin='http://127.0.0.1:'+address.port;
-   const networkWindow=new BrowserWindow({
-    width:1360,height:900,minWidth:860,minHeight:620,
-    backgroundColor:'#030706',show:false,
-    title:'HumanALE Â· NARA Core Network',
-    webPreferences:{
-     nodeIntegration:false,contextIsolation:true,sandbox:true,
-     partition:'nara-network-studio'
-    }
-   });
-   naraNetworkWin=networkWindow;
-   const allowStudioUrl=value=>{
-    try{return new URL(value).origin===studioOrigin;}
-    catch{return false;}
-   };
-   networkWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-   networkWindow.webContents.on('will-navigate',(event,url)=>{
-    if(!allowStudioUrl(url))event.preventDefault();
-   });
-   networkWindow.webContents.on('will-frame-navigate',(event,url)=>{
-    if(!allowStudioUrl(url))event.preventDefault();
-   });
-   networkWindow.webContents.on('will-redirect',(event,url)=>{
-    if(!allowStudioUrl(url))event.preventDefault();
-   });
-   networkWindow.webContents.session.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false));
-   networkWindow.once('closed',()=>{
-    if(naraNetworkWin===networkWindow)naraNetworkWin=null;
-    void stopNaraNetworkStudio();
-   });
-   await networkWindow.webContents.session.clearStorageData({storages:['cookies']});
-   await networkWindow.loadURL(studioOrigin+'/?embedded=1');
-   networkWindow.show();
-   return {ok:true};
-  }catch(error){
-   if(naraNetworkStudio===studio)await stopNaraNetworkStudio();
-   else if(studio)await studio.stop();
-   if(naraNetworkWin&&!naraNetworkWin.isDestroyed())naraNetworkWin.close();
-   naraNetworkWin=null;
-   return {ok:false,error:'NARA Core Network Studio gagal dibuka.'};
-  }
- })().finally(()=>{networkStudioOpenPromise=null;});
- return networkStudioOpenPromise;
-}
-function rebuildTrayMenu(){
- if(!tray||tray.isDestroyed())return;
- tray.setContextMenu(Menu.buildFromTemplate([
-  {label:'Tampilkan HumanALE god egine',click:showAvatar},
-  {label:'Panggil ALE (Ctrl+Alt+5)',click:summonAvatar},
-  {label:'Sembunyikan',click:()=>requestDismiss('hide')},
-  {type:'separator'},
-  {label:'Selalu di atas',type:'checkbox',checked:win?.isAlwaysOnTop()??true,click:item=>win?.setAlwaysOnTop(item.checked,'floating')},
-  {label:'Tembus klik penuh',type:'checkbox',checked:passthroughLocked,click:item=>setPassthroughLock(item.checked)},
-  {type:'separator'},
-  {label:'Keluar',click:()=>requestDismiss('quit')}
- ]));
-}
-function applyPassthrough(value){
- const next=Boolean(value);
- if(next===passthrough)return;
- passthrough=next;
- win?.setIgnoreMouseEvents(passthrough,{forward:true});
-}
-function setDynamicPassthrough(value){if(!passthroughLocked)applyPassthrough(value);}
-function setPassthroughLock(value){passthroughLocked=Boolean(value);applyPassthrough(passthroughLocked);rebuildTrayMenu();}
-function resizeForPanel(zoom=1,open=false){
- if(!win||win.isDestroyed())return;
- panelViewportOpen=Boolean(open);
- panelZoomFactor=Math.max(1,Math.min(1.45,Number(zoom)||1));
- const factor=panelViewportOpen?panelZoomFactor:1;
- const [oldW,oldH]=win.getSize(),[oldX,oldY]=win.getPosition();
- const center={x:Math.round(oldX+oldW/2),y:Math.round(oldY+oldH/2)};
- const display=screen.getDisplayNearestPoint(center),area=display.workArea;
- const width=Math.min(area.width,Math.round(baseWindowSize.width*factor));
- const height=Math.min(area.height,Math.round(baseWindowSize.height*factor));
- const x=Math.max(area.x,Math.min(area.x+area.width-width,Math.round(center.x-width/2)));
- const y=Math.max(area.y,Math.min(area.y+area.height-height,Math.round(center.y-height/2)));
- const [currentW,currentH]=win.getSize();
- if(currentW===width&&currentH===height)return;
- win.setBounds({x,y,width,height},false);
-}
-function resizeForAvatar(value=420){
- const size=Math.max(180,Math.min(540,Number(value)||420));
- baseWindowSize={width:Math.max(360,size+40),height:Math.max(420,size+100)};
- resizeForPanel(panelZoomFactor,panelViewportOpen);
-}
-async function openPanel(view='controls'){
- if(!win||win.isDestroyed())return;
- const allowed=['controls','avatarStudio','humanaleVisualStudio','chatDialog','agentDialog','terminalDialog'];
- const target=allowed.includes(view)?view:'controls';
- const bounds=win.getBounds(),display=screen.getDisplayNearestPoint({x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2}),area=display.workArea;
- const terminalView=target==='terminalDialog',studioView=target==='avatarStudio',visualStudioView=target==='humanaleVisualStudio';
- const width=Math.min(terminalView?900:visualStudioView?920:studioView?520:460,area.width),height=Math.min(terminalView?720:visualStudioView?740:studioView?760:680,area.height);
- if(panelWin&&!panelWin.isDestroyed()){
-  const current=panelWin.getBounds();
-  let x=Math.max(area.x,Math.min(area.x+area.width-width,current.x));
-  if(area.width>=bounds.width+width+16){
-   const overlapsAvatar=x<bounds.x+bounds.width&&x+width>bounds.x;
-   if(overlapsAvatar){
-    const rightX=bounds.x+bounds.width+16,leftX=bounds.x-width-16;
-    if(rightX+width<=area.x+area.width)x=rightX;
-    else if(leftX>=area.x)x=leftX;
-    else{
-     const leftAvatarX=area.x+width+16;
-     const rightAvatarX=area.x+area.width-width-16-bounds.width;
-     const putPanelLeft=Math.abs(bounds.x-leftAvatarX)<=Math.abs(bounds.x-rightAvatarX);
-     const avatarX=putPanelLeft?leftAvatarX:rightAvatarX;
-     win.setPosition(avatarX,bounds.y);
-     x=putPanelLeft?area.x:avatarX+bounds.width+16;
-    }
-   }
-  }
-  const y=Math.max(area.y,Math.min(area.y+area.height-height,current.y));
-  panelWin.setBounds({x,y,width,height},false);
-  panelWin.show();panelWin.focus();panelWin.webContents.send('dudidam:panel-view',target);return;
- }
- const rightSpace=area.x+area.width-(bounds.x+bounds.width),leftSpace=bounds.x-area.x;
- let x;
- if(rightSpace>=width+16)x=bounds.x+bounds.width+16;
- else if(leftSpace>=width+16)x=bounds.x-width-16;
- else if(area.width>=bounds.width+width+16){
-  const leftAvatarX=area.x+width+16;
-  const rightAvatarX=area.x+area.width-width-16-bounds.width;
-  const putPanelLeft=Math.abs(bounds.x-leftAvatarX)<=Math.abs(bounds.x-rightAvatarX);
-  const avatarX=putPanelLeft?leftAvatarX:rightAvatarX;
-  win.setPosition(avatarX,bounds.y);
-  x=putPanelLeft?area.x:avatarX+bounds.width+16;
- }else x=rightSpace>=leftSpace?area.x+area.width-width:area.x;
- const y=Math.max(area.y,Math.min(area.y+area.height-height,bounds.y));
- panelWin=new BrowserWindow({width,height,x,y,minWidth:350,minHeight:360,backgroundColor:'#081610',frame:true,resizable:true,alwaysOnTop:true,show:false,title:'HumanALE god egine Â· Panel',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}});
- panelWin.setAlwaysOnTop(true,'floating');
- panelWin.webContents.setWindowOpenHandler(({url})=>{try{if(['https://chatgpt.com','https://github.com'].includes(new URL(url).origin))shell.openExternal(url);}catch{}return {action:'deny'};});
- panelWin.webContents.on('will-navigate',(event,url)=>{if(!url.startsWith(origin+'/'))event.preventDefault();});
- panelWin.webContents.on('will-attach-webview',event=>event.preventDefault());
- panelWin.on('closed',()=>{panelWin=null;});
- try{
-  await panelWin.loadURL(origin+'/?panel='+encodeURIComponent(target));
-  if(ownerGate?.isUnlocked(String(win?.webContents?.id||''))){
-   ownerGate.unlock(String(panelWin.webContents.id));
-   panelWin.webContents.send('dudidam:owner-state',ownerGate.status(String(panelWin.webContents.id)));
-  }
-  panelWin?.show();panelWin?.focus();
- }
- catch(error){console.error('HumanALE god egine panel failed:',error);throw error;}
-}
-function safeCloudNavigation(value){
- try{return cloudAllowedOrigins.has(new URL(value).origin);}
- catch{return false;}
-}
+OOžØÛÛœÝ]Ú[™ÝË™YY[P]˜]\Ë™Ù]˜\˜R[X[STÛXÞOËŠ
+NÜ™]\›ˆ›ÛÛX[Š	‰œœÝ]OOOIÛ\Ý[š[™ÉÉ‰œœ™[™\™\“[ÙOOOIØXÝ]™IÊNßJJ
+HŠNÃBˆYŠZ[X[˜[S\Ý[š[™ÔÛXÞJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHYZÈY[™ÚZÝ]HÛXÞH\Ý[š[™ËØXÝ]™H\šHTHÛÜ™K‰ÊNÃBˆÛÛœÝX\š[™ÔÝÜYX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜Q\Ü]Ú
+	Ø]Y[Ë™[™\™ÞIËÙ[™\™ÞNŒÝÎŒZYŒYÚŒJK[Š™\Ý[O›ÛÛX[Š™\Ý[Ë›ÚÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœÝ]OOOIÚYIÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœ™[™\™\“[ÙOOOIÙXÛÉÊJHŠNÃBˆYŠZX\š[™ÔÝÜY
+]›ÝÈ™]È\œ›ÜŠ	ÓTHÛÜ™HØYØ[Y[™Ù[X˜[ZØ[ˆ[X[SHÙHYKÙXÛË‰ÊNÃBˆÛÛœÝ˜\˜T™YÚ[Û”™XYOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜Q\Ü]Ú
+	Øœ˜Z[‹œ™YÚ[Û‹œÙ[XÝ	ËÜ™YÚ[ÛŽ‰ÓQSSÔ–IßJK[Š™\Ý[O›ÛÛX[Š™\Ý[Ë›ÚÉ‰œ™\Ý[œÝ]OËœÙ[XÝY™YÚ[ÛOOIÓQSSÔ–IÉ‰œ™\Ý[œÝ]OËœ™YÚ[ÛœÏË“QSSÔ–OËœÝ]\ÏOOIØXÝ]™IÊJHŠNÃBˆYŠ[˜\˜T™YÚ[Û”™XYJ]›ÝÈ™]È\œ›ÜŠ	ÓTHTÈØYØ[Y[Z[Z™YÚ[ÛˆQSSÔ–K‰ÊNÃBˆÛÛœÝ˜\˜P›ØÚÙYX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜Q\Ü]Ú
+	ÛÝÛ™\‹œÙXÜ™]	ËÝ˜[YN‰Ø›ØÚÙY	ßJK[Š™\Ý[O›ÛÛX[Š™\Ý[Ë™\œ›Ü‰‰”Ýš[™Ê™\Ý[™\œ›ÜŠKš[˜ÛY\Ê	ÝYZÈZ^š[šØ[‰ÊJJHŠNÃBˆYŠ[˜\˜P›ØÚÙY
+]›ÝÈ™]È\œ›ÜŠ	ÓTHTÈYZÈY[›ÛZÈ]™[™[™\™\ˆHX\ˆ[ÝÛ\Ý‰ÊNÃBˆÛÛœÝ[šYšYY[[YT™XYOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Bˆ
+\Þ[˜Ê
+OOžÃBˆÛÛœÝ\O]Ú[™ÝË™YY[Q\ÚÝÜÃBˆYŠ\[Ùˆ\OËœ[[YTÛ˜\ÚÝOOIÙ[˜Ý[Û‰ß\[Ùˆ\OË›˜\˜Q\Ü]ÚOOIÙ[˜Ý[Û‰Ê\™]\›ˆ˜[ÙNÃBˆÛÛœÝ[š]X[X]ØZ]\Kœ[[YTÛ˜\ÚÝ
 
-function publishGlobalPointer(){
- if(!win||win.isDestroyed()||!win.isVisible()||win.webContents.isLoading())return;
- const point=screen.getCursorScreenPoint(),areas=screen.getAllDisplays().map(display=>display.workArea);
- const left=Math.min(...areas.map(area=>area.x)),top=Math.min(...areas.map(area=>area.y));
- const right=Math.max(...areas.map(area=>area.x+area.width)),bottom=Math.max(...areas.map(area=>area.y+area.height));
- const bounds=win.getBounds(),centerX=bounds.x+bounds.width/2,centerY=bounds.y+bounds.height/2;
- const x=Math.max(-1,Math.min(1,(point.x-centerX)/Math.max(1,(right-left)/2)));
- const y=Math.max(-1,Math.min(1,(point.y-centerY)/Math.max(1,(bottom-top)/2)));
- win.webContents.send('dudidam:global-pointer',{x,y});
-}
+NÃBˆYŠ[š]X[Ëœ[[YOË™\œÚ[ÛˆOOLß[š]X[œ[[YOËš[X[˜[OËœ›ÛHOOIÛ˜\˜KX›ÙIÊ\™]\›ˆ˜[ÙNÃBˆYŠ[š]X[œ[[YOË˜ÛÜ™OË™[™Ú[™OËšY[]OËšYOOIÓTIÊ\™]\›ˆ˜[ÙNÃBˆÛÛœÝX\™X]ØZ]\K›˜\˜Q\Ü]Ú
+	Ø]Y[Ë™[™\™ÞIËÙ[™\™ÞN‹ŒKÝÎ‹Œ‹ZY‹YÚ‹ßJNÃBˆYŠZX\™Ë›ÚÊ\™]\›ˆ˜[ÙNÃBˆÛÛœÝX\š[™ÏX]ØZ]\Kœ[[YTÛ˜\ÚÝ
 
-async function sampleAvatarBackdrop(bounds){
- const columns=16,rows=20;
- const sources=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:480,height:480},fetchWindowIcons:false});
- const displays=screen.getAllDisplays();
- const images=sources.map(source=>{
-  const display=displays.find(item=>String(item.id)===String(source.display_id));
-  if(!display||source.thumbnail.isEmpty())return null;
-  return {bounds:display.bounds,size:source.thumbnail.getSize(),bytes:source.thumbnail.toBitmap()};
- }).filter(Boolean);
- if(!images.length)throw new Error('No display pixels available');
- const values=[];
- for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
-  const sx=bounds.x+(column+.5)/columns*bounds.width;
-  const sy=bounds.y+(row+.5)/rows*bounds.height;
-  const image=images.find(item=>sx>=item.bounds.x&&sx<item.bounds.x+item.bounds.width&&sy>=item.bounds.y&&sy<item.bounds.y+item.bounds.height);
-  if(!image){values.push(null);continue;}
-  const px=Math.min(image.size.width-1,Math.max(0,Math.floor((sx-image.bounds.x)/image.bounds.width*image.size.width)));
-  const py=Math.min(image.size.height-1,Math.max(0,Math.floor((sy-image.bounds.y)/image.bounds.height*image.size.height)));
-  let sum=0,count=0;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-   const ix=Math.max(0,Math.min(image.size.width-1,px+dx));
-   const iy=Math.max(0,Math.min(image.size.height-1,py+dy));
-   const offset=(iy*image.size.width+ix)*4;
-   sum+=(image.bytes[offset+2]*.2126+image.bytes[offset+1]*.7152+image.bytes[offset]*.0722)/255;
-   count++;
-  }
-  values.push(sum/count);
- }
- return {columns,rows,values};
-}
-async function publishAvatarBackdrop(){
- if(backdropSampling||!win||win.isDestroyed()||!win.isVisible()||win.webContents.isLoading())return;
- backdropSampling=true;
- try{
-  const grid=await sampleAvatarBackdrop(win.getBounds());
-  if(win&&!win.isDestroyed()&&!win.webContents.isLoading())win.webContents.send('dudidam:backdrop',grid);
- }catch{}
- finally{backdropSampling=false;}
-}
+NÃBˆYŠZX\š[™ÏËœ[[YOËš[X[˜[OË˜›ÙOËšX\š[™ÏË˜XÝ]™J\™]\›ˆ˜[ÙNÃBˆYŠX]˜XœÊ[X™\ŠX\š[™Ëœ[[YKš[X[˜[K˜›ÙKšX\š[™ËšYÚ
+KKÊO‹ŒJ\™]\›ˆ˜[ÙNÃBˆÛÛœÝÜYXÚX]ØZ]\K›˜\˜Q\Ü]Ú
+	ÜÜYXÚœÝ\	ËÙ[™\™ÞN‹M_JNÃBˆYŠ\ÜYXÚË›ÚÊ\™]\›ˆ˜[ÙNÃBˆÛÛœÝÜXZÚ[™ÏX]ØZ]\Kœ[[YTÛ˜\ÚÝ
 
-if(!app.requestSingleInstanceLock())app.quit();
-else{
- app.on('second-instance',showAvatar);
- app.whenReady().then(async()=>{
-  const [{ChatGPTBridge},{CopilotBridge},{OpenAIBridge},{GrokBridge},{GeminiBridge},{ClaudeBridge},{DeepSeekBridge},{AskCodiBridge},{DeveloperAgentHub,agentDefinitions},{validateMemoryContext},{NaraCloudContextClient,normalizeOrigin},{TerminalManager},policyModule,{IndonesianStt},{IndonesianTts},{createSystemObserver,createDataFlowMeter}]=await Promise.all([import('./bridge.mjs'),import('./copilot.mjs'),import('./openai-api.mjs'),import('./grok.mjs'),import('./gemini.mjs'),import('./claude.mjs'),import('./deepseek.mjs'),import('./askcodi.mjs'),import('./agent-hub.mjs'),import('./memory-context.mjs'),import('./nara-cloud-context.mjs'),import('./terminal-manager.mjs'),import('./terminal-policy.mjs'),import('./indonesian-stt.mjs'),import('./indonesian-tts.mjs'),import('./system-observer.mjs')]);
-  const [{createOrchestrator,createExperienceModel,getHumanALETestScenario,listHumanALETestScenarios,createSkillSnapshot},{createVoiceFeedback},{createExperienceStore},{createOwnerStore},{createHumanALERuntimeHost},{createNaraAgentCoordinator},{createHumanALEOwnerGate,isOwnerTargetUnlocked,authorizedDisplayMediaTarget},{createNaraStudioServer:studioServerFactory},{bootstrapNaraConnections,recordNaraProviderStatus,recordNaraAgentHubStatus}]=await Promise.all([
-   import('../nara-core/brain/index.js'),
-   import('../nara-core/voice/index.js'),
-   import('../nara-core/persistence/experience-store.mjs'),
-   import('../nara-core/security/owner-store.mjs'),
-   import('./humanale-runtime-host.mjs'),
-   import('./nara-agent-coordinator.mjs'),
-   import('./humanale-owner-gate.mjs'),
-   import('../nara-core/studio/server.mjs'),
-   import('./startup-connections.mjs')
-  ]);
-  createNaraStudioServer=studioServerFactory;
-  naraVoice=createVoiceFeedback();
-  systemObserver=createSystemObserver({intervalMs:5000});
-  dataFlowMeter=createDataFlowMeter();
-  experienceStore=createExperienceStore({filePath:path.join(app.getPath('userData'),'nara-experience.json')});
-  const ownerStorePath=ciSmoke
-   ?path.join(app.getPath('userData'),'nara-owner.json')
-   :(process.env.NARA_OWNER_STORE||path.join(homedir(),'.nara','owner.json'));
-  ownerStore=createOwnerStore({filePath:ownerStorePath});
-  const bootstrapOwnerPassword=String(process.env.NARA_CREATOR_PASSWORD||'');
-  if(!ownerStore.configured()&&bootstrapOwnerPassword){
-   ownerStore.provision({
-    username:process.env.NARA_CREATOR_USERNAME||'creator',
-    password:bootstrapOwnerPassword
-   });
-  }
-  delete process.env.NARA_CREATOR_PASSWORD;
-  ownerGate=createHumanALEOwnerGate({store:ownerStore});
-  const experience=createExperienceModel();
-  let restoredExperience=null;
-  try{
-   restoredExperience=await experienceStore.load();
-   if(restoredExperience)experience.hydrate(restoredExperience);
-  }catch(error){
-   console.error('[NARA EXPERIENCE RESTORE]',error.message);
-  }
-  nara=createOrchestrator({deviceProfile:systemObserver.deviceProfile(),experience});
-  nara.start();
-  if(restoredExperience){
-   try{nara.dispatch('experience.restored',{
-    strategies:experience.snapshot().strategies.length
-   },{source:'experience-store'});}catch{}
-  }
-  nara.configureDevice(systemObserver.deviceProfile());
-  stopSystemObserver=systemObserver.start(snapshot=>{
-    try{nara.dispatch('system.telemetry',snapshot,{source:'system-observer'});}catch{}
-  });
-  dataFlowTimer=setInterval(()=>{
-    try{nara.dispatch('dataflow.sample',dataFlowMeter.snapshot(),{source:'dataflow-meter'});}catch{}
-  },2000);
-  dataFlowTimer.unref?.();
-  bridges={chatgpt:new ChatGPTBridge(),copilot:new CopilotBridge(),openai:new OpenAIBridge(),grok:new GrokBridge(),gemini:new GeminiBridge(),claude:new ClaudeBridge(),deepseek:new DeepSeekBridge(),askcodi:new AskCodiBridge()};
-  try{
-   const cloudOrigin=normalizeOrigin(process.env.NARA_CLOUD_ORIGIN||'');
-   const authOrigin=normalizeOrigin(process.env.NARA_AUTH_ORIGIN||cloudOrigin);
-   if(!cloudOrigin&&authOrigin)throw new Error('NARA_AUTH_ORIGIN membutuhkan NARA_CLOUD_ORIGIN.');
-   cloudAllowedOrigins=new Set([cloudOrigin,authOrigin].filter(Boolean));
-   cloudMemory=new NaraCloudContextClient({
-    origin:cloudOrigin,
-    fetchImpl:(input,init)=>session.defaultSession.fetch(input,init),
-    validateMemoryContext
-   });
-  }catch(error){
-   console.error('[NARA CLOUD BRIDGE CONFIG]',error.message);
-   cloudAllowedOrigins=new Set();
-   cloudMemory=new NaraCloudContextClient({origin:''});
-  }
-  agentHub=new DeveloperAgentHub();
-  naraAgentCoordinator=createNaraAgentCoordinator({nara,agentHub}).bind();
-  const savedProjectRoot=await readProjectRoot();if(savedProjectRoot)agentHub.setProjectRoot(savedProjectRoot);
-  void bootstrapNaraConnections({bridges,agentHub,nara}).catch(()=>{
-   try{nara.dispatch('startup.connections',{pending:false},{source:'startup-connections'});}catch{}
-  });
-  terminalPolicy=policyModule;
-  const emitTerminal=(channel,...args)=>{for(const target of [win,panelWin]){if(isOwnerTargetUnlocked(target,ownerGate)&&!target.webContents.isLoading())target.webContents.send(channel,...args);}};
-  terminalManager=new TerminalManager({
-   workspace:agentHub.getProjectRoot(),
-   onData:(id,data)=>emitTerminal('dudidam:terminal-data',id,data),
-   onExit:(id,exitCode)=>emitTerminal('dudidam:terminal-exit',id,exitCode)
-  });
-  indonesianStt=new IndonesianStt();
-  indonesianTts=new IndonesianTts();
-  const {createVoiceRequestCoordinator}=await import('./voice-request-coordinator.mjs');
-  voiceRequests=createVoiceRequestCoordinator(indonesianTts);
-  const agentLinks=Object.fromEntries(agentDefinitions().map(item=>[item.id,item.url]));
-  const root=path.resolve(__dirname,'../public');
-  const avatarSourceRoot=path.resolve(__dirname,'../sites/humanale-hologram/dist');
-  const avatarRoot=existsSync(avatarSourceRoot)?avatarSourceRoot:path.resolve(root,'humanale');
-  const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.svg':'image/svg+xml'};
-  const vendorAssets={
-   '/vendor/xterm.js':{path:path.resolve(__dirname,'../node_modules/@xterm/xterm/lib/xterm.js'),type:'text/javascript; charset=utf-8'},
-   '/vendor/xterm.css':{path:path.resolve(__dirname,'../node_modules/@xterm/xterm/css/xterm.css'),type:'text/css; charset=utf-8'},
-   '/vendor/addon-fit.js':{path:path.resolve(__dirname,'../node_modules/@xterm/addon-fit/lib/addon-fit.js'),type:'text/javascript; charset=utf-8'}
-  };
-  server=http.createServer(async(req,res)=>{try{
-   const url=new URL(req.url,'http://localhost');
-   const vendor=vendorAssets[url.pathname];
-   if(vendor){const data=await readFile(vendor.path);res.writeHead(200,{'Content-Type':vendor.type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);return;}
-   const humanale=url.pathname.startsWith('/humanale/'),assetPath=humanale?url.pathname.slice('/humanale'.length):url.pathname;
-   const base=humanale?avatarRoot:root;
-   const asset=path.resolve(base,'.'+decodeURIComponent(assetPath==='/'?'/index.html':assetPath));
-   if(!asset.startsWith(base+path.sep)||!types[path.extname(asset)]){res.writeHead(404);res.end();return;}
-   const data=await readFile(asset);res.writeHead(200,{'Content-Type':types[path.extname(asset)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);
-  }catch{res.writeHead(404);res.end();}});
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  origin='http://127.0.0.1:'+server.address().port;
-  try{
-   nara.dispatch('server.observe',{
-    scope:'loopback',
-    host:'127.0.0.1',
-    port:server.address().port,
-    transport:'HTTP',
-    health:'online'
-   },{source:'desktop-server'});
-  }catch{}
-  const workArea=screen.getPrimaryDisplay().workAreaSize,width=Math.min(420,workArea.width),height=Math.min(480,workArea.height);baseWindowSize={width,height};
-  const position=safePosition(await readWindowPosition(),width,height);
-  win=new BrowserWindow({width,height,x:position.x,y:position.y,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,title:'HumanALE god egine â€” Avatar Transparan',show:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false,spellcheck:false}});
-  win.setAlwaysOnTop(true,'floating');
-  win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
-  const trusted=e=>Boolean(e?.sender&&!e.sender.isDestroyed()&&(e.sender===win?.webContents||e.sender===panelWin?.webContents)&&e.senderFrame?.url?.startsWith(origin+'/'));
-  const ownerActor=e=>String(e?.sender?.id||'');
-  const ownerSessionActor=e=>{
-   const actor=ownerActor(e);
-   return actor+':'+String(ownerGate?.sessionId(actor)||'');
-  };
-  const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
-  const {createHumanALECoreBridge}=await import('./humanale-core-bridge.mjs');
-  humanALECoreBridge=await createHumanALECoreBridge({userDataPath:app.getPath('userData')});
-  ipcMain.handle('dudidam:core-status',e=>ownerTrusted(e)?humanALECoreBridge.status():{error:'Akses ditolak.'});
-  ipcMain.handle('dudidam:core-chat',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.chat(value?.message,String(ownerActor(e))+':'+String(value?.sessionId||'desktop'));}
-   catch(error){return {error:error.message||'HumanALE Core gagal memproses pesan.'};}
-  });
-  ipcMain.handle('dudidam:core-agents',e=>ownerTrusted(e)?{agents:humanALECoreBridge.agents()}:{error:'Akses ditolak.'});
-  ipcMain.handle('dudidam:core-projects',async e=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return {projects:await humanALECoreBridge.projects()};}catch(error){return {error:error.message};}
-  });
-  ipcMain.handle('dudidam:core-project-prepare',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.prepareProject(value?.name,value?.description,ownerSessionActor(e));}
-   catch(error){return {error:error.message||'Persiapan proyek gagal.'};}
-  });
-  ipcMain.handle('dudidam:core-project-confirm',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.confirmProject(value?.token,ownerSessionActor(e));}
-   catch(error){return {error:error.message||'Konfirmasi proyek gagal.'};}
-  });
-  ipcMain.handle('dudidam:nara-network-open',e=>{
-   if(!ownerTrusted(e))return {ok:false,error:'Creator unlock diperlukan.'};
-   return openNaraNetworkWindow();
-  });
-  if(ciSmoke&&!ownerStore.configured()){
-   ciSmokeOwnerPassword='CI-'+randomUUID()+'-Nara!';
-   const provisioned=ownerGate.provision(String(win.webContents.id),{
-    username:'ci-owner',
-    password:ciSmokeOwnerPassword,
-    confirmPassword:ciSmokeOwnerPassword
-   });
-   if(!provisioned.ok)throw new Error('CI Creator provisioning gagal: '+provisioned.error);
-  }
-  const scheduleExperienceSave=()=>{
-   if(experienceSaveTimer)clearTimeout(experienceSaveTimer);
-   experienceSaveTimer=setTimeout(async()=>{
-    experienceSaveTimer=null;
-    try{
-     const saved=await experienceStore.save(nara.experience.snapshot());
-     nara.dispatch('experience.persisted',{
-      strategies:saved.strategies.length,
-      history:saved.history.length
-     },{source:'experience-store'});
-    }catch(error){
-     console.error('[NARA EXPERIENCE SAVE]',error.message);
-    }
-   },250);
-   experienceSaveTimer.unref?.();
-  };
-  humanaleRuntime=createHumanALERuntimeHost({
-   nara,
-   voiceFeedback:naraVoice,
-   dataFlowMeter,
-   getTargets:()=>[win,panelWin].filter(target=>target&&ownerGate?.isUnlocked(String(target.webContents.id))),
-   isTrustedEvent:ownerTrusted,
-   onExperienceDirty:scheduleExperienceSave
-  });
-  humanaleRuntime.bindIpc(ipcMain);
-  humanaleRuntime.start();
-  announceNaraEvent=(event,payload={})=>humanaleRuntime.announce(event,payload);
+NÃBˆYŠÜXZÚ[™ÏËœ[[YOËš[X[˜[OË˜›ÙOËœÝ]HOOIÜÜXZÚ[™ÉÊ\™]\›ˆ˜[ÙNÃBˆÛÛœÝ›ØÚÙYX]ØZ]\K›˜\˜Q\Ü]Ú
+	ÛY[[ÜžKÜš]IËÛX™[‰Ù›Ü˜šY[‹\™[™\™\‹]Üš]IßJNÃBˆYŠX›ØÚÙYË™\œ›ÜŠ\™]\›ˆ˜[ÙNÃBˆ]ØZ]\K›˜\˜Q\Ü]Ú
+	ÜÜYXÚœÝÜ	ËßJNÃBˆ]ØZ]\K›˜\˜Q\Ü]Ú
+	Ø]Y[Ë™[™\™ÞIËÙ[™\™ÞNŒÝÎŒZYŒYÚŒJNÃBˆ™]\›ˆYNÃBˆJJ
+CBˆ
+NÃBˆYŠ][šYšYY[[YT™XYJ]›ÝÈ™]È\œ›ÜŠ	Õ[šYšYYTH
+È[X[SH[[YHŒÈ™[[HÚX\‰ÊNÃBˆÛÛœÝØZÙRYOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›ÛÛX[ŠØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝØZÙUÙÙÛIÊJH	‰ˆYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝØZÙUÙÙÛIÊK˜ÚXÚÙY	‰ˆØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝØZÙR[™XØ]Ü‰ÊOË™]\Ù]˜XÝ]™OOOIÙ˜[ÙIÈŠNÃBˆYŠ]ØZÙRYJ]›ÝÈ™]È\œ›ÜŠ	ÕØZÙHZXÈ\\È›Û˜ZÝYˆØX][X[SHÛÙYÚ[™H][ZK‰ÊNÃBˆX\šÐÒTÛ[ÚÙT\ÙJ	ÐÛÜ™HÛÜšÜÜXÙIÊNÃBˆ]ØZ]Ü[”[™[
+	ØÛÛ›ÛÉÊNÃBˆÛÛœÝ[™[™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ™XYOYØÝ[Y[˜›ÙK˜Û\ÜÓ\Ý˜ÛÛZ[œÊ	Ù]XÚY\[™[	ÊI‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÛ›ÛÉÊOË›Ü[‰‰™ØÝ[Y[™ØÝ[Y[[[Y[˜Û\ÜÓ\Ý˜ÛÛZ[œÊ	Ü[™[\Ý\™˜XÙIÊNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ\[™[™XYJ]›ÝÈ™]È\œ›ÜŠ	Ô[™[\œ\ØZ[X[SHÛÙYÚ[™HYZÈÚX\‰ÊNÃBˆ]ØZ]Ü[”[™[
+	ØYÙ[X[ÙÉÊNÃBˆÛÛœÝÛÜ™RX”™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ™XYOYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØYÙ[X[ÙÉÊOË›Ü[‰‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝ›Ü›IÊI‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝÛÛ™š\›IÊNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠXÛÜ™RX”™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHÛÜ™HÛÜšÜÜXÙHYZÈ\˜ZØHYH[™[\ÚÝÜ‰ÊNÃBˆÛÛœÝÛÜ™UÛÜšÜÜXÙTÛ[ÚÙOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+
+\Þ[˜Ê
+OOžÃBˆÛÛœÝ\O]Ú[™ÝË™YY[Q\ÚÝÜÃBˆÛÛœÝØZ]›Ü\™YXØ]OO›™]È›ÛZ\ÙJ™\ÛÛ™OOžÃBˆÛÛœÝXY[™OQ]K››ÝÊ
+JÌÍLÃBˆÛÛœÝÚXÚÏJ
+OOžÛ]™XYOY˜[ÙNÝž^Ü™XYOP›ÛÛX[Š™YXØ]J
+JNßXØ]ÚßCBˆYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J™XYJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NÃBˆNØÚXÚÊ
+NÃBˆJNÃBˆÛÛœÝÝ]\ÏX]ØZ]\K˜ÛÜ™TÝ]\Ê
+NÃBˆÛÛœÝYÙ[ÏX]ØZ]\K˜ÛÜ™PYÙ[Ê
+NÃBˆÛÛœÝ[š]X[X]ØZ]\K˜ÛÜ™T›Ú™XÝÊ
+NÃBˆYŠÝ]\ÏË™\œ›ÜŸÝ]\ÏË›˜[YHOOIÒ[X[SHÛÜ™IÊ\™]\›ˆ˜[ÙNÃBˆYŠP\œ˜^Kš\Ð\œ˜^JYÙ[ÏË˜YÙ[Ê_YÙ[Ë˜YÙ[Ë›[™ÝOOM
+\™]\›ˆ˜[ÙNÃBˆYŠP\œ˜^Kš\Ð\œ˜^J[š]X[Ëœ›Ú™XÝÊJ\™]\›ˆ˜[ÙNÃBˆÛÛœÝ[˜[YX]ØZ]\K˜ÛÜ™PÛÛ™š\›T›Ú™XÝ
+	Ú[˜[YXÚKXÛÛ™š\›X][Û‹]ÚÙ[‰ÊNÃBˆYŠZ[˜[YË™\œ›ÜŠ\™]\›ˆ˜[ÙNÃBˆÛÛœÝ™\\™YX]ØZ]\K˜ÛÜ™T™\\™T›Ú™XÝ
+Û˜[YN‰ØÚKXÛÜ™K]ÚÙ[‹\Û[ÚÙIË\ØÜš\[ÛŽ‰ÓÛ™K][YHÛÛ™š\›X][ÛˆÛ[ÚÙH\Ý	ßJNÃBˆYŠ\™\\™YËœ™\]Z\™\ÐÛÛ™š\›X][ÛŸ\™\\™Y˜ÛÛ™š\›X][Û•ÚÙ[Š\™]\›ˆ˜[ÙNÃBˆYŠ
+]ØZ]\K˜ÛÜ™T›Ú™XÝÊ
+JKœÛÛYJ›Ú™XÝOœ›Ú™XÝ›˜[YOOOIØÚKXÛÜ™K]ÚÙ[‹\Û[ÚÙIÊJ\™]\›ˆ˜[ÙNÃBˆÛÛœÝÜ™X]YX]ØZ]\K˜ÛÜ™PÛÛ™š\›T›Ú™XÝ
+™\\™Y˜ÛÛ™š\›X][Û•ÚÙ[ŠNÃBˆYŠXÜ™X]YË˜Ü™X]YÜ™X]Y›˜[YHOOIØÚKXÛÜ™K]ÚÙ[‹\Û[ÚÙIÊ\™]\›ˆ˜[ÙNÃBˆÛÛœÝ™\^OX]ØZ]\K˜ÛÜ™PÛÛ™š\›T›Ú™XÝ
+™\\™Y˜ÛÛ™š\›X][Û•ÚÙ[ŠNÃBˆYŠ\™\^OË™\œ›ÜŠ\™]\›ˆ˜[ÙNÃBˆÛÛœÝ˜[YOYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝ˜[YIÊNÃBˆÛÛœÝ\ØÜš\[ÛYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝ\ØÜš\[Û‰ÊNÃBˆÛÛœÝ›Ü›OYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝ›Ü›IÊNÃBˆÛÛœÝÛÛ™š\›OYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝÛÛ™š\›IÊNÃBˆÛÛœÝÝ]\Ó[™OYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÜ™T›Ú™XÝÝ]\ÉÊNÃBˆYŠ[˜[Y_Y\ØÜš\[ÛŸY›Ü›_XÛÛ™š\›_\Ý]\Ó[™J\™]\›ˆ˜[ÙNÃBˆ˜[YK˜[YOIØÚKXÛÜ™K]ZK\Û[ÚÙIÎÃBˆ\ØÜš\[Û‹˜[YOIÕÛË\Ý\ÛÜ™HÛÜšÜÜXÙHRHÛ[ÚÙH\Ý	ÎÃBˆ›Ü›Kœ™\]Y\ÝÝX›Z]
 
-  const publishOwnerState=()=>{
-   for(const target of [win,panelWin]){
-    if(!target||target.isDestroyed()||target.webContents.isLoading())continue;
-    target.webContents.send('dudidam:owner-state',ownerGate.status(String(target.webContents.id)));
-   }
-  };
-  ipcMain.handle('dudidam:owner-status',e=>trusted(e)?ownerGate.status(ownerActor(e)):{error:'Akses ditolak.'});
-  ipcMain.handle('dudidam:owner-provision',(e,value)=>{
-   if(!trusted(e))return {error:'Akses ditolak.'};
-   const result=ownerGate.provision(ownerActor(e),value);publishOwnerState();return result;
-  });
-  ipcMain.handle('dudidam:owner-login',(e,value)=>{
-   if(!trusted(e))return {error:'Akses ditolak.'};
-   const result=ownerGate.login(ownerActor(e),value);publishOwnerState();return result;
-  });
-  ipcMain.handle('dudidam:owner-logout',e=>{
-   if(!trusted(e))return {error:'Akses ditolak.'};
-   const result=ownerGate.logout(ownerActor(e));publishOwnerState();return result;
-  });
-  ipcMain.handle('dudidam:owner-change-login',(e,value)=>{
-   if(!trusted(e))return {error:'Akses ditolak.'};
-   const result=ownerGate.changeCredentials(ownerActor(e),value);publishOwnerState();return result;
-  });
-  const readNaraSkillSnapshot=async(force=false)=>{
-   const now=Date.now();
-   if(force||now-naraSkillCache.at>=8000){
-    let agents=[];
-    if(!ciSmoke){try{agents=(await agentHub.status())?.agents||[];}catch{}}
-    naraSkillCache={at:now,agents};
-   }
-   return createSkillSnapshot({brainState:nara.snapshot(),agents:naraSkillCache.agents});
-  };
-  ipcMain.handle('dudidam:nara-skill-snapshot',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return {ok:true,skills:await readNaraSkillSnapshot(Boolean(value?.force))};}
-   catch(error){return {error:error.message};}
-  });
-  ipcMain.handle('dudidam:nara-test-scenarios',e=>ownerTrusted(e)?{ok:true,scenarios:listHumanALETestScenarios()}:{error:'Akses ditolak.'});
-  ipcMain.handle('dudidam:nara-test-scenario',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   const scenario=getHumanALETestScenario(value?.scenario);
-   if(!scenario)return {error:'Skenario test HumanALE tidak dikenal.'};
-   if(naraVisualTestRunning)return {error:'Test HumanALE lain masih berjalan.'};
-   const before=nara.snapshot();
-   const hasRealError=Object.values(before.regions||{}).some(region=>['error','bug'].includes(region?.status));
-   if(before.lifecycle!=='active')return {error:'NARA Core belum aktif.'};
-   if(before.currentTask||before.sensory?.hearing?.active||before.sensory?.speech?.active||before.humanale?.state!=='idle'||hasRealError){
-    return {error:'Controlled test hanya boleh dimulai saat NARA idle, tanpa task, sensor aktif, atau error nyata.'};
-   }
-   naraVisualTestRunning=true;
-   const trace=[],startedAt=Date.now();
-   let failure=null;
-   try{
-    for(const step of scenario.steps){
-     let result;
-     if(step.event==='work.start')result=nara.startWork(step.payload);
-     else if(step.event==='work.complete')result=nara.completeWork(step.payload);
-     else result=nara.dispatch(step.event,step.payload,{source:'visual-studio-test'});
-     const snapshot=result?.state||nara.snapshot();
-     trace.push({
-      event:step.event,
-      state:snapshot.humanale?.state||'idle',
-      rendererMode:snapshot.humanale?.rendererMode||'eco',
-      activity:Number(snapshot.humanale?.activity)||0,
-      timestamp:Date.now()
-     });
-     if(step.waitMs)await new Promise(resolve=>setTimeout(resolve,step.waitMs));
-    }
-   }catch(error){
-    failure=error;
-    for(const event of scenario.cleanup){
-     try{
-      if(event==='work.complete')nara.completeWork({source:'visual-studio-test-cleanup'});
-      else nara.dispatch(event,{source:'visual-studio-test-cleanup'},{source:'visual-studio-test'});
-     }catch{}
-    }
-   }finally{
-    naraVisualTestRunning=false;
-   }
-   const finalState=nara.snapshot();
-   if(failure)return {error:failure.message,scenario:scenario.id,trace,finalState};
-   return {
-    ok:true,
-    scenario:scenario.id,
-    label:scenario.label,
-    durationMs:Date.now()-startedAt,
-    trace,
-    finalState,
-    restored:Boolean(finalState.humanale?.state==='idle'&&!finalState.currentTask&&!finalState.sensory?.hearing?.active&&!finalState.sensory?.speech?.active)
-   };
-  });
+NÃBˆYŠX]ØZ]ØZ]›ÜŠ
 
-  const openCloudLogin=()=>{
-   if(!cloudMemory?.configured())return {error:'NARA_CLOUD_NOT_CONFIGURED'};
-   if(cloudLoginWin&&!cloudLoginWin.isDestroyed()){cloudLoginWin.show();cloudLoginWin.focus();return {ok:true};}
-   const loginUrl=cloudMemory.loginUrl();
-   cloudLoginWin=new BrowserWindow({
-    width:720,height:820,minWidth:520,minHeight:600,
-    show:false,title:'NARA Cloud Â· Login',
-    webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,spellcheck:false}
-   });
-   cloudLoginWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-   cloudLoginWin.webContents.on('will-navigate',(event,url)=>{if(!safeCloudNavigation(url))event.preventDefault();});
-   cloudLoginWin.on('closed',()=>{cloudLoginWin=null;});
-   cloudLoginWin.loadURL(loginUrl).then(()=>{cloudLoginWin?.show();cloudLoginWin?.focus();}).catch(error=>{
-    console.error('[NARA CLOUD LOGIN]',error.message);
-    cloudLoginWin?.close();
-   });
-   cloudLoginWin.webContents.on('did-navigate',async()=>{
-    try{
-     const status=await cloudMemory.status();
-     if(status?.authenticated&&status?.available)cloudLoginWin?.close();
-    }catch{}
-   });
-   return {ok:true};
-  };
-  ipcMain.handle('dudidam:cloud-status',async e=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await cloudMemory.status();}catch(error){return {error:error.message};}
-  });
-  ipcMain.handle('dudidam:cloud-login',async e=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   return openCloudLogin();
-  });
-  ipcMain.handle('dudidam:cloud-context',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await cloudMemory.context(value);}catch(error){return {error:error.message};}
-  });
+OOˆXÛÛ™š\›KšY[ŠJ\™]\›ˆ˜[ÙNÃBˆYŠTÝš[™ÊÝ]\Ó[™K^ÛÛ[	ÉÊKš[˜ÛY\Ê	ÒÛÛ™š\›X\ÚN‰ÊJ\™]\›ˆ˜[ÙNÃBˆÛÛ™š\›K˜ÛXÚÊ
+NÃBˆYŠX]ØZ]ØZ]›ÜŠ
 
-  const pickProvider=value=>['copilot','openai','grok','gemini','claude','deepseek','askcodi'].includes(value)?value:'chatgpt';
-  ipcMain.handle('dudidam:status',async(e,provider)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   const selected=pickProvider(provider);
-   try{
-    const raw=await bridges[selected].status();
-    return recordNaraProviderStatus({nara,id:selected,raw,busy:bridges[selected].pending===true});
-   }catch{
-    return recordNaraProviderStatus({nara,id:selected,statusError:'STATUS_FAILED'});
-   }
-  });
-  ipcMain.handle('dudidam:ask',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   dataFlowMeter?.recordIn(value);
-   const provider=pickProvider(value?.provider);
-   let memoryContext=null;
-   try{memoryContext=validateMemoryContext(value?.memoryContext,{allowedTargets:['reasoner']});}
-   catch(error){nara.dispatch('context.blocked',{target:'reasoner',reason:'invalid-packet',source:'desktop'});return {error:error.message};}
-   if(memoryContext)nara.dispatch('context.used',{target:'reasoner',count:memoryContext.count,chars:memoryContext.chars,source:'desktop'});
-   nara.dispatch('observe.start',{label:'Menerima permintaan pengguna',source:'chat'});
-   nara.dispatch('observe.complete',{source:'chat'});
-   nara.dispatch('reason.start',{label:'Memproses jawaban melalui '+provider,source:'chat'});
-   try{
-    const payload={...value,memoryContext};delete payload.provider;
-    const result=await bridges[provider].ask(payload);
-    const usableResponse=!result?.error&&typeof result?.text==='string'&&Boolean(result.text.trim());
-    if(!usableResponse){
-     recordNaraProviderStatus({nara,id:provider,requestFailed:true});
-     nara.dispatch('reason.complete',{source:'chat'});
-     nara.dispatch('error.detected',{message:'Permintaan provider belum berhasil.',source:'chat'});
-     return {error:'Provider belum memberikan balasan teks yang dapat digunakan.'};
-    }else{
-     recordNaraProviderStatus({nara,id:provider,raw:{configured:true},requestSucceeded:true});
-     nara.dispatch('reason.complete',{source:'chat'});
-    }
-    dataFlowMeter?.recordOut(result);
-    return result;
-   }catch(error){
-    recordNaraProviderStatus({nara,id:provider,requestFailed:true});
-    nara.dispatch('reason.complete',{source:'chat'});
-    nara.dispatch('error.detected',{message:'Permintaan provider belum berhasil.',source:'chat'});
-    return {error:error.message};
-   }
-  });
-  ipcMain.handle('dudidam:login',async e=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};recordNaraProviderStatus({nara,id:'chatgpt',clearEvidence:true});try{return await bridges.chatgpt.login();}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:login-copilot',async e=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};recordNaraProviderStatus({nara,id:'copilot',clearEvidence:true});try{return await bridges.copilot.login();}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:stt-status',async e=>{if(!ownerTrusted(e))return {configured:false,error:'Akses ditolak.'};return await indonesianStt.status();});
-  ipcMain.handle('dudidam:transcribe',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return await indonesianStt.transcribe(value);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:tts-status',async e=>{if(!ownerTrusted(e))return {configured:false,error:'Akses ditolak.'};return await indonesianTts.status();});
-  ipcMain.handle('dudidam:tts-stop',async e=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return {ok:true,...await voiceRequests.stop(ownerActor(e))};}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:synthesize',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return await voiceRequests.synthesize(ownerActor(e),value);}catch(error){return {error:error.message};}});
-  ipcMain.on('dudidam:panel-open',(e,view)=>{if(ownerTrusted(e))openPanel(view);});
-  ipcMain.on('dudidam:panel-close',e=>{if(trusted(e))panelWin?.hide();});
-  ipcMain.handle('dudidam:agents',async e=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{const status=await agentHub.status();recordNaraAgentHubStatus({nara,hub:status,pending:agentHub.pending});return status;}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:project-root-choose',async e=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   const result=await dialog.showOpenDialog(panelWin?.isVisible()?panelWin:win,{title:'Pilih folder checkout proyek HumanALE god egine',properties:['openDirectory']});
-   if(result.canceled||!result.filePaths?.[0])return {canceled:true};
-   const selected=path.resolve(result.filePaths[0]);
-   agentHub.setProjectRoot(selected);terminalManager?.setWorkspace(selected);
-   try{await writeFile(projectRootPath(),selected,'utf8');}catch(error){return {error:'Folder terpilih, tetapi pengaturan tidak dapat disimpan: '+error.message};}
-   const status=await agentHub.status();recordNaraAgentHubStatus({nara,hub:status,pending:agentHub.pending});
-   return {ok:true,...status};
-  });
-  ipcMain.handle('dudidam:agent-run',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   let memoryContext=null;
-   try{memoryContext=validateMemoryContext(value?.memoryContext,{allowedTargets:['planner','agent']});}
-   catch(error){
-    nara.dispatch('context.blocked',{target:'agent',reason:'invalid-packet',source:'desktop'});
-    return {error:error.message};
-   }
-   try{
-    return await naraAgentCoordinator.run({...value,memoryContext});
-   }catch(error){
-    nara.dispatch('error.detected',{message:error.message,source:'nara-agent-coordinator'});
-    return {error:error.message};
-   }
-  });
-  ipcMain.handle('dudidam:agent-open',async(e,id)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};const url=agentLinks[String(id||'')];if(!url||!url.startsWith('https://'))return {error:'Tautan agent tidak valid.'};await shell.openExternal(url);return {ok:true};});
-  ipcMain.handle('dudidam:terminal-create',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   const shellId=['auto','pwsh','powershell','cmd'].includes(String(value?.shell||''))?String(value.shell):'auto';
-   const profileId=['claude','codex','cursor','gemini'].includes(String(value?.profile||''))?String(value.profile):undefined;
-   const options={shell:shellId,profile:profileId,title:String(value?.title||'').slice(0,80),cols:value?.cols,rows:value?.rows};
-   try{const result=await terminalManager.create(options);nara.dispatch('terminal.open',{source:'terminal-manager'});return result;}catch(error){nara.dispatch('error.detected',{message:error.message,source:'terminal'});return {error:error.message};}
-  });
-  ipcMain.handle('dudidam:terminal-write',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return terminalManager.write(value?.sessionId,value?.data);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-resize',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return terminalManager.resize(value?.sessionId,value?.cols,value?.rows);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-kill',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return terminalManager.kill(value?.sessionId);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-restart',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return await terminalManager.restart(value?.sessionId);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-clear',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return terminalManager.clear(value?.sessionId);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-list',async e=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};return {sessions:terminalManager.list()};});
-  ipcMain.handle('dudidam:terminal-detect',async e=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return await terminalManager.detect();}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-recent',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};return {output:terminalManager.getRecentOutput(value?.sessionId,value?.limit)};});
-  ipcMain.handle('dudidam:terminal-cwd',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};try{return await terminalManager.setCwd(value?.sessionId,value?.cwd);}catch(error){return {error:error.message};}});
-  ipcMain.handle('dudidam:terminal-policy',async(e,value)=>{if(!ownerTrusted(e))return {error:'Akses ditolak.'};return terminalPolicy.classifyCommand(value?.command);});
-  ipcMain.handle('dudidam:terminal-execute',async(e,value)=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   const command=String(value?.command||'').trim(),decision=terminalPolicy.classifyCommand(command);
-   if(decision.category==='BLOCK')return {error:decision.reason,category:'BLOCK'};
-   if(decision.category==='CONFIRM'){
-    const result=await dialog.showMessageBox(panelWin?.isVisible()?panelWin:win,{type:'warning',title:'Konfirmasi command HumanALE god egine',message:'Command ini dapat mengubah project atau sistem.',detail:decision.reason+'\n\n'+command,buttons:['Jalankan','Batal'],defaultId:1,cancelId:1,noLink:true});
-    if(result.response!==0)return {cancelled:true,category:'CONFIRM',reason:decision.reason};
-   }
-   try{terminalManager.write(value?.sessionId,command+'\r');return {ok:true,category:decision.category};}
-   catch(error){return {error:error.message,category:decision.category};}
-  });
-  ipcMain.handle('dudidam:terminal-open',async e=>{
-   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{
-    const cwd=path.resolve(agentHub?.getProjectRoot?.()||process.env.DUDIDAM_PROJECT_ROOT||process.cwd());
-    const child=spawn('powershell.exe',['-NoLogo','-NoExit'],{cwd,detached:true,stdio:'ignore',windowsHide:false});
-    child.unref();
-    nara.dispatch('terminal.open',{source:'external-powershell'});
-    return {ok:true,cwd};
-   }catch(error){return {error:'Terminal gagal dibuka: '+error.message};}
-  });
-  ipcMain.on('dudidam:center',e=>{if(trusted(e)){win.center();savePositionSoon();}});
-  ipcMain.on('dudidam:minimize',e=>{if(trusted(e))requestDismiss('hide');});
-  ipcMain.on('dudidam:close',e=>{if(trusted(e))requestDismiss('hide');});
-  ipcMain.on('dudidam:dismiss-complete',e=>{if(trusted(e))finishDismiss();});
-  ipcMain.on('dudidam:passthrough',(e,value)=>{if(e.sender===win?.webContents&&trusted(e))setDynamicPassthrough(value);});
-  ipcMain.on('dudidam:passthrough-lock',(e,value)=>{if(trusted(e))setPassthroughLock(value);});
-  ipcMain.on('dudidam:avatar-viewport',(e,value)=>{if(trusted(e))resizeForAvatar(value?.size);});
-  ipcMain.on('dudidam:panel-viewport',(e,value)=>{if(e.sender===win?.webContents&&trusted(e))resizeForPanel(value?.zoom,Boolean(value?.open));});
-  ipcMain.on('dudidam:move',(e,d)=>{if(!trusted(e)||passthrough||!Number.isFinite(d?.dx)||!Number.isFinite(d?.dy))return;const [x,y]=win.getPosition(),[currentWidth,currentHeight]=win.getSize();const next=safePosition({x:x+Math.max(-100,Math.min(100,d.dx)),y:y+Math.max(-100,Math.min(100,d.dy))},currentWidth,currentHeight);const targetX=Math.round(Number(next.x)),targetY=Math.round(Number(next.y));if(!Number.isSafeInteger(targetX)||!Number.isSafeInteger(targetY))return;win.setPosition(targetX,targetY,false);});
+OO”Ýš[™ÊÝ]\Ó[™K^ÛÛ[	ÉÊKš[˜ÛY\Ê	Ø™\š\Ú[XX]	ÊJJ\™]\›ˆ˜[ÙNÃBˆÛÛœÝš[˜[›Ú™XÝÏX]ØZ]\K˜ÛÜ™T›Ú™XÝÊ
+NÃBˆ™]\›ˆš[˜[›Ú™XÝËœ›Ú™XÝÏËœÛÛYJ›Ú™XÝOœ›Ú™XÝ›˜[YOOOIØÚKXÛÜ™K]ÚÙ[‹\Û[ÚÙIÊI‰ƒBˆš[˜[›Ú™XÝËœ›Ú™XÝÏËœÛÛYJ›Ú™XÝOœ›Ú™XÝ›˜[YOOOIØÚKXÛÜ™K]ZK\Û[ÚÙIÊNÃBˆJJ
+X
+NÃBˆYŠXÛÜ™UÛÜšÜÜXÙTÛ[ÚÙJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHÛÜ™HÛÜšÜÜXÙHÛ[ÚÙHØYØ[ˆÝ]\ËYÙ[ËÚÙ[ˆÙZØ[HZØZK™\^H›ÝXÝ[Û‹]]H[\ˆÛÛ™š\›X\ÚHRK‰ÊNÃBˆ]ØZ]Ü[”[™[
+	ØÛÛ›ÛÉÊNÃBˆÛÛœÝ]˜]\ÛÛ›ÛÏX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›ÛÛX[ŠØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÙ[[Ý[Û‰ÊJH	‰ˆ›ÛÛX[ŠØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ›ÚXÙTÝ[IÊJH	‰ˆØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ›ÚXÙTÝ[IÊK˜[YOOOIØY[\›Ø›Ý	ÈŠNÃBˆYŠX]˜]\ÛÛ›ÛÊ]›ÝÈ™]È\œ›ÜŠ	ÒÛÛ›Û[[ÜÚH[ˆÝX\˜H›Ø›Ý]Ø\ØHYZÈÚX\‰ÊNÃBˆ]ØZ]Ü[”[™[
+	Ø]˜]\”ÝY[ÉÊNÃBˆÛÛœÝ]˜]\”ÝY[Ô™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝX[ÙÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØ]˜]\”ÝY[ÉÊKÛY\YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÖÙ]KX]˜]\‹\ÝY[ËZÙ^OWšXYÚY—IÊNØÛÛœÝ™XYOP›ÛÛX[ŠX[ÙÏË›Ü[‰‰œÛY\‰‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØ]˜]\”ÝY[ÔØ]™IÊJNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J™XYJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠX]˜]\”ÝY[Ô™XYJ]›ÝÈ™]È\œ›ÜŠ	Ð]˜]\ˆ]™HÝY[ÈYZÈÚX\H[™[\œ\ØZ‰ÊNÃBˆX\šÐÒTÛ[ÚÙT\ÙJ	Ø]˜]\ˆÝY[ÉÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
 
-  win.webContents.setWindowOpenHandler(({url})=>{try{if(new URL(url).origin==='https://chatgpt.com')shell.openExternal(url);}catch{}return {action:'deny'};});
-  win.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith(origin+'/'))e.preventDefault();});
-  win.webContents.on('will-attach-webview',e=>e.preventDefault());
-  win.webContents.session.setPermissionCheckHandler((contents,permission,requestingOrigin)=>(contents===win.webContents||contents===panelWin?.webContents)&&ownerGate.isUnlocked(String(contents.id))&&permission==='media'&&requestingOrigin===origin);
-  win.webContents.session.setDisplayMediaRequestHandler(async(request,callback)=>{const requester=authorizedDisplayMediaTarget(request,{targets:[win,panelWin],ownerGate,origin});if(!requester){callback({});return;}try{const sources=await desktopCapturer.getSources({types:['screen']});if(!sources.length){callback({});return;}callback({video:sources[0],audio:'loopback'});}catch{callback({});}});
-  win.webContents.session.setPermissionRequestHandler(async(contents,permission,callback,details)=>{if((contents!==win.webContents&&contents!==panelWin?.webContents)||!ownerGate.isUnlocked(String(contents.id))||!contents.getURL().startsWith(origin+'/')||permission!=='media'){callback(false);return;}const mediaTypes=details.mediaTypes||[];const result=await dialog.showMessageBox(panelWin?.isVisible()?panelWin:win,{type:'question',title:'Izin perangkat HumanALE god egine',message:'Izinkan '+(mediaTypes.includes('video')?'kamera':'mikrofon')+' untuk sesi ini?',detail:'Mikrofon dipakai hanya saat Wake ALE, dikte, atau reaksi suara yang kamu aktifkan; status Wake selalu terlihat di layar. Kamera hanya mengirim satu foto setelah tombol kirim foto ditekan.',buttons:['Izinkan','Batal'],defaultId:1,cancelId:1});callback(result.response===0);});
+OOžØÛÛœÝÛY\YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÖÙ]KX]˜]\‹\ÝY[ËZÙ^OWšXYÚY—IÊNÜÛY\‹˜[YOIÌLL	ÎÜÛY\‹™\Ü]Ú]™[
+™]È]™[
+	Ú[œ]	ËØX˜›\ÎY_JJNßJJ
+HŠNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KN
+JNÃBˆÛÛœÝ]˜]\”ÝY[Ó]™OX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
 
-  const trayIcon=nativeImage.createFromPath(path.join(root,'reference.png')).resize({width:20,height:20,quality:'best'});
-  tray=new Tray(trayIcon);
-  tray.setToolTip('HumanALE god egine â€” asisten mengambang');
-  tray.on('click',()=>win?.isVisible()?requestDismiss('hide'):showAvatar());
-  rebuildTrayMenu();
-  const shortcutRegistered=globalShortcut.register(summonShortcut,summonAvatar);
-  if(!shortcutRegistered)console.warn('HumanALE god egine global summon shortcut unavailable:',summonShortcut);
-  win.on('move',()=>{if(!panelViewportOpen)savePositionSoon();});
-  win.on('close',event=>{if(!quitting){event.preventDefault();requestDismiss('hide');}});
-  win.once('ready-to-show',()=>win.show());
-  await win.loadURL(origin+'/');
-  announceNaraEvent('nara.start');
-  pointerTimer=setInterval(publishGlobalPointer,50);
-  backdropTimer=setInterval(publishAvatarBackdrop,1800);
-  publishAvatarBackdrop();
-  if(ciSmoke){
-   const rendererReady=await win.webContents.executeJavaScript("Boolean(document.querySelector('#avatar')) && Boolean(document.querySelector('#assistantPopup')) && typeof window.dudidamAvatar?.setAvatarState === 'function' && typeof window.dudidamDesktop?.onGlobalPointer === 'function' && typeof window.dudidamDesktop?.avatarViewport === 'function' && typeof window.dudidamDesktop?.openTerminal === 'function' && document.title.includes('HumanALE god egine')");
-   if(!rendererReady)throw new Error('Renderer HumanALE god egine tidak siap.');
-   const naraRuntimeReady=await win.webContents.executeJavaScript("window.dudidamDesktop.naraSnapshot().then(result=>Boolean(result?.ok&&result.state?.lifecycle==='active'&&result.state?.regions?.NARA_CORE?.status==='active'&&result.state?.humanale?.controlledBy==='NARA_CORE'&&result.state?.humanale?.state==='idle'&&result.state?.humanale?.rendererMode==='eco'))");
-   if(!naraRuntimeReady)throw new Error('NARA Core atau policy HumanALE idle/eco tidak aktif di runtime desktop terpaket.');
-   await new Promise(resolve=>setTimeout(resolve,120));
-   const humanaleIdlePolicy=await win.webContents.executeJavaScript("(()=>{const p=window.dudidamAvatar?.getNaraHumanALEPolicy?.();return Boolean(p&&p.controlledBy==='NARA_CORE'&&p.state==='idle'&&p.rendererMode==='eco');})()");
-   if(!humanaleIdlePolicy)throw new Error('HumanALE tidak menerima policy idle/eco dari NARA Core.');
-   const hearingPolicy=await win.webContents.executeJavaScript("window.dudidamDesktop.naraDispatch('audio.energy',{energy:.5,low:.2,mid:.4,high:.6}).then(result=>Boolean(result?.ok&&result.state?.humanale?.state==='listening'&&result.state?.humanale?.rendererMode==='active'))");
-   if(!hearingPolicy)throw new Error('NARA Core gagal mengubah HumanALE ke listening/active.');
-   await new Promise(resolve=>setTimeout(resolve,120));
-   const humanaleListeningPolicy=await win.webContents.executeJavaScript("(()=>{const p=window.dudidamAvatar?.getNaraHumanALEPolicy?.();return Boolean(p&&p.state==='listening'&&p.rendererMode==='active');})()");
-   if(!humanaleListeningPolicy)throw new Error('HumanALE tidak mengikuti policy listening/active dari NARA Core.');
-   const hearingStopped=await win.webContents.executeJavaScript("window.dudidamDesktop.naraDispatch('audio.energy',{energy:0,low:0,mid:0,high:0}).then(result=>Boolean(result?.ok&&result.state?.humanale?.state==='idle'&&result.state?.humanale?.rendererMode==='eco'))");
-   if(!hearingStopped)throw new Error('NARA Core gagal mengembalikan HumanALE ke idle/eco.');
-   const naraRegionReady=await win.webContents.executeJavaScript("window.dudidamDesktop.naraDispatch('brain.region.select',{region:'MEMORY'}).then(result=>Boolean(result?.ok&&result.state?.selectedRegion==='MEMORY'&&result.state?.regions?.MEMORY?.status==='active'))");
-   if(!naraRegionReady)throw new Error('NARA IPC gagal memilih region MEMORY.');
-   const naraBlocked=await win.webContents.executeJavaScript("window.dudidamDesktop.naraDispatch('owner.secret',{value:'blocked'}).then(result=>Boolean(result?.error&&String(result.error).includes('tidak diizinkan')))");
-   if(!naraBlocked)throw new Error('NARA IPC tidak menolak event renderer di luar allowlist.');
-   const unifiedRuntimeReady=await win.webContents.executeJavaScript(`
-    (async()=>{
-      const api=window.dudidamDesktop;
-      if(typeof api?.runtimeSnapshot!=='function'||typeof api?.naraDispatch!=='function')return false;
-      const initial=await api.runtimeSnapshot();
-      if(initial?.runtime?.version!==3||initial.runtime?.humanale?.role!=='nara-body')return false;
-      if(initial.runtime?.core?.engine?.identity?.id!=='NARA')return false;
-      const heard=await api.naraDispatch('audio.energy',{energy:.61,low:.2,mid:.4,high:.7});
-      if(!heard?.ok)return false;
-      const hearing=await api.runtimeSnapshot();
-      if(!hearing?.runtime?.humanale?.body?.hearing?.active)return false;
-      if(Math.abs(Number(hearing.runtime.humanale.body.hearing.high)-.7)>.001)return false;
-      const speech=await api.naraDispatch('speech.start',{energy:.55});
-      if(!speech?.ok)return false;
-      const speaking=await api.runtimeSnapshot();
-      if(speaking?.runtime?.humanale?.body?.state!=='speaking')return false;
-      const blocked=await api.naraDispatch('memory.write',{label:'forbidden-renderer-write'});
-      if(!blocked?.error)return false;
-      await api.naraDispatch('speech.stop',{});
-      await api.naraDispatch('audio.energy',{energy:0,low:0,mid:0,high:0});
-      return true;
-    })()
-   `);
-   if(!unifiedRuntimeReady)throw new Error('Unified NARA + HumanALE runtime V3 belum siap.');
-   const wakeIdle=await win.webContents.executeJavaScript("Boolean(document.querySelector('#wakeToggle')) && !document.querySelector('#wakeToggle').checked && document.querySelector('#wakeIndicator')?.dataset.active==='false'");
-   if(!wakeIdle)throw new Error('Wake mic harus nonaktif saat HumanALE god egine mulai.');
-   await openPanel('controls');
-   const panelReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const ready=document.body.classList.contains('detached-panel')&&document.querySelector('#controls')?.open&&document.documentElement.classList.contains('panel-surface');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,50);};check();})");
-   if(!panelReady)throw new Error('Panel terpisah HumanALE god egine tidak siap.');
-   await openPanel('agentDialog');
-   const coreHubReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const ready=document.querySelector('#agentDialog')?.open&&document.querySelector('#coreProjectForm')&&document.querySelector('#coreProjectConfirm');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,50);};check();})");
-   if(!coreHubReady)throw new Error('HumanALE Core Workspace tidak terbuka pada panel Desktop.');
-   const coreWorkspaceSmoke=await panelWin.webContents.executeJavaScript(`(async()=>{
-    const api=window.dudidamDesktop;
-    const waitFor=predicate=>new Promise(resolve=>{
-     const deadline=Date.now()+3500;
-     const check=()=>{let ready=false;try{ready=Boolean(predicate());}catch{}
-      if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);
-     };check();
-    });
-    const status=await api.coreStatus();
-    const agents=await api.coreAgents();
-    const initial=await api.coreProjects();
-    if(status?.error||status?.name!=='HumanALE Core')return false;
-    if(!Array.isArray(agents?.agents)||agents.agents.length!==4)return false;
-    if(!Array.isArray(initial?.projects))return false;
-    const invalid=await api.coreConfirmProject('invalid-ci-confirmation-token');
-    if(!invalid?.error)return false;
-    const prepared=await api.corePrepareProject({name:'ci-core-token-smoke',description:'One-time confirmation smoke test'});
-    if(!prepared?.requiresConfirmation||!prepared.confirmationToken)return false;
-    if((await api.coreProjects()).some(project=>project.name==='ci-core-token-smoke'))return false;
-    const created=await api.coreConfirmProject(prepared.confirmationToken);
-    if(!created?.created||created.name!=='ci-core-token-smoke')return false;
-    const replay=await api.coreConfirmProject(prepared.confirmationToken);
-    if(!replay?.error)return false;
-    const name=document.querySelector('#coreProjectName');
-    const description=document.querySelector('#coreProjectDescription');
-    const form=document.querySelector('#coreProjectForm');
-    const confirm=document.querySelector('#coreProjectConfirm');
-    const statusLine=document.querySelector('#coreProjectStatus');
-    if(!name||!description||!form||!confirm||!statusLine)return false;
-    name.value='ci-core-ui-smoke';
-    description.value='Two-step Core Workspace UI smoke test';
-    form.requestSubmit();
-    if(!await waitFor(()=>!confirm.hidden))return false;
-    if(!String(statusLine.textContent||'').includes('Konfirmasi:'))return false;
-    confirm.click();
-    if(!await waitFor(()=>String(statusLine.textContent||'').includes('berhasil dibuat')))return false;
-    const finalProjects=await api.coreProjects();
-    return finalProjects.projects?.some(project=>project.name==='ci-core-token-smoke')&&
-      finalProjects.projects?.some(project=>project.name==='ci-core-ui-smoke');
-   })()`);
-   if(!coreWorkspaceSmoke)throw new Error('HumanALE Core Workspace smoke gagal: status, agents, token sekali pakai, replay protection, atau alur konfirmasi UI.');
-   await openPanel('controls');
-   const avatarControls=await panelWin.webContents.executeJavaScript("Boolean(document.querySelector('#emotion')) && Boolean(document.querySelector('#voiceStyle')) && document.querySelector('#voiceStyle').value==='adult-robot'");
-   if(!avatarControls)throw new Error('Kontrol emosi dan suara robot dewasa tidak siap.');
-   await openPanel('avatarStudio');
-   const avatarStudioReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const dialog=document.querySelector('#avatarStudio'),slider=document.querySelector('[data-avatar-studio-key=\"headWidth\"]');const ready=Boolean(dialog?.open&&slider&&document.querySelector('#avatarStudioSave'));if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);};check();})");
-   if(!avatarStudioReady)throw new Error('Avatar Live Studio tidak siap di panel terpisah.');
-   await panelWin.webContents.executeJavaScript("(()=>{const slider=document.querySelector('[data-avatar-studio-key=\"headWidth\"]');slider.value='110';slider.dispatchEvent(new Event('input',{bubbles:true}));})()");
-   await new Promise(resolve=>setTimeout(resolve,180));
-   const avatarStudioLive=await win.webContents.executeJavaScript("(()=>{const profile=window.dudidamAvatar?.getAvatarStudioProfile?.();return Boolean(profile&&Math.abs(Number(profile.headWidth)-1.1)<0.001);})()");
-   if(!avatarStudioLive)throw new Error('Avatar Live Studio tidak menerapkan perubahan realtime ke avatar utama.');
-   await panelWin.webContents.executeJavaScript("(()=>{const select=document.querySelector('#avatarStudioMaterial');select.value='matrix';select.dispatchEvent(new Event('change',{bubbles:true}));})()");
-   await new Promise(resolve=>setTimeout(resolve,120));
-   const avatarStudioMaterial=await win.webContents.executeJavaScript("window.dudidamAvatar?.getAvatarStudioMaterial?.()==='matrix'");
-   if(!avatarStudioMaterial)throw new Error('Avatar Live Studio material tidak sinkron ke avatar utama.');
-   await openPanel('humanaleVisualStudio');
-   const visualStudioReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3000;const check=()=>{const dialog=document.querySelector('#humanaleVisualStudio');const controller=document.querySelector('#visualStudioController')?.textContent;const renderer=document.querySelector('#visualStudioRenderer')?.textContent;const fps=document.querySelector('#visualStudioFps')?.textContent;const ready=Boolean(dialog?.open&&controller==='NARA_CORE'&&renderer&&fps&&document.querySelector('#visualStudioHealth'));if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,60);};check();})");
-   if(!visualStudioReady)throw new Error('HumanALE Visual Studio tidak menerima telemetri runtime utama.');
-   const visualStudioV2Ready=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2600;const check=()=>{const regions=document.querySelectorAll('#visualStudioRegions [data-region]').length;const connections=document.querySelectorAll('#visualStudioConnections .visual-studio-connection').length;const timeline=document.querySelectorAll('#visualStudioTimeline .visual-studio-event').length;const ready=regions>=8&&connections>=4&&timeline>=1&&document.querySelector('#visualStudioSceneAccent')&&document.querySelector('#visualStudioPerformanceHistory');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
-   if(!visualStudioV2Ready)throw new Error('HumanALE Visual Studio v2 region/timeline/scene diagnostics tidak siap.');
-   await panelWin.webContents.executeJavaScript("(()=>{const accent=document.querySelector('#visualStudioSceneAccent');accent.value='violet';accent.dispatchEvent(new Event('input',{bubbles:true}));const zoom=document.querySelector('#visualStudioSceneZoom');zoom.value='2.3';zoom.dispatchEvent(new Event('input',{bubbles:true}));})()");
-   await new Promise(resolve=>setTimeout(resolve,180));
-   const visualSceneApplied=await win.webContents.executeJavaScript("document.querySelector('#color')?.value==='violet'&&Math.abs(Number(document.querySelector('#brainZoom')?.value)-2.3)<0.01");
-   if(!visualSceneApplied)throw new Error('HumanALE Visual Studio v2 scene controls tidak diterapkan ke renderer utama.');
-   const reasonerSelected=await panelWin.webContents.executeJavaScript("(()=>{const button=[...document.querySelectorAll('#visualStudioRegions [data-region]')].find(item=>item.dataset.region==='REASONER');if(!button)return false;button.click();return true;})()");
-   if(!reasonerSelected)throw new Error('HumanALE Visual Studio v2 tidak menemukan region REASONER.');
-   await new Promise(resolve=>setTimeout(resolve,180));
-   const visualRegionApplied=await win.webContents.executeJavaScript("window.dudidamDesktop.naraSnapshot().then(result=>result?.state?.selectedRegion==='REASONER')");
-   if(!visualRegionApplied)throw new Error('HumanALE Visual Studio v2 region map tidak tersinkron ke NARA Core.');
-   const networkButtonReady=await win.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const button=document.querySelector('#naraNetworkOpen');if(button&&!button.hidden||Date.now()>deadline)resolve(Boolean(button&&!button.hidden));else setTimeout(check,50);};check();})");
-   if(!networkButtonReady)throw new Error('Tombol NARA Core Network tidak dibuka setelah Creator unlock.');
-   await win.webContents.executeJavaScript("document.querySelector('#controls').showModal();document.querySelector('#naraNetworkOpen').click()");
-   const networkOpenDeadline=Date.now()+5000;
-   while(!naraNetworkWin&&Date.now()<networkOpenDeadline)await new Promise(resolve=>setTimeout(resolve,50));
-   if(!naraNetworkWin||!naraNetworkStudio)throw new Error('NARA Core Network window/server tidak terbuka dari tombol owner-gated.');
-   if(naraNetworkStudio.nara!==nara||naraNetworkStudio.ownerStore!==ownerStore)throw new Error('NARA Core Network tidak memakai runtime/Owner Store desktop yang sama.');
-   const networkCreatorLogin=await naraNetworkWin.webContents.executeJavaScript(`
-    fetch('/api/creator/login',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({username:'ci-owner',password:${JSON.stringify(ciSmokeOwnerPassword)}})}).then(response=>response.ok)
-   `);
-   if(!networkCreatorLogin)throw new Error('Creator login NARA Core Network tidak memakai identitas desktop.');
-   const networkReloaded=new Promise(resolve=>naraNetworkWin.webContents.once('did-finish-load',resolve));
-   naraNetworkWin.webContents.reload();
-   await networkReloaded;
-   const networkCreatorReady=await naraNetworkWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+5000;const check=()=>{const ready=Boolean(document.querySelector('#creatorAccessPanel')&&!document.querySelector('#creatorAccessPanel').hidden);if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);};check();})");
-   if(!networkCreatorReady)throw new Error('Creator session NARA Core Network tidak dipulihkan oleh Creator Gateway.');
-   await naraNetworkWin.webContents.executeJavaScript("document.querySelector('#creatorEnter').click()");
-   const networkStudioReady=await naraNetworkWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+6000;const check=()=>{const ready=document.body.classList.contains('creator-session-active');if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);};check();})");
-   if(!networkStudioReady)throw new Error('Creator gateway tidak membuka NARA Core Live Studio.');
-   const network3dReady=await naraNetworkWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+8000;const check=()=>{const status=document.querySelector('#neural3dStatus')?.textContent||'';if(status==='LIVE Â· ROOT FLOW'||status==='3D UNAVAILABLE'||Date.now()>deadline)resolve(status==='LIVE Â· ROOT FLOW');else setTimeout(check,80);};check();})");
-   if(!network3dReady)throw new Error('NARA Core Live Studio 3D scene tidak aktif.');
-   await naraNetworkWin.webContents.executeJavaScript("document.querySelector('#view2d')?.click()");
-   const networkRegionButton=await naraNetworkWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3500;const check=()=>{const button=document.querySelector('#brainNodes [data-region=\"GITHUB\"]');if(button||Date.now()>deadline)resolve(Boolean(button));else setTimeout(check,50);};check();})");
-   if(!networkRegionButton)throw new Error('Region map 2D NARA Core Network tidak siap.');
-   await naraNetworkWin.webContents.executeJavaScript("document.querySelector('#brainNodes [data-region=\"GITHUB\"]').click()");
-   const networkRegionSynced=await win.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{window.dudidamDesktop.naraSnapshot().then(result=>{if(result?.state?.selectedRegion==='GITHUB'||Date.now()>deadline)resolve(result?.state?.selectedRegion==='GITHUB');else setTimeout(check,50);});};check();})");
-   if(!networkRegionSynced||nara.snapshot().selectedRegion!=='GITHUB')throw new Error('Pilihan region Studio tidak tersinkron ke HumanALE/NARA runtime utama.');
-   if(process.env.HUMANALE_ROBOT_VOICE_SMOKE==='1'){
-    const studioPlayback=await naraNetworkWin.webContents.executeJavaScript(`import('/voice-identity.js').then(({studioVoice})=>new Promise(resolve=>{
-     let started=false;const timeout=setTimeout(()=>resolve({ok:false,started,error:'timeout'}),45000);
-     studioVoice().speak('Saya HumanALE. Suara pria dewasa yang sama untuk semua model.',{
-      onstart:()=>{started=true;},onend:()=>{clearTimeout(timeout);resolve({ok:started,started,completed:true});}
-     }).catch(error=>{clearTimeout(timeout);resolve({ok:false,error:error.message});});
-    }))`,true);
-    if(!studioPlayback.ok)throw new Error('Studio PCM playback gagal: '+JSON.stringify(studioPlayback));
-    console.log('HUMANALE_STUDIO_VOICE_PLAYBACK_PASS '+JSON.stringify(studioPlayback));
-   }
-   naraNetworkWin.close();
-   await new Promise(resolve=>setTimeout(resolve,80));
-   await stopNaraNetworkStudio();
-   if(!nara.running)throw new Error('Menutup embedded Studio menghentikan NARA desktop.');
-   console.log('HumanALE NARA Core Network smoke passed: Creator gate, shared runtime, live region selection, and isolated shutdown.');
-   await new Promise(resolve=>setTimeout(resolve,1100));
-   const visualHistoryReady=await panelWin.webContents.executeJavaScript("document.querySelectorAll('#visualStudioPerformanceHistory i').length>=1");
-   if(!visualHistoryReady)throw new Error('HumanALE Visual Studio v2 performance history tidak menerima sampel bounded.');
-   await panelWin.webContents.executeJavaScript("document.querySelector('[data-nara-test=\"thinking\"]')?.click()");
-   const visualTestPass=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3500;const check=()=>{const status=document.querySelector('#visualStudioTestStatus')?.textContent||'';const trace=document.querySelectorAll('#visualStudioTestTrace .visual-studio-test-step').length;const history=document.querySelectorAll('#visualStudioTestHistory .visual-studio-test-history-row').length;const ready=status.startsWith('PASS')&&trace>=2&&history>=1;if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
-   if(!visualTestPass)throw new Error('HumanALE Visual Studio v3 controlled thinking test tidak selesai dan restore dengan benar.');
-   const visualTestRestored=await win.webContents.executeJavaScript("window.dudidamDesktop.naraSnapshot().then(result=>Boolean(result?.ok&&result.state?.humanale?.state==='idle'&&result.state?.humanale?.rendererMode==='eco'&&!result.state?.currentTask&&!result.state?.sensory?.hearing?.active&&!result.state?.sensory?.speech?.active))");
-   if(!visualTestRestored)throw new Error('HumanALE Visual Studio v3 tidak mengembalikan NARA ke IDLE/ECO setelah test.');
-   await panelWin.webContents.executeJavaScript("document.querySelector('#visualStudioHealthScan')?.click()");
-   const visualHealthPass=await panelWin.webContents.executeJavaScript("(()=>{const rows=[...document.querySelectorAll('#visualStudioHealthChecks .visual-studio-health-row')];return rows.length>=6&&rows.some(row=>row.textContent.includes('PASS Â· NARA authority'));})()");
-   if(!visualHealthPass)throw new Error('HumanALE Visual Studio v3 Health Scan tidak menghasilkan pemeriksaan runtime.');
-   const visualInvalidBlocked=await panelWin.webContents.executeJavaScript("window.dudidamDesktop.naraTestScenario('owner.secret').then(result=>Boolean(result?.error&&String(result.error).includes('tidak dikenal')))");
-   if(!visualInvalidBlocked)throw new Error('HumanALE Visual Studio v3 menerima skenario test di luar whitelist.');
-   const skillSnapshotReady=await panelWin.webContents.executeJavaScript("window.dudidamDesktop.naraSkillSnapshot(true).then(result=>Boolean(result?.ok&&result.skills?.controlledBy==='NARA_CORE'&&result.skills?.counts?.total===16&&result.skills?.skills?.reasoning?.testScenario==='thinking'&&result.skills?.skills?.terminal?.permissions?.includes('terminal:bounded-execute')))");
-   if(!skillSnapshotReady)throw new Error('HumanALE Visual Studio v4 NARA skill snapshot tidak valid.');
-   const visualSkillLabReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3000;const check=()=>{const skills=document.querySelectorAll('#visualStudioSkills [data-skill-id]').length;const total=document.querySelector('#visualStudioSkillTotal')?.textContent;const ready=skills===16&&total==='16'&&document.querySelector('#visualStudioSkillInspector');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
-   if(!visualSkillLabReady)throw new Error('HumanALE Visual Studio v4 Skill Lab tidak menerima 16 capability NARA.');
-   const reasoningInspectorReady=await panelWin.webContents.executeJavaScript("(()=>{const skill=[...document.querySelectorAll('#visualStudioSkills [data-skill-id]')].find(item=>item.dataset.skillId==='reasoning');if(!skill)return false;skill.click();const text=document.querySelector('#visualStudioSkillInspector')?.textContent||'';return text.includes('REASONER')&&text.includes('memory')&&text.includes('state:read')&&Boolean(document.querySelector('#visualStudioSkillInspector [data-skill-test=\"reasoning\"]'));})()");
-   if(!reasoningInspectorReady)throw new Error('HumanALE Visual Studio v4 inspector dependency/permission Reasoning tidak siap.');
-   await panelWin.webContents.executeJavaScript("document.querySelector('#visualStudioSkillInspector [data-skill-test=\"reasoning\"]')?.click()");
-   const reasoningSkillTestPass=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3500;const check=()=>{const status=document.querySelector('#visualStudioTestStatus')?.textContent||'';const history=[...document.querySelectorAll('#visualStudioTestHistory .visual-studio-test-history-row')];const ready=status.startsWith('PASS')&&history.some(row=>row.textContent.includes('SKILL:REASONING')&&row.textContent.includes('PASS'));if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
-    if(!reasoningSkillTestPass){
-     const evidence=await panelWin.webContents.executeJavaScript("({status:document.querySelector('#visualStudioTestStatus')?.textContent,history:[...document.querySelectorAll('#visualStudioTestHistory .visual-studio-test-history-row')].map(row=>row.textContent),trace:[...document.querySelectorAll('#visualStudioTestTrace .visual-studio-test-step')].map(row=>row.textContent),inspector:document.querySelector('#visualStudioSkillInspector')?.textContent})");
-     throw new Error('HumanALE Visual Studio v4 controlled Reasoning skill test gagal. '+JSON.stringify(evidence));
-    }
-   const reasoningSkillRestored=await win.webContents.executeJavaScript("window.dudidamDesktop.naraSnapshot().then(result=>Boolean(result?.ok&&result.state?.humanale?.state==='idle'&&result.state?.humanale?.rendererMode==='eco'&&!result.state?.currentTask))");
-   if(!reasoningSkillRestored)throw new Error('HumanALE Visual Studio v4 skill test tidak mengembalikan NARA ke IDLE/ECO.');
-   await panelWin.webContents.executeJavaScript("document.querySelector('#visualStudioRealTestPreflight')?.click()");
-   const visualRealTestReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3000;const check=()=>{const status=document.querySelector('#visualStudioRealTestStatus')?.textContent||'';const rows=[...document.querySelectorAll('#visualStudioRealTestChecks .visual-studio-real-test-row')];const realPending=rows.filter(row=>row.dataset.kind==='real-device'&&row.dataset.status==='pending').length;const automatedPass=rows.filter(row=>row.dataset.kind==='automated'&&row.dataset.status==='pass').length;const ready=status.startsWith('READY_FOR_REAL_TEST')&&automatedPass===5&&realPending===5;if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
-   if(!visualRealTestReady)throw new Error('HumanALE Visual Studio v5 belum mencapai READY_FOR_REAL_TEST atau bukti real-device terisi otomatis.');
-   const avatarBounds=win.getBounds(),panelBounds=panelWin.getBounds(),workArea=screen.getDisplayNearestPoint({x:avatarBounds.x+avatarBounds.width/2,y:avatarBounds.y+avatarBounds.height/2}).workArea;
-   if(workArea.width>=avatarBounds.width+panelBounds.width+16&&avatarBounds.x<panelBounds.x+panelBounds.width&&panelBounds.x<avatarBounds.x+avatarBounds.width&&avatarBounds.y<panelBounds.y+panelBounds.height&&panelBounds.y<avatarBounds.y+avatarBounds.height)throw new Error(`Panel menutupi avatar walau layar cukup lebar: ${JSON.stringify({avatarBounds,panelBounds,workArea})}`);
-   await panelWin.webContents.executeJavaScript("new BroadcastChannel('dudidam-avatar-panel').postMessage({type:'persona',provider:'copilot'})");
-   const personaReady=await win.webContents.executeJavaScript("new Promise(resolve=>setTimeout(()=>resolve(document.querySelector('#personaBadge')?.textContent.includes('COPILOT')),100))");
-   if(!personaReady)throw new Error('Tampilan Copilot tidak tersambung ke avatar.');
-   if(process.env.DUDIDAM_CAPTURE_SMOKE){
-    await new Promise(resolve=>setTimeout(resolve,700));
-    await writeFile(process.env.DUDIDAM_CAPTURE_SMOKE,(await win.capturePage()).toPNG());
-    await panelWin.webContents.executeJavaScript("{const el=document.querySelector('#emotion');el.value='happy';el.dispatchEvent(new Event('change',{bubbles:true}));}");
-    await new Promise(resolve=>setTimeout(resolve,250));
-    await writeFile(process.env.DUDIDAM_CAPTURE_SMOKE.replace(/\.png$/,'-happy.png'),(await win.capturePage()).toPNG());
-   }
-   if(process.env.DUDIDAM_VOICE_SMOKE==='1'){
-    const voiceReady=await panelWin.webContents.executeJavaScript("Promise.all([window.dudidamDesktop.sttStatus(),window.dudidamDesktop.ttsStatus()]).then(([stt,tts])=>stt.configured&&tts.configured)");
-    if(!voiceReady)throw new Error('Runtime suara Indonesia lokal belum siap.');
-    const speechReady=await panelWin.webContents.executeJavaScript("window.dudidamDesktop.synthesize({text:'Halo dari HumanALE god egine.',style:'baby-robot'}).then(result=>result.mime==='audio/wav'&&result.audio?.length>1000)");
-    if(!speechReady)throw new Error('Suara Indonesia lokal gagal dibuat lewat panel.');
-   }
-   if(process.env.HUMANALE_ROBOT_VOICE_SMOKE==='1'){
-    const playback=await panelWin.webContents.executeJavaScript(`new Promise(resolve=>{
-     const button=document.querySelector('#voiceTest');if(!button){resolve({ok:false,error:'missing-button'});return;}
-     let started=false;const deadline=Date.now()+45000;
-     const timer=setInterval(()=>{const status=document.querySelector('#micStatus')?.textContent||'';
-      if(status.startsWith('Memutar suara'))started=true;
-      if(started&&status==='Suara selesai.'){clearInterval(timer);resolve({ok:true,started,completed:true});}
-      else if(Date.now()>deadline){clearInterval(timer);resolve({ok:false,started,status});}
-     },50);button.click();
-    })`,true);
-    if(!playback.ok)throw new Error('Robot voice playback gagal: '+JSON.stringify(playback));
-    console.log('HUMANALE_ROBOT_VOICE_PLAYBACK_PASS '+JSON.stringify(playback));
-   }
-   if(process.env.DUDIDAM_COPILOT_SMOKE==='1'){
-    const copilotReady=await panelWin.webContents.executeJavaScript("window.dudidamDesktop.ask({provider:'copilot',message:'Jawab satu kata: siap',history:[]}).then(result=>Boolean(result.text)&&!result.error)");
-    if(!copilotReady)throw new Error('Percakapan GitHub Copilot dari panel gagal.');
-   }
-   console.log('HumanALE god egine CI smoke passed: packaged runtime, renderer, and detached panel loaded.');
-   quitting=true;app.quit();return;
-  }
-  console.log('HumanALE god egine desktop ready: transparent=true; frame=false; alwaysOnTop=true; tray=true; systemAudio=loopback');
- }).catch(error=>{console.error('HumanALE god egine startup failed:',error);app.exit(1);});
- app.on('window-all-closed',()=>{});
-  app.on('before-quit',()=>{quitting=true;globalShortcut.unregisterAll();clearTimeout(saveTimer);clearInterval(pointerTimer);clearInterval(backdropTimer);Object.values(bridges||{}).forEach(item=>item?.stop());agentHub?.stop();terminalManager?.killAll?.();indonesianStt?.stop();indonesianTts?.stop();panelWin?.destroy();server?.close();tray?.destroy();});
-}
+OOžØÛÛœÝ›Ùš[O]Ú[™ÝË™YY[P]˜]\Ë™Ù]]˜]\”ÝY[Ô›Ùš[OËŠ
+NÜ™]\›ˆ›ÛÛX[Š›Ùš[I‰“X]˜XœÊ[X™\Š›Ùš[KšXYÚY
+KLKŒJOŒJNßJJ
+HŠNÃBˆYŠX]˜]\”ÝY[Ó]™J]›ÝÈ™]È\œ›ÜŠ	Ð]˜]\ˆ]™HÝY[ÈYZÈY[™\˜\Ø[ˆ\X˜Z[ˆ™X[[YHÙH]˜]\ˆ][XK‰ÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
+
+OOžØÛÛœÝÙ[XÝYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØ]˜]\”ÝY[ÓX]\šX[	ÊNÜÙ[XÝ˜[YOIÛX]š^	ÎÜÙ[XÝ™\Ü]Ú]™[
+™]È]™[
+	ØÚ[™ÙIËØX˜›\ÎY_JJNßJJ
+HŠNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KLŒ
+JNÃBˆÛÛœÝ]˜]\”ÝY[ÓX]\šX[X]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[P]˜]\Ë™Ù]]˜]\”ÝY[ÓX]\šX[ËŠ
+OOOIÛX]š^	ÈŠNÃBˆYŠX]˜]\”ÝY[ÓX]\šX[
+]›ÝÈ™]È\œ›ÜŠ	Ð]˜]\ˆ]™HÝY[ÈX]\šX[YZÈÚ[šÜ›ÛˆÙH]˜]\ˆ][XK‰ÊNÃBˆ]ØZ]Ü[”[™[
+	Ú[X[˜[Uš\ÝX[ÝY[ÉÊNÃBˆÛÛœÝš\ÝX[ÝY[Ô™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌÌØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝX[ÙÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÚ[X[˜[Uš\ÝX[ÝY[ÉÊNØÛÛœÝÛÛ›Û\YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÐÛÛ›Û\‰ÊOË^ÛÛ[ØÛÛœÝ™[™\™\YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Ô™[™\™\‰ÊOË^ÛÛ[ØÛÛœÝœÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÑœÉÊOË^ÛÛ[ØÛÛœÝ™XYOP›ÛÛX[ŠX[ÙÏË›Ü[‰‰˜ÛÛ›Û\OOIÓTWÐÓÔ‘IÉ‰œ™[™\™\‰‰™œÉ‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÒX[	ÊJNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J™XYJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËŒ
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ]š\ÝX[ÝY[Ô™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈYZÈY[™\š[XH[[Y]šH[[YH][XK‰ÊNÃBˆÛÛœÝš\ÝX[ÝY[ÕŒ”™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌŒØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ™YÚ[ÛœÏYØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Ô™YÚ[ÛœÈÙ]K\™YÚ[Û—IÊK›[™ÝØÛÛœÝÛÛ›™XÝ[ÛœÏYØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[ÐÛÛ›™XÝ[ÛœÈš\ÝX[\ÝY[ËXÛÛ›™XÝ[Û‰ÊK›[™ÝØÛÛœÝ[Y[[™OYØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Õ[Y[[™Hš\ÝX[\ÝY[ËY]™[	ÊK›[™ÝØÛÛœÝ™XYO\™YÚ[ÛœÏN	‰˜ÛÛ›™XÝ[ÛœÏM	‰[Y[[™OLI‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔØÙ[™PXØÙ[	ÊI‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Ô\™›Ü›X[˜ÙR\ÝÜžIÊNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚË
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ]š\ÝX[ÝY[ÕŒ”™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒˆ™YÚ[Û‹Ý[Y[[™KÜØÙ[™HXYÛ›ÜÝXÜÈYZÈÚX\‰ÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
+
+OOžØÛÛœÝXØÙ[YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔØÙ[™PXØÙ[	ÊNØXØÙ[˜[YOIÝš[Û]	ÎØXØÙ[™\Ü]Ú]™[
+™]È]™[
+	Ú[œ]	ËØX˜›\ÎY_JJNØÛÛœÝ›ÛÛOYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔØÙ[™V›ÛÛIÊNÞ›ÛÛK˜[YOIÌ‹ŒÉÎÞ›ÛÛK™\Ü]Ú]™[
+™]È]™[
+	Ú[œ]	ËØX˜›\ÎY_JJNßJJ
+HŠNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KN
+JNÃBˆÛÛœÝš\ÝX[ØÙ[™P\YYX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÛÜ‰ÊOË˜[YOOOIÝš[Û]	É‰“X]˜XœÊ[X™\ŠØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØœ˜Z[–›ÛÛIÊOË˜[YJKL‹ŒÊOŒHŠNÃBˆYŠ]š\ÝX[ØÙ[™P\YY
+]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒˆØÙ[™HÛÛ›ÛÈYZÈ]\˜\Ø[ˆÙH™[™\™\ˆ][XK‰ÊNÃBˆÛÛœÝ™X\ÛÛ™\”Ù[XÝYX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
+
+OOžØÛÛœÝ]ÛVË‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Ô™YÚ[ÛœÈÙ]K\™YÚ[Û—IÊWK™š[™
+][OOš][K™]\Ù]œ™YÚ[ÛOOIÔ‘PTÓÓ‘T‰ÊNÚYŠX]ÛŠ\™]\›ˆ˜[ÙNØ]Û‹˜ÛXÚÊ
+NÜ™]\›ˆYNßJJ
+HŠNÃBˆYŠ\™X\ÛÛ™\”Ù[XÝY
+]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒˆYZÈY[™[]ZØ[ˆ™YÚ[Ûˆ‘PTÓÓ‘T‹‰ÊNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KN
+JNÃBˆÛÛœÝš\ÝX[™YÚ[Û\YYX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜TÛ˜\ÚÝ
+
+K[Š™\Ý[Oœ™\Ý[ËœÝ]OËœÙ[XÝY™YÚ[ÛOOIÔ‘PTÓÓ‘T‰ÊHŠNÃBˆYŠ]š\ÝX[™YÚ[Û\YY
+]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒˆ™YÚ[ÛˆX\YZÈ\œÚ[šÜ›ÛˆÙHTHÛÜ™K‰ÊNÃBˆÛÛœÝ™]ÛÜšÐ]Û”™XYOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ]ÛYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÛ˜\˜S™]ÛÜšÓÜ[‰ÊNÚYŠ]Û‰‰ˆX]Û‹šY[Ÿ]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š]Û‰‰ˆX]Û‹šY[ŠJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ[™]ÛÜšÐ]Û”™XYJ]›ÝÈ™]È\œ›ÜŠ	ÕÛX›ÛTHÛÜ™H™]ÛÜšÈYZÈXZØHÙ][ZÜ™X]Üˆ[›ØÚË‰ÊNÃBˆX\šÐÒTÛ[ÚÙT\ÙJ	ÓTHÛÜ™H™]ÛÜšÉÊNÃBˆ]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÛÛ›ÛÉÊKœÚÝÓ[Ù[
+
+NÙØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÛ˜\˜S™]ÛÜšÓÜ[‰ÊK˜ÛXÚÊ
+HŠNÃBˆÛÛœÝ™]ÛÜšÓÜ[‘XY[™OQ]K››ÝÊ
+JÍLÃBˆÚ[J[˜\˜S™]ÛÜšÕÚ[‰‰‘]K››ÝÊ
+O™]ÛÜšÓÜ[‘XY[™JX]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KL
+JNÃBˆYŠ[˜\˜S™]ÛÜšÕÚ[Ÿ[˜\˜S™]ÛÜšÔÝY[Ê]›ÝÈ™]È\œ›ÜŠ	ÓTHÛÜ™H™]ÛÜšÈÚ[™ÝËÜÙ\™\ˆYZÈ\˜ZØH\šHÛX›ÛÝÛ™\‹YØ]Y‰ÊNÃBˆYŠ˜\˜S™]ÛÜšÔÝY[Ë›˜\˜HOO[˜\˜_˜\˜S™]ÛÜšÔÝY[Ë›ÝÛ™\”ÝÜ™HOO[ÝÛ™\”ÝÜ™J]›ÝÈ™]È\œ›ÜŠ	ÓTHÛÜ™H™]ÛÜšÈYZÈY[XZØZH[[YKÓÝÛ™\ˆÝÜ™H\ÚÝÜX[™ÈØ[XK‰ÊNÃBˆÛÛœÝ™]ÛÜšÐÜ™X]Ü“ÙÚ[X]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Bˆ™]Ú
+	ËØ\KØÜ™X]Ü‹ÛÙÚ[‰ËÛY]Ù‰ÔÔÕ	ËXY\œÎžÉØÛÛ[]\IÎ‰Ø\XØ][Û‹ÚœÛÛ‰ßKÜ™Y[X[Î‰ÜØ[YK[ÜšYÚ[‰Ë›ÙN’”ÓÓ‹œÝš[™ÚYžJÝ\Ù\›˜[YN‰ØÚK[ÝÛ™\‰Ë\ÜÝÛÜ™‰Ò”ÓÓ‹œÝš[™ÚYžJÚTÛ[ÚÙSÝÛ™\”\ÜÝÛÜ™
+__J_JK[Š™\ÜÛœÙOOœ™\ÜÛœÙK›ÚÊCBˆ
+NÃBˆYŠ[™]ÛÜšÐÜ™X]Ü“ÙÚ[Š]›ÝÈ™]È\œ›ÜŠ	ÐÜ™X]ÜˆÙÚ[ˆTHÛÜ™H™]ÛÜšÈYZÈY[XZØZHY[]\È\ÚÝÜ‰ÊNÃBˆÛÛœÝ™]ÛÜšÔ™[ØYY[™]È›ÛZ\ÙJ
+™\ÛÛ™K™Z™XÝ
+OOžÃBˆÛÛœÝ[Y[Ý]\Ù][Y[Ý]
+
+
+OOœ™Z™XÝ
+™]È\œ›ÜŠ	ÓTHÛÜ™H™]ÛÜšÈ™[ØY^ÙYYYMHÙXÛÛ™Ë‰ÊJKMWÌ
+NÃBˆ˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë›Û˜ÙJ	ÙYYš[š\Ú[ØY	Ë
+
+OOžØÛX\•[Y[Ý]
+[Y[Ý]
+NÜ™\ÛÛ™J
+NßJNÃBˆ˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë›Û˜ÙJ	ÙYY˜Z[[ØY	Ë
+Ù]™[ÛÙK\ØÜš\[Û‹Ý\›\ÓXZ[‘œ˜[YJOOžÃBˆYŠZ\ÓXZ[‘œ˜[YJ\™]\›ŽÃBˆÛX\•[Y[Ý]
+[Y[Ý]
+NÃBˆ™Z™XÝ
+™]È\œ›ÜŠ	ÓTHÛÜ™H™]ÛÜšÈ™[ØY˜Z[Y
+	ÊØÛÙJÉÊNˆ	ÊÙ\ØÜš\[ÛŠJNÃBˆJNÃBˆJNÃBˆ˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ëœ™[ØY
+
+NÃBˆ]ØZ]™]ÛÜšÔ™[ØYYÃBˆÛÛœÝ™]ÛÜšÐÜ™X]Ü”™XYOX]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÍLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ™XYOP›ÛÛX[ŠØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÜ™X]ÜXØÙ\ÜÔ[™[	ÊI‰ˆYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÜ™X]ÜXØÙ\ÜÔ[™[	ÊKšY[ŠNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J™XYJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ[™]ÛÜšÐÜ™X]Ü”™XYJ]›ÝÈ™]È\œ›ÜŠ	ÐÜ™X]ÜˆÙ\ÜÚ[ÛˆTHÛÜ™H™]ÛÜšÈYZÈ\[ZØ[ˆÛZÜ™X]ÜˆØ]]Ø^K‰ÊNÃBˆ]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØÜ™X]Ü‘[\‰ÊK˜ÛXÚÊ
+HŠNÃBˆÛÛœÝ™]ÛÜšÔÝY[Ô™XYOX]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÍŒØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ™XYOYØÝ[Y[˜›ÙK˜Û\ÜÓ\Ý˜ÛÛZ[œÊ	ØÜ™X]Ü‹\Ù\ÜÚ[Û‹XXÝ]™IÊNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J™XYJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ[™]ÛÜšÔÝY[Ô™XYJ]›ÝÈ™]È\œ›ÜŠ	ÐÜ™X]ÜˆØ]]Ø^HYZÈY[XZØHTHÛÜ™H]™HÝY[Ë‰ÊNÃBˆÛÛœÝ™]ÛÜšÌÙ™XYOX]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÎØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝÝ]\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÛ™]\˜[ÙÝ]\ÉÊOË^ÛÛ[	ÉÎÚYŠÝ]\ÏOOIÓU‘H0­È“ÓÕ“ÕÉßÝ]\ÏOOIÌÑSURSP“Iß]K››ÝÊ
+O™XY[™J\™\ÛÛ™JÝ]\ÏOOIÓU‘H0­È“ÓÕ“ÕÉÊNÙ[ÙHÙ][Y[Ý]
+ÚXÚË
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ[™]ÛÜšÌÙ™XYJ]›ÝÈ™]È\œ›ÜŠ	ÓTHÛÜ™H]™HÝY[ÈÑØÙ[™HYZÈZÝY‹‰ÊNÃBˆ]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝšY]Ì™	ÊOË˜ÛXÚÊ
+HŠNÃBˆÛÛœÝ™]ÛÜšÔ™YÚ[Û]ÛX]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌÍLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝ]ÛYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØœ˜Z[“›Ù\ÈÙ]K\™YÚ[ÛW‘ÒUP——IÊNÚYŠ]ÛŸ]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š]ÛŠJNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ[™]ÛÜšÔ™YÚ[Û]ÛŠ]›ÝÈ™]È\œ›ÜŠ	Ô™YÚ[ÛˆX\‘THÛÜ™H™]ÛÜšÈYZÈÚX\‰ÊNÃBˆ]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈØœ˜Z[“›Ù\ÈÙ]K\™YÚ[ÛW‘ÒUP——IÊK˜ÛXÚÊ
+HŠNÃBˆÛÛœÝ™]ÛÜšÔ™YÚ[Û”Þ[˜ÙYX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌLØÛÛœÝÚXÚÏJ
+OOžÝÚ[™ÝË™YY[Q\ÚÝÜ›˜\˜TÛ˜\ÚÝ
+
+K[Š™\Ý[OžÚYŠ™\Ý[ËœÝ]OËœÙ[XÝY™YÚ[ÛOOIÑÒUP‰ß]K››ÝÊ
+O™XY[™J\™\ÛÛ™J™\Ý[ËœÝ]OËœÙ[XÝY™YÚ[ÛOOIÑÒUP‰ÊNÙ[ÙHÙ][Y[Ý]
+ÚXÚËL
+NßJNßNØÚXÚÊ
+NßJHŠNÃBˆYŠ[™]ÛÜšÔ™YÚ[Û”Þ[˜ÙY˜\˜KœÛ˜\ÚÝ
+
+KœÙ[XÝY™YÚ[ÛˆOOIÑÒUP‰Ê]›ÝÈ™]È\œ›ÜŠ	Ô[Z[ˆ™YÚ[ÛˆÝY[ÈYZÈ\œÚ[šÜ›ÛˆÙH[X[SKÓTH[[YH][XK‰ÊNÃBˆYŠ›ØÙ\ÜË™[‹’SPSSWÔ“Ð“ÕÕ“ÒPÑWÔÓSÒÑOOOIÌIÊ^ÃBˆÛÛœÝÝY[Ô^X˜XÚÏX]ØZ]˜\˜S™]ÛÜšÕÚ[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+[\Ü
+	ËÝ›ÚXÙKZY[]KšœÉÊK[Š
+ÜÝY[Õ›ÚXÙ_JOO›™]È›ÛZ\ÙJ™\ÛÛ™OOžÃBˆ]Ý\YY˜[ÙNØÛÛœÝ[Y[Ý]\Ù][Y[Ý]
+
+
+OOœ™\ÛÛ™JÛÚÎ™˜[ÙKÝ\Y\œ›ÜŽ‰Ý[Y[Ý]	ßJKL
+NÃBˆÝY[Õ›ÚXÙJ
+KœÜXZÊ	ÔØ^XH[X[SKˆÝX\˜HšXH]Ø\ØHX[™ÈØ[XH[ZÈÙ[]XH[Ù[‰ËÃBˆÛœÝ\Š
+OOžÜÝ\Y]YNßKÛ™[™Š
+OOžØÛX\•[Y[Ý]
+[Y[Ý]
+NÜ™\ÛÛ™JÛÚÎœÝ\YÝ\YÛÛ\]YY_JNßCBˆJK˜Ø]Ú
+\œ›ÜOžØÛX\•[Y[Ý]
+[Y[Ý]
+NÜ™\ÛÛ™JÛÚÎ™˜[ÙK\œ›ÜŽ™\œ›Ü‹›Y\ÜØYÙ_JNßJNÃBˆJJXYJNÃBˆYŠ\ÝY[Ô^X˜XÚË›ÚÊ]›ÝÈ™]È\œ›ÜŠ	ÔÝY[ÈÓH^X˜XÚÈØYØ[ˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÝY[Ô^X˜XÚÊJNÃBˆÛÛœÛÛK›ÙÊ	ÒSPSSWÔÕQS×Õ“ÒPÑWÔVPPÒ×ÔTÔÈ	ÊÒ”ÓÓ‹œÝš[™ÚYžJÝY[Ô^X˜XÚÊJNÃBˆCBˆ˜\˜S™]ÛÜšÕÚ[‹˜ÛÜÙJ
+NÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™K
+JNÃBˆ]ØZ]ÝÜ˜\˜S™]ÛÜšÔÝY[Ê
+NÃBˆYŠ[˜\˜Kœ[›š[™Ê]›ÝÈ™]È\œ›ÜŠ	ÓY[]\[X™YYÝY[ÈY[™Ú[ZØ[ˆTH\ÚÝÜ‰ÊNÃBˆÛÛœÛÛK›ÙÊ	Ò[X[SHTHÛÜ™H™]ÛÜšÈÛ[ÚÙH\ÜÙYˆÜ™X]ÜˆØ]KÚ\™Y[[YK]™H™YÚ[ÛˆÙ[XÝ[Û‹[™\ÛÛ]YÚ]ÝÛ‹‰ÊNÃBˆX\šÐÒTÛ[ÚÙT\ÙJ	ÓTHÛÜ™H™]ÛÜšÈ\ÜÙYÈš\ÝX[ÝY[ÈXYÛ›ÜÝXÜÉÊNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KLL
+JNÃBˆÛÛœÝš\ÝX[\ÝÜžT™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Ô\™›Ü›X[˜ÙR\ÝÜžHIÊK›[™ÝLHŠNÃBˆYŠ]š\ÝX[\ÝÜžT™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒˆ\™›Ü›X[˜ÙH\ÝÜžHYZÈY[™\š[XHØ[\[›Ý[™Y‰ÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÖÙ]K[˜\˜K]\ÝW[šÚ[™×—IÊOË˜ÛXÚÊ
+HŠNÃBˆÛÛœÝš\ÝX[\Ý\ÜÏX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌÍLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝÝ]\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Õ\ÝÝ]\ÉÊOË^ÛÛ[	ÉÎØÛÛœÝ˜XÙOYØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Õ\Ý˜XÙHš\ÝX[\ÝY[Ë]\Ý\Ý\	ÊK›[™ÝØÛÛœÝ\ÝÜžOYØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Õ\Ý\ÝÜžHš\ÝX[\ÝY[Ë]\ÝZ\ÝÜžK\›ÝÉÊK›[™ÝØÛÛœÝ™XYO\Ý]\ËœÝ\ÕÚ]
+	ÔTÔÉÊI‰˜XÙOL‰‰š\ÝÜžOLNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚË
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ]š\ÝX[\Ý\ÜÊ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒÈÛÛ›ÛY[šÚ[™È\ÝYZÈÙ[\ØZH[ˆ™\ÝÜ™H[™Ø[ˆ™[˜\‹‰ÊNÃBˆÛÛœÝš\ÝX[\Ý™\ÝÜ™YX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜TÛ˜\ÚÝ
+
+K[Š™\Ý[O›ÛÛX[Š™\Ý[Ë›ÚÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœÝ]OOOIÚYIÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœ™[™\™\“[ÙOOOIÙXÛÉÉ‰ˆ\™\Ý[œÝ]OË˜Ý\œ™[\ÚÉ‰ˆ\™\Ý[œÝ]OËœÙ[œÛÜžOËšX\š[™ÏË˜XÝ]™I‰ˆ\™\Ý[œÝ]OËœÙ[œÛÜžOËœÜYXÚË˜XÝ]™JJHŠNÃBˆYŠ]š\ÝX[\Ý™\ÝÜ™Y
+]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒÈYZÈY[™Ù[X˜[ZØ[ˆTHÙHQKÑPÓÈÙ][Z\Ý‰ÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÒX[ØØ[‰ÊOË˜ÛXÚÊ
+HŠNÃBˆÛÛœÝš\ÝX[X[\ÜÏX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
+
+OOžØÛÛœÝ›ÝÜÏVË‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[ÒX[ÚXÚÜÈš\ÝX[\ÝY[ËZX[\›ÝÉÊWNÜ™]\›ˆ›ÝÜË›[™ÝM‰‰œ›ÝÜËœÛÛYJ›ÝÏOœ›ÝË^ÛÛ[š[˜ÛY\Ê	ÔTÔÈ0­ÈTH]]Üš]IÊJNßJJ
+HŠNÃBˆYŠ]š\ÝX[X[\ÜÊ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒÈX[ØØ[ˆYZÈY[™Ú\Ú[Ø[ˆ[Y\šZÜØX[ˆ[[YK‰ÊNÃBˆÛÛœÝš\ÝX[[˜[Y›ØÚÙYX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜U\ÝØÙ[˜\š[Ê	ÛÝÛ™\‹œÙXÜ™]	ÊK[Š™\Ý[O›ÛÛX[Š™\Ý[Ë™\œ›Ü‰‰”Ýš[™Ê™\Ý[™\œ›ÜŠKš[˜ÛY\Ê	ÝYZÈZÙ[˜[	ÊJJHŠNÃBˆYŠ]š\ÝX[[˜[Y›ØÚÙY
+]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈŒÈY[™\š[XHÚÙ[˜\š[È\ÝHX\ˆÚ][\Ý‰ÊNÃBˆÛÛœÝÚÚ[Û˜\ÚÝ™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜TÚÚ[Û˜\ÚÝ
+YJK[Š™\Ý[O›ÛÛX[Š™\Ý[Ë›ÚÉ‰œ™\Ý[œÚÚ[ÏË˜ÛÛ›ÛYžOOOIÓTWÐÓÔ‘IÉ‰œ™\Ý[œÚÚ[ÏË˜ÛÝ[ÏËÝ[OOLM‰‰œ™\Ý[œÚÚ[ÏËœÚÚ[ÏËœ™X\ÛÛš[™ÏË\ÝØÙ[˜\š[ÏOOIÝ[šÚ[™ÉÉ‰œ™\Ý[œÚÚ[ÏËœÚÚ[ÏË\›Z[˜[Ëœ\›Z\ÜÚ[ÛœÏËš[˜ÛY\Ê	Ý\›Z[˜[˜›Ý[™YY^XÝ]IÊJJHŠNÃBˆYŠ\ÚÚ[Û˜\ÚÝ™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈTHÚÚ[Û˜\ÚÝYZÈ˜[Y‰ÊNÃBˆÛÛœÝš\ÝX[ÚÚ[X”™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌÌØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝÚÚ[ÏYØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[ÔÚÚ[ÈÙ]K\ÚÚ[ZYIÊK›[™ÝØÛÛœÝÝ[YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔÚÚ[Ý[	ÊOË^ÛÛ[ØÛÛœÝ™XYO\ÚÚ[ÏOOLM‰‰Ý[OOIÌM‰É‰™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔÚÚ[[œÜXÝÜ‰ÊNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚË
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ]š\ÝX[ÚÚ[X”™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈÚÚ[XˆYZÈY[™\š[XHMˆØ\Xš[]HTK‰ÊNÃBˆÛÛœÝ™X\ÛÛš[™Ò[œÜXÝÜ”™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Š
+
+OOžØÛÛœÝÚÚ[VË‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[ÔÚÚ[ÈÙ]K\ÚÚ[ZYIÊWK™š[™
+][OOš][K™]\Ù]œÚÚ[YOOIÜ™X\ÛÛš[™ÉÊNÚYŠ\ÚÚ[
+\™]\›ˆ˜[ÙNÜÚÚ[˜ÛXÚÊ
+NØÛÛœÝ^YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔÚÚ[[œÜXÝÜ‰ÊOË^ÛÛ[	ÉÎÜ™]\›ˆ^š[˜ÛY\Ê	Ô‘PTÓÓ‘T‰ÊI‰^š[˜ÛY\Ê	ÛY[[ÜžIÊI‰^š[˜ÛY\Ê	ÜÝ]Nœ™XY	ÊI‰›ÛÛX[ŠØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔÚÚ[[œÜXÝÜˆÙ]K\ÚÚ[]\ÝWœ™X\ÛÛš[™×—IÊJNßJJ
+HŠNÃBˆYŠ\™X\ÛÛš[™Ò[œÜXÝÜ”™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[È[œÜXÝÜˆ\[™[˜ÞKÜ\›Z\ÜÚ[Ûˆ™X\ÛÛš[™ÈYZÈÚX\‰ÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔÚÚ[[œÜXÝÜˆÙ]K\ÚÚ[]\ÝWœ™X\ÛÛš[™×—IÊOË˜ÛXÚÊ
+HŠNÃBˆÛÛœÝ™X\ÛÛš[™ÔÚÚ[\Ý\ÜÏX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌÍLØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝÝ]\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Õ\ÝÝ]\ÉÊOË^ÛÛ[	ÉÎØÛÛœÝ\ÝÜžOVË‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Õ\Ý\ÝÜžHš\ÝX[\ÝY[Ë]\ÝZ\ÝÜžK\›ÝÉÊWNØÛÛœÝ™XYO\Ý]\ËœÝ\ÕÚ]
+	ÔTÔÉÊI‰š\ÝÜžKœÛÛYJ›ÝÏOœ›ÝË^ÛÛ[š[˜ÛY\Ê	ÔÒÒS”‘PTÓÓ’S‘ÉÊI‰œ›ÝË^ÛÛ[š[˜ÛY\Ê	ÔTÔÉÊJNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚË
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ\™X\ÛÛš[™ÔÚÚ[\Ý\ÜÊ^ÃBˆÛÛœÝ]šY[˜ÙOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+ŠÜÝ]\Î™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Õ\ÝÝ]\ÉÊOË^ÛÛ[\ÝÜžN–Ë‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Õ\Ý\ÝÜžHš\ÝX[\ÝY[Ë]\ÝZ\ÝÜžK\›ÝÉÊWK›X\
+›ÝÏOœ›ÝË^ÛÛ[
+K˜XÙN–Ë‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Õ\Ý˜XÙHš\ÝX[\ÝY[Ë]\Ý\Ý\	ÊWK›X\
+›ÝÏOœ›ÝË^ÛÛ[
+K[œÜXÝÜŽ™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[ÔÚÚ[[œÜXÝÜ‰ÊOË^ÛÛ[JHŠNÃBˆ›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈÛÛ›ÛY™X\ÛÛš[™ÈÚÚ[\ÝØYØ[ˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ]šY[˜ÙJJNÃBˆCBˆÛÛœÝ™X\ÛÛš[™ÔÚÚ[™\ÝÜ™YX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ›˜\˜TÛ˜\ÚÝ
+
+K[Š™\Ý[O›ÛÛX[Š™\Ý[Ë›ÚÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœÝ]OOOIÚYIÉ‰œ™\Ý[œÝ]OËš[X[˜[OËœ™[™\™\“[ÙOOOIÙXÛÉÉ‰ˆ\™\Ý[œÝ]OË˜Ý\œ™[\ÚÊJHŠNÃBˆYŠ\™X\ÛÛš[™ÔÚÚ[™\ÝÜ™Y
+]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈÚÚ[\ÝYZÈY[™Ù[X˜[ZØ[ˆTHÙHQKÑPÓË‰ÊNÃBˆX\šÐÒTÛ[ÚÙT\ÙJ	Õš\ÝX[ÝY[ÈÚÚ[\ÝÈ\ÜÙY	ÊNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™ØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Ô™X[\Ý™Y›YÚ	ÊOË˜ÛXÚÊ
+HŠNÃBˆÛÛœÝš\ÝX[™X[\Ý™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOžØÛÛœÝXY[™OQ]K››ÝÊ
+JÌÌØÛÛœÝÚXÚÏJ
+OOžØÛÛœÝÝ]\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝš\ÝX[ÝY[Ô™X[\ÝÝ]\ÉÊOË^ÛÛ[	ÉÎØÛÛœÝ›ÝÜÏVË‹‹™ØÝ[Y[œ]Y\žTÙ[XÝÜ[
+	ÈÝš\ÝX[ÝY[Ô™X[\ÝÚXÚÜÈš\ÝX[\ÝY[Ë\™X[]\Ý\›ÝÉÊWNØÛÛœÝ™X[[™[™Ï\›ÝÜË™š[\Š›ÝÏOœ›ÝË™]\Ù]šÚ[™OOIÜ™X[Y]šXÙIÉ‰œ›ÝË™]\Ù]œÝ]\ÏOOIÜ[™[™ÉÊK›[™ÝØÛÛœÝ]]ÛX]Y\ÜÏ\›ÝÜË™š[\Š›ÝÏOœ›ÝË™]\Ù]šÚ[™OOIØ]]ÛX]Y	É‰œ›ÝË™]\Ù]œÝ]\ÏOOIÜ\ÜÉÊK›[™ÝØÛÛœÝ™XYO\Ý]\ËœÝ\ÕÚ]
+	Ô‘PQWÑ“Ô—Ô‘PSÕTÕ	ÊI‰˜]]ÛX]Y\ÜÏOOMI‰œ™X[[™[™ÏOOMNÚYŠ™XY_]K››ÝÊ
+O™XY[™J\™\ÛÛ™J›ÛÛX[Š™XYJJNÙ[ÙHÙ][Y[Ý]
+ÚXÚË
+NßNØÚXÚÊ
+NßJHŠNÃBˆYŠ]š\ÝX[™X[\Ý™XYJ]›ÝÈ™]È\œ›ÜŠ	Ò[X[SHš\ÝX[ÝY[ÈH™[[HY[˜Ø\ZH‘PQWÑ“Ô—Ô‘PSÕTÕ]]HZÝH™X[Y]šXÙH\š\ÚHÝÛX]\Ë‰ÊNÃBˆÛÛœÝ]˜]\›Ý[™Ï]Ú[‹™Ù]›Ý[™Ê
+K[™[›Ý[™Ï\[™[Ú[‹™Ù]›Ý[™Ê
+KÛÜšÐ\™XO\ØÜ™Y[‹™Ù]\Ü^S™X\™\ÝÚ[
+Þ˜]˜]\›Ý[™Ëž
+Ø]˜]\›Ý[™ËÚYÌ‹N˜]˜]\›Ý[™ËžJØ]˜]\›Ý[™ËšZYÚÌŸJKÛÜšÐ\™XNÃBˆYŠÛÜšÐ\™XKÚYX]˜]\›Ý[™ËÚY
+Ü[™[›Ý[™ËÚY
+ÌM‰‰˜]˜]\›Ý[™Ëž[™[›Ý[™Ëž
+Ü[™[›Ý[™ËÚY	‰œ[™[›Ý[™Ëž]˜]\›Ý[™Ëž
+Ø]˜]\›Ý[™ËÚY	‰˜]˜]\›Ý[™ËžO[™[›Ý[™ËžJÜ[™[›Ý[™ËšZYÚ	‰œ[™[›Ý[™ËžO]˜]\›Ý[™ËžJØ]˜]\›Ý[™ËšZYÚ
+]›ÝÈ™]È\œ›ÜŠ[™[Y[]\H]˜]\ˆØ[]H^X\ˆÝZÝ\X˜\Žˆ	Ò”ÓÓ‹œÝš[™ÚYžJØ]˜]\›Ý[™Ë[™[›Ý[™ËÛÜšÐ\™X_J_X
+NÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]Èœ›ØYØ\ÝÚ[›™[
+	ÙYY[KX]˜]\‹\[™[	ÊKœÜÝY\ÜØYÙJÝ\N‰Ü\œÛÛ˜IË›ÝšY\Ž‰ØÛÜ[Ý	ßJHŠNÃBˆÛÛœÝ\œÛÛ˜T™XYOX]ØZ]Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+›™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+
+
+OOœ™\ÛÛ™JØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÜ\œÛÛ˜P˜YÙIÊOË^ÛÛ[š[˜ÛY\Ê	ÐÓÔSÕ	ÊJKL
+JHŠNÃBˆYŠ\\œÛÛ˜T™XYJ]›ÝÈ™]È\œ›ÜŠ	Õ[\[[ˆÛÜ[ÝYZÈ\œØ[X[™ÈÙH]˜]\‹‰ÊNÃBˆYŠ›ØÙ\ÜË™[‹‘QQSWÐÐTT‘WÔÓSÒÑJ^ÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KÌ
+JNÃBˆ]ØZ]Üš]Qš[J›ØÙ\ÜË™[‹‘QQSWÐÐTT‘WÔÓSÒÑK
+]ØZ]Ú[‹˜Ø\\™TYÙJ
+JKÔ‘Ê
+JNÃBˆ]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+žØÛÛœÝ[YØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÙ[[Ý[Û‰ÊNÙ[˜[YOIÚ\IÎÙ[™\Ü]Ú]™[
+™]È]™[
+	ØÚ[™ÙIËØX˜›\ÎY_JJNßHŠNÃBˆ]ØZ]™]È›ÛZ\ÙJ™\ÛÛ™OOœÙ][Y[Ý]
+™\ÛÛ™KL
+JNÃBˆ]ØZ]Üš]Qš[J›ØÙ\ÜË™[‹‘QQSWÐÐTT‘WÔÓSÒÑKœ™\XÙJ×œ™ÉË	ËZ\Kœ™ÉÊK
+]ØZ]Ú[‹˜Ø\\™TYÙJ
+JKÔ‘Ê
+JNÃBˆCBˆYŠ›ØÙ\ÜË™[‹‘QQSWÕ“ÒPÑWÔÓSÒÑOOOIÌIÊ^ÃBˆÛÛœÝ›ÚXÙT™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+”›ÛZ\ÙK˜[
+ÝÚ[™ÝË™YY[Q\ÚÝÜœÝÝ]\Ê
+KÚ[™ÝË™YY[Q\ÚÝÜÔÝ]\Ê
+WJK[Š
+ÜÝ×JOOœÝ˜ÛÛ™šYÝ\™Y	‰Ë˜ÛÛ™šYÝ\™Y
+HŠNÃBˆYŠ]›ÚXÙT™XYJ]›ÝÈ™]È\œ›ÜŠ	Ô[[YHÝX\˜H[™Û™\ÚXHÚØ[™[[HÚX\‰ÊNÃBˆÛÛœÝÜYXÚ™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜœÞ[\Ú^™JÝ^‰Ò[È\šH[X[SHÛÙYÚ[™K‰ËÝ[N‰Ø˜XžK\›Ø›Ý	ßJK[Š™\Ý[Oœ™\Ý[›Z[YOOOIØ]Y[ËÝØ]‰É‰œ™\Ý[˜]Y[ÏË›[™ÝŒL
+HŠNÃBˆYŠ\ÜYXÚ™XYJ]›ÝÈ™]È\œ›ÜŠ	ÔÝX\˜H[™Û™\ÚXHÚØ[ØYØ[XX]]Ø][™[‰ÊNÃBˆCBˆYŠ›ØÙ\ÜË™[‹’SPSSWÔ“Ð“ÕÕ“ÒPÑWÔÓSÒÑOOOIÌIÊ^ÃBˆÛÛœÝ^X˜XÚÏX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+™]È›ÛZ\ÙJ™\ÛÛ™OOžÃBˆÛÛœÝ]ÛYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÝ›ÚXÙU\Ý	ÊNÚYŠX]ÛŠ^Ü™\ÛÛ™JÛÚÎ™˜[ÙK\œ›ÜŽ‰ÛZ\ÜÚ[™ËX]Û‰ßJNÜ™]\›ŽßCBˆ]Ý\YY˜[ÙNØÛÛœÝXY[™OQ]K››ÝÊ
+JÍLÃBˆÛÛœÝ[Y\\Ù][\˜[
+
+
+OOžØÛÛœÝÝ]\ÏYØÝ[Y[œ]Y\žTÙ[XÝÜŠ	ÈÛZXÔÝ]\ÉÊOË^ÛÛ[	ÉÎÃBˆYŠÝ]\ËœÝ\ÕÚ]
+	ÓY[]]\ˆÝX\˜IÊJ\Ý\Y]YNÃBˆYŠÝ\Y	‰œÝ]\ÏOOIÔÝX\˜HÙ[\ØZK‰Ê^ØÛX\’[\˜[
+[Y\ŠNÜ™\ÛÛ™JÛÚÎYKÝ\YÛÛ\]YY_JNßCBˆ[ÙHYŠ]K››ÝÊ
+O™XY[™J^ØÛX\’[\˜[
+[Y\ŠNÜ™\ÛÛ™JÛÚÎ™˜[ÙKÝ\YÝ]\ßJNßCBˆKL
+NØ]Û‹˜ÛXÚÊ
+NÃBˆJXYJNÃBˆYŠ\^X˜XÚË›ÚÊ]›ÝÈ™]È\œ›ÜŠ	Ô›Ø›Ý›ÚXÙH^X˜XÚÈØYØ[ˆ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ^X˜XÚÊJNÃBˆÛÛœÛÛK›ÙÊ	ÒSPSSWÔ“Ð“ÕÕ“ÒPÑWÔVPPÒ×ÔTÔÈ	ÊÒ”ÓÓ‹œÝš[™ÚYžJ^X˜XÚÊJNÃBˆCBˆYŠ›ØÙ\ÜË™[‹‘QQSWÐÓÔSÕÔÓSÒÑOOOIÌIÊ^ÃBˆÛÛœÝÛÜ[Ý™XYOX]ØZ][™[Ú[‹ÙXÛÛ[Ë™^XÝ]R˜]˜TØÜš\
+Ú[™ÝË™YY[Q\ÚÝÜ˜\ÚÊÜ›ÝšY\Ž‰ØÛÜ[Ý	ËY\ÜØYÙN‰Ò˜]ØXˆØ]HØ]NˆÚX\	Ë\ÝÜžN–×_JK[Š™\Ý[O›ÛÛX[Š™\Ý[^
+I‰ˆ\™\Ý[™\œ›ÜŠHŠNÃBˆYŠXÛÜ[Ý™XYJ]›ÝÈ™]È\œ›ÜŠ	Ô\˜ØZØ\[ˆÚ]XˆÛÜ[Ý\šH[™[ØYØ[‰ÊNÃBˆCBˆÛÛœÛÛK›ÙÊ	Ò[X[SHÛÙYÚ[™HÒHÛ[ÚÙH\ÜÙYˆXÚØYÙY[[YK™[™\™\‹[™]XÚY[™[ØYY‰ÊNÃBˆYŠÚTÛ[ÚÙUØ]ÚÙÊXÛX\•[Y[Ý]
+ÚTÛ[ÚÙUØ]ÚÙÊNÃBˆ]Z][™Ï]YNØ\œ]Z]
+
+NÜ™]\›ŽÃBˆCBˆÛÛœÛÛK›ÙÊ	Ò[X[SHÛÙYÚ[™H\ÚÝÜ™XYNˆ˜[œÜ\™[]YNÈœ˜[YOY˜[ÙNÈ[Ø^\ÓÛ•Ü]YNÈ˜^O]YNÈÞ\Ý[P]Y[Ï[ÛÜ˜XÚÉÊNÃBˆJK˜Ø]Ú
+\œ›ÜOžØÛÛœÛÛK™\œ›ÜŠ	Ò[X[SHÛÙYÚ[™HÝ\\˜Z[Y‰Ë\œ›ÜŠNØ\™^]
+JNßJNÃBˆ\›ÛŠ	ÝÚ[™ÝËX[XÛÜÙY	Ë
+
+OOžßJNÃBˆ\›ÛŠ	Ø™Y›Ü™K\]Z]	Ë
+
+OOžÜ]Z][™Ï]YNÙÛØ˜[ÚÜÝ][œ™YÚ\Ý\[
+
+NØÛX\•[Y[Ý]
+Ø]™U[Y\ŠNØÛX\’[\˜[
+Ú[\•[Y\ŠNØÛX\’[\˜[
+˜XÚÙ›Ü[Y\ŠNÓØš™XÝ˜[Y\ÊœšYÙ\ßßJK™›Ü‘XXÚ
+][OOš][OËœÝÜ
+
+JNØYÙ[XËœÝÜ
+
+NÝ\›Z[˜[X[˜YÙ\ËšÚ[[ËŠ
+NÚ[™Û™\ÚX[”ÝËœÝÜ
+
+NÚ[™Û™\ÚX[•ÏËœÝÜ
+
+NÜ[™[Ú[Ë™\Ý›ÞJ
+NÜÙ\™\Ë˜ÛÜÙJ
+NÝ˜^OË™\Ý›ÞJ
+NßJNÃBŸCB
