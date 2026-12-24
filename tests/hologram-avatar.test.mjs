@@ -94,5 +94,6 @@ test('HumanALE WebGL bust and head structure remain connected and animated',asyn
   assert.match(webgl,/this\.earSpectrum\.low/);
   assert.match(webgl,/this\.earSpectrum\.mid/);
   assert.match(webgl,/this\.earSpectrum\.high/);
-  assert.match(webgl,/drawElements\(/);
+  assert.match(webgl,/gl\.drawArraysInstanced\(gl\.TRIANGLES,0,36,this\.instances\.length\/11\)/);
+  assert.match(webgl,/gl\.drawArrays\(gl\.TRIANGLES,0,data\.triangles\.length\/7\)/);
 });
