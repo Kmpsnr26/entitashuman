@@ -7,6 +7,8 @@ on:
       - "desktop/**"
       - "public/**"
       - "humanale-core/**"
+      - "tests/hologram-avatar.test.mjs"
+      - "tests/nara-startup-connections.test.mjs"
       - "package.json"
       - "package-lock.json"
       - "electron-builder.yml"
@@ -14,10 +16,13 @@ on:
   push:
     branches:
       - codex/humanale-autonomous-core-20261215
+      - codex/humanale-desktop-hardening-20261224
     paths:
       - "desktop/**"
       - "public/**"
       - "humanale-core/**"
+      - "tests/hologram-avatar.test.mjs"
+      - "tests/nara-startup-connections.test.mjs"
       - "package.json"
       - "package-lock.json"
       - "electron-builder.yml"
@@ -26,10 +31,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: humanale-windows-package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows-installer:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -40,12 +49,32 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Verify Desktop and Core source syntax
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          node --check desktop/humanale-core-bridge.mjs
+          node --check public/app.js
+      - name: Run HumanALE Core regression tests
+        run: node --test humanale-core/test/*.test.mjs
+      - name: Build portable Windows desktop
+        run: npm run package:desktop
+      - name: Smoke packaged HumanALE Desktop runtime
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $executable = '.\\HumanALE-God-Engine-Desktop\\HumanALE-God-Engine.exe'
+          if (-not (Test-Path $executable)) { throw "Portable HumanALE executable is missing: $executable" }
+          $smoke = Start-Process -FilePath $executable -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden
+          if ($smoke.ExitCode -ne 0) { throw "Packaged HumanALE desktop smoke failed with exit code $($smoke.ExitCode)." }
       - name: Build Windows x64 NSIS installer
         run: npm run package:installer
-      - name: Upload installer artifact
+      - name: Upload portable and installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: HumanALE-Windows-x64-Installer
-          path: release/*.exe
+          name: HumanALE-Windows-x64-Desktop
+          path: |
+            release/*.exe
+            HumanALE-God-Engine-Desktop/
           if-no-files-found: error
           retention-days: 14
