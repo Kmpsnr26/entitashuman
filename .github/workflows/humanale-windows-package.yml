@@ -55,10 +55,19 @@ jobs:
           node --check desktop/preload.cjs
           node --check desktop/humanale-core-bridge.mjs
           node --check public/app.js
-      - name: Run HumanALE Core regression tests
-        run: node --test humanale-core/test/*.test.mjs
+      - name: Verify complete application tests and web build
+        run: npm run verify
+      - name: Smoke interactive Windows terminal
+        run: npm run smoke:terminal
       - name: Build portable Windows desktop
         run: npm run package:desktop
+      - name: Smoke terminal inside portable Electron package
+        shell: pwsh
+        timeout-minutes: 3
+        env:
+          ELECTRON_RUN_AS_NODE: "1"
+        run: |
+          ./scripts/terminal-package-smoke.ps1 -Executable './HumanALE-God-Engine-Desktop/HumanALE-God-Engine.exe' -ManagerPath './HumanALE-God-Engine-Desktop/resources/app/desktop/terminal-manager.mjs'
       - name: Smoke packaged HumanALE Desktop runtime
         shell: pwsh
         timeout-minutes: 12
