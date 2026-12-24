@@ -793,9 +793,9 @@ function PetALE() {
   )
 }
 
-export const inject = ['slots']
+const inject = ['slots']
 
-export function apply(ctx) {
+function apply(ctx) {
   ctx.effect(() => {
     const existing = document.getElementById(STYLE_ID)
     if (existing) return
