@@ -1,4 +1,10 @@
 const {contextBridge,ipcRenderer}=require('electron');
+contextBridge.exposeInMainWorld('HumanALENaraDesktop',Object.freeze({
+ status:()=>ipcRenderer.invoke('dudidam:nara-conversation-status'),
+ run:payload=>ipcRenderer.invoke('dudidam:nara-conversation-run',payload),
+ job:id=>ipcRenderer.invoke('dudidam:nara-conversation-job',id),
+ approve:payload=>ipcRenderer.invoke('dudidam:nara-conversation-approve',payload)
+}));
 contextBridge.exposeInMainWorld('dudidamDesktop',Object.freeze({
  status:provider=>ipcRenderer.invoke('dudidam:status',provider),
  coreStatus:()=>ipcRenderer.invoke('dudidam:core-status'),

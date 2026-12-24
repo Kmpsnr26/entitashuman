@@ -1,0 +1,29 @@
+.nara-conversation-controls{
+ display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex-shrink:0;
+ margin:5px 0;color:#b8d4df;font-size:11px
+}
+.nara-conversation-controls label{font-weight:650;letter-spacing:.04em}
+.nara-conversation-controls select{
+ width:auto;max-width:100%;padding:4px 7px;border:1px solid #79bdcf55;
+ border-radius:6px;background:#0b202b;color:#d8eff5;font:inherit
+}
+.nara-conversation-status{color:#8bb4c1;font-size:10px}
+.nara-conversation-approval{
+ flex-shrink:0;min-height:0;padding:8px;margin:4px 0;border:1px solid #e5bb6b88;
+ border-radius:8px;background:#271f10;color:#ffe3ae;font-size:12px
+}
+.nara-conversation-approval[hidden]{display:none!important}
+.nara-conversation-approval pre{
+ max-height:75px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+ margin:5px 0;color:#f5dfb8;font:11px Consolas,monospace
+}
+.nara-conversation-approval-actions{display:flex;gap:6px}
+.nara-conversation-approval-actions button{padding:4px 10px;font-size:11px}
+.nara-conversation-approval button:focus-visible,
+.nara-conversation-controls select:focus-visible{outline:2px solid #f2c777;outline-offset:2px}
+.stage-surface #chatDialog.conversation-stage:has(.nara-conversation-controls){
+ height:min(350px,52dvh)
+}
+.stage-surface #chatDialog.conversation-stage:has(.nara-conversation-approval:not([hidden])){
+ height:min(480px,78dvh);overflow:auto
+}
