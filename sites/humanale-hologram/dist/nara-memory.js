@@ -225,4 +225,4 @@
     create:options=>new HumanALEMemory(options),
     HumanALEMemory
   });
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);
