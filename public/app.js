@@ -10,6 +10,7 @@ import {WORK_AGENT_IDS,workReadinessError,selectWorkAgent,createAgentTaskPayload
 import {emotionFromText,emotions} from './avatar-emotion.js';
 import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
+document.body.classList.toggle('detached-panel',panelOnly);
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
 const isAndroidApp=window.Capacitor?.getPlatform?.()==='android';
