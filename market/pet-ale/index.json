@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "title": {
+    "en": "HumanALE Pet ALE"
+  },
+  "description": {
+    "en": "A verified-source DSH plugin index for the floating HumanALE binary avatar companion."
+  },
+  "metadata": {
+    "categories": {
+      "companion": {
+        "title": {
+          "en": "AI Companions"
+        }
+      }
+    },
+    "labels": {
+      "avatar": {
+        "title": {
+          "en": "Avatar"
+        }
+      },
+      "hologram": {
+        "title": {
+          "en": "Hologram"
+        }
+      },
+      "humanale": {
+        "title": {
+          "en": "HumanALE"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-pet-ale",
+      "title": {
+        "en": "Pet ALE — HumanALE God Engine"
+      },
+      "description": {
+        "en": "Floating binary-face companion for DeepSeek Harness. Uses the original HumanALE avatar renderer, with blink, nod, shake, emotion, evolution, minimize and hide/show controls. No extra local server or API key."
+      },
+      "author": "Kmpsnr26",
+      "homepage": "https://github.com/Kmpsnr26/entitashuman/tree/codex/dsh-pet-ale-plugin-20261224/dsh-plugin-pet-ale",
+      "repository": {
+        "url": "https://github.com/Kmpsnr26/entitashuman",
+        "directory": "dsh-plugin-pet-ale"
+      },
+      "metadata": {
+        "category": "companion",
+        "labels": [
+          "avatar",
+          "hologram",
+          "humanale"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798110960,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Kmpsnr26/entitashuman",
+            "commit": "f9e3b39c7b6ae158cf101ad5c0c5b1c79dcc42e7",
+            "path": "dsh-plugin-pet-ale"
+          },
+          "engines": {
+            "dsh": ">=0.2.0 <0.4.0"
+          }
+        }
+      ]
+    }
+  ]
+}
