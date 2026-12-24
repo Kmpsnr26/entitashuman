@@ -867,7 +867,8 @@ else{
     if(!invalid?.error)return false;
     const prepared=await api.corePrepareProject({name:'ci-core-token-smoke',description:'One-time confirmation smoke test'});
     if(!prepared?.requiresConfirmation||!prepared.confirmationToken)return false;
-    if((await api.coreProjects()).some(project=>project.name==='ci-core-token-smoke'))return false;
+    const afterPrepare=await api.coreProjects();
+    if(!Array.isArray(afterPrepare?.projects)||afterPrepare.projects.some(project=>project.name==='ci-core-token-smoke'))return false;
     const created=await api.coreConfirmProject(prepared.confirmationToken);
     if(!created?.created||created.name!=='ci-core-token-smoke')return false;
     const replay=await api.coreConfirmProject(prepared.confirmationToken);
