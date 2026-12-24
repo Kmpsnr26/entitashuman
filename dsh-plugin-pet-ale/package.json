@@ -31,11 +31,7 @@
   },
   "author": "Kmpsnr26",
   "engines": {
-    "dsh": ">=0.2.0 <0.4.0",
     "node": ">=22.12.0"
-  },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.1 <5"
   },
   "dsh": {
     "bundle": {
@@ -44,6 +40,7 @@
     "client": {
       "platform": "web",
       "inject": []
-    }
+    },
+    "manifestVersion": 1
   }
 }
