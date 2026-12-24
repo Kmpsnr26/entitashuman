@@ -5,6 +5,12 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { createHumanALECoreBridge } from "../../desktop/humanale-core-bridge.mjs";
 
+async function fixture(options = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-bridge-"));
+  const bridge = await createHumanALECoreBridge({ userDataPath: dir, env: {}, ...options });
+  return { dir, bridge, cleanup: () => fs.rm(dir, { recursive: true, force: true }) };
+}
+
 test("desktop bridge exposes local Core without leaking provider credentials", async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-bridge-"));
   try {
@@ -26,32 +32,67 @@ test("desktop bridge exposes local Core without leaking provider credentials", a
   }
 });
 
-test("desktop bridge lists Core agents and requires explicit project confirmation", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-bridge-"));
+test("Core project confirmation is one-time, short-lived and bound to its Creator session", async () => {
+  const { dir, bridge, cleanup } = await fixture();
   try {
-    const bridge = await createHumanALECoreBridge({ userDataPath: dir, env: {} });
     assert.deepEqual(bridge.agents().map(agent => agent.id), ["project-manager", "memory", "task-agent", "coding-agent"]);
     assert.deepEqual(await bridge.projects(), []);
-    const preview = await bridge.createProject("uji-proyek", "Proyek uji", false);
+
+    const preview = await bridge.prepareProject("uji-proyek", "Proyek uji", "creator-1");
     assert.equal(preview.requiresConfirmation, true);
+    assert.equal(typeof preview.confirmationToken, "string");
+    assert.ok(preview.confirmationToken.length > 20);
     assert.deepEqual(await bridge.projects(), []);
-    const created = await bridge.createProject("uji-proyek", "Proyek uji", true);
+
+    await assert.rejects(
+      () => bridge.confirmProject(preview.confirmationToken, "creator-2"),
+      /terikat ke sesi Creator/
+    );
+    assert.deepEqual(await bridge.projects(), []);
+
+    const created = await bridge.confirmProject(preview.confirmationToken, "creator-1");
     assert.equal(created.created, true);
     assert.equal(created.name, "uji-proyek");
     assert.equal((await bridge.projects()).length, 1);
-    await assert.rejects(() => bridge.createProject("../tidak-aman", "", true), /Nama proyek tidak valid/);
+
+    await assert.rejects(
+      () => bridge.confirmProject(preview.confirmationToken, "creator-1"),
+      /tidak valid atau sudah digunakan/
+    );
+    await assert.rejects(
+      () => bridge.prepareProject("../tidak-aman", "", "creator-1"),
+      /Nama proyek tidak valid/
+    );
   } finally {
-    await fs.rm(dir, { recursive: true, force: true });
+    await cleanup();
+  }
+});
+
+test("expired Core project confirmations cannot write to the workspace", async () => {
+  let clock = 1000;
+  const { bridge, cleanup } = await fixture({
+    now: () => clock,
+    confirmationTtlMs: 5000
+  });
+  try {
+    const preview = await bridge.prepareProject("proyek-kedaluwarsa", "Tidak boleh dibuat", "creator");
+    clock += 5001;
+    await assert.rejects(
+      () => bridge.confirmProject(preview.confirmationToken, "creator"),
+      /kedaluwarsa/
+    );
+    assert.deepEqual(await bridge.projects(), []);
+  } finally {
+    await cleanup();
   }
 });
 
 test("desktop bridge validates message size and empty input", async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "humanale-bridge-"));
+  const { bridge, cleanup } = await fixture();
   try {
-    const bridge = await createHumanALECoreBridge({ userDataPath: dir, env: {} });
     await assert.rejects(() => bridge.chat("   "), /Pesan wajib diisi/);
     await assert.rejects(() => bridge.chat("x".repeat(12001)), /12.000 karakter/);
   } finally {
-    await fs.rm(dir, { recursive: true, force: true });
+    await cleanup();
   }
 });

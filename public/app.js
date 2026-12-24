@@ -10,6 +10,7 @@ import {WORK_AGENT_IDS,workReadinessError,selectWorkAgent,createAgentTaskPayload
 import {emotionFromText,emotions} from './avatar-emotion.js';
 import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
+document.body.classList.toggle('detached-panel',panelOnly);
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
 const isAndroidApp=window.Capacitor?.getPlatform?.()==='android';
@@ -1071,10 +1072,10 @@ async function prepareCoreProject(event){
  if(!name)return;
  $('#coreProjectPrepare').disabled=true;$('#coreProjectStatus').textContent='Memvalidasi nama dan lokasi proyek…';
  try{
-  const result=await desktop.coreCreateProject({name,description,confirmed:false});
+  const result=await desktop.corePrepareProject({name,description});
   if(result?.error)throw new Error(result.error);
-  if(!result?.requiresConfirmation)throw new Error('Core tidak mengembalikan permintaan konfirmasi yang valid.');
-  pendingCoreProject={name,description};
+  if(!result?.requiresConfirmation||!result?.confirmationToken)throw new Error('Core tidak mengembalikan token konfirmasi yang valid.');
+  pendingCoreProject={name,description,token:result.confirmationToken};
   $('#coreProjectPrepare').hidden=true;$('#coreProjectConfirm').hidden=false;
   $('#coreProjectStatus').textContent='Konfirmasi: HumanALE akan membuat folder "'+name+'" dan README.md di workspace privat aplikasi. Tidak ada file lain yang akan diubah.';
  }catch(error){$('#coreProjectStatus').textContent=error?.message||'Tidak dapat menyiapkan proyek.';}
@@ -1084,12 +1085,12 @@ async function confirmCoreProject(){
  if(!pendingCoreProject)return;
  const requested={...pendingCoreProject};$('#coreProjectConfirm').disabled=true;$('#coreProjectStatus').textContent='Membuat proyek setelah konfirmasi…';
  try{
-  const result=await desktop.coreCreateProject({...requested,confirmed:true});
+  const result=await desktop.coreConfirmProject(requested.token);
   if(result?.error)throw new Error(result.error);
   if(!result?.created)throw new Error('Core belum mengonfirmasi pembuatan proyek.');
   $('#coreProjectStatus').textContent='Proyek "'+result.name+'" berhasil dibuat.';
   $('#coreProjectName').value='';$('#coreProjectDescription').value='';resetCoreProjectConfirmation();await loadHumanALEWorkspace();
- }catch(error){$('#coreProjectStatus').textContent=error?.message||'Pembuatan proyek gagal.';}
+ }catch(error){$('#coreProjectStatus').textContent=error?.message||'Pembuatan proyek gagal.';resetCoreProjectConfirmation();}
  finally{$('#coreProjectConfirm').disabled=false;}
 }
 async function loadAgents(){

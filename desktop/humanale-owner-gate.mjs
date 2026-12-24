@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto';
+
 const safeKey=value=>String(value??'').slice(0,120);
 
 export function isOwnerTargetUnlocked(target,ownerGate){
@@ -56,6 +58,11 @@ export class HumanALEOwnerGate{
     return Boolean(session&&session.expiresAt>Date.now());
   }
 
+  sessionId(actor){
+    this.cleanup();
+    return this.sessions.get(this.key(actor))?.id||'';
+  }
+
   status(actor){
     this.cleanup();
     let profile;
@@ -108,7 +115,7 @@ export class HumanALEOwnerGate{
   unlock(actor){
     const key=this.key(actor);
     const expiresAt=Date.now()+this.ttlMs;
-    this.sessions.set(key,{expiresAt});
+    this.sessions.set(key,{expiresAt,id:randomUUID()});
     this.attempts.delete(key);
     return expiresAt;
   }

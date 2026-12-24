@@ -285,4 +285,4 @@
   }
 
   global.HumanALENaraRuntime=Object.freeze({create,EventBus,BrainState,VoiceFeedback});
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);

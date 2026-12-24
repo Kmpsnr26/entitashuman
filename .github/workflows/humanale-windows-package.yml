@@ -7,6 +7,9 @@ on:
       - "desktop/**"
       - "public/**"
       - "humanale-core/**"
+      - "tests/hologram-avatar.test.mjs"
+      - "tests/nara-startup-connections.test.mjs"
+      - "tests/**"
       - "package.json"
       - "package-lock.json"
       - "electron-builder.yml"
@@ -14,10 +17,14 @@ on:
   push:
     branches:
       - codex/humanale-autonomous-core-20261215
+      - codex/humanale-desktop-hardening-20261224
     paths:
       - "desktop/**"
       - "public/**"
       - "humanale-core/**"
+      - "tests/hologram-avatar.test.mjs"
+      - "tests/nara-startup-connections.test.mjs"
+      - "tests/**"
       - "package.json"
       - "package-lock.json"
       - "electron-builder.yml"
@@ -26,10 +33,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: humanale-windows-package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows-installer:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -40,12 +51,81 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Build Windows x64 NSIS installer
-        run: npm run package:installer
-      - name: Upload installer artifact
+      - name: Verify Desktop and Core source syntax
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          node --check desktop/humanale-core-bridge.mjs
+          node --check public/app.js
+      - name: Verify complete application tests and web build
+        run: npm run verify
+      - name: Smoke interactive Windows terminal
+        run: npm run smoke:terminal
+      - name: Build portable Windows desktop
+        run: npm run package:desktop
+      - name: Smoke terminal inside portable Electron package
+        shell: pwsh
+        timeout-minutes: 3
+        env:
+          ELECTRON_RUN_AS_NODE: "1"
+        run: |
+          ./scripts/terminal-package-smoke.ps1 -Executable './HumanALE-God-Engine-Desktop/HumanALE-God-Engine.exe' -ManagerPath './HumanALE-God-Engine-Desktop/resources/app/desktop/terminal-manager.mjs'
+      - name: Smoke packaged HumanALE Desktop runtime
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          $executable = Join-Path (Join-Path (Get-Location).Path 'HumanALE-God-Engine-Desktop') 'HumanALE-God-Engine.exe'
+          if (-not (Test-Path $executable)) { throw "Portable HumanALE executable is missing: $executable" }
+          $stdout = Join-Path $env:RUNNER_TEMP 'humanale-packaged-smoke.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'humanale-packaged-smoke.stderr.log'
+          $smoke = Start-Process -FilePath $executable -ArgumentList '--ci-smoke' -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if ($smoke.ExitCode -ne 0) {
+            Write-Host '--- Packaged HumanALE Desktop stdout ---'
+            if (Test-Path $stdout) { Get-Content -LiteralPath $stdout -Tail 80 }
+            Write-Host '--- Packaged HumanALE Desktop stderr ---'
+            if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Tail 80 }
+            throw "Packaged HumanALE desktop smoke failed with exit code $($smoke.ExitCode)."
+          }
+          Write-Host 'Packaged HumanALE Desktop runtime smoke passed.'
+      - name: Build installers and smoke version upgrade
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $currentVersion = node -p "require('./package.json').version"
+          $parts = $currentVersion.Split('.')
+          if ($parts.Length -ne 3) { throw "Expected a stable three-part version, got $currentVersion." }
+          $major = [int]$parts[0]
+          $minor = [int]$parts[1]
+          $patch = [int]$parts[2]
+          if ($patch -gt 0) { $patch-- }
+          elseif ($minor -gt 0) { $minor--; $patch = 99 }
+          elseif ($major -gt 0) { $major--; $minor = 99; $patch = 99 }
+          else { throw "Could not derive an older installer version from $currentVersion." }
+          $previousVersion = "$major.$minor.$patch"
+
+          npm version $previousVersion --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw "Could not prepare baseline version $previousVersion." }
+          npm run package:installer
+          if ($LASTEXITCODE -ne 0) { throw "Could not build baseline installer $previousVersion." }
+          $previousPackage = Get-ChildItem 'release' -Filter "HumanALE-God-Engine-Setup-$previousVersion-x64.exe" | Select-Object -First 1
+          if (-not $previousPackage) { throw "Baseline installer $previousVersion was not created." }
+          $previousInstaller = Join-Path $env:RUNNER_TEMP $previousPackage.Name
+          Copy-Item -LiteralPath $previousPackage.FullName -Destination $previousInstaller -Force
+          Get-ChildItem -LiteralPath 'release' -File | Where-Object { $_.Name -match [regex]::Escape($previousVersion) } | Remove-Item -Force
+
+          npm version $currentVersion --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw "Could not restore candidate version $currentVersion." }
+          npm run package:installer
+          if ($LASTEXITCODE -ne 0) { throw "Could not build candidate installer $currentVersion." }
+          $installer = Join-Path 'release' "HumanALE-God-Engine-Setup-$currentVersion-x64.exe"
+          if (-not (Test-Path -LiteralPath $installer)) { throw "Candidate installer $currentVersion was not created." }
+          ./scripts/windows-installer-smoke.ps1 -PreviousInstallerPath $previousInstaller -PreviousVersion $previousVersion -InstallerPath $installer -CurrentVersion $currentVersion
+      - name: Upload portable and installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: HumanALE-Windows-x64-Installer
-          path: release/*.exe
+          name: HumanALE-Windows-x64-Desktop
+          path: |
+            release/*.exe
+            HumanALE-God-Engine-Desktop/
           if-no-files-found: error
           retention-days: 14

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {loadClassicScript} from './helpers/load-classic-script.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -9,8 +10,8 @@ let nonce=0;
 async function createRuntime(){
   delete globalThis.NeuralCore;
   delete globalThis.HumanALENaraRuntime;
-  await import('../sites/humanale-hologram/dist/neural-core.js?phase7='+ ++nonce);
-  await import('../sites/humanale-hologram/dist/nara-runtime.js?phase7='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/neural-core.js',import.meta.url));
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-runtime.js',import.meta.url));
   const graph=globalThis.NeuralCore.create();
   const runtime=globalThis.HumanALENaraRuntime.create({regions:graph.regions});
   return {graph,runtime};
@@ -18,13 +19,13 @@ async function createRuntime(){
 
 async function loadDataSpine(){
   delete globalThis.HumanALEDataSpine;
-  await import('../sites/humanale-hologram/dist/nara-data-spine.js?phase7='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-data-spine.js',import.meta.url));
   return globalThis.HumanALEDataSpine;
 }
 
 async function loadConnections(){
   delete globalThis.HumanALEConnections;
-  await import('../sites/humanale-hologram/dist/nara-connections.js?phase7='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-connections.js',import.meta.url));
   return globalThis.HumanALEConnections;
 }
 

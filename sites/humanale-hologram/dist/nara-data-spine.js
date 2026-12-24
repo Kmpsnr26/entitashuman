@@ -156,4 +156,4 @@
     create:options=>new HumanALEDataSpine(options),
     HumanALEDataSpine
   });
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);

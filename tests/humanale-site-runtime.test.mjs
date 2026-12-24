@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {loadClassicScript} from './helpers/load-classic-script.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -8,8 +9,8 @@ const read=path=>readFile(new URL(path,root),'utf8');
 async function createSiteRuntime(){
   delete globalThis.NeuralCore;
   delete globalThis.HumanALENaraRuntime;
-  await import('../sites/humanale-hologram/dist/neural-core.js?site-runtime-test='+Date.now());
-  await import('../sites/humanale-hologram/dist/nara-runtime.js?site-runtime-test='+Date.now());
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/neural-core.js',import.meta.url));
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-runtime.js',import.meta.url));
   const graph=globalThis.NeuralCore.create();
   const cues=[];
   const runtime=globalThis.HumanALENaraRuntime.create({regions:graph.regions,onVoice:cue=>cues.push(cue)});

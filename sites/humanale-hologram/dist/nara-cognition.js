@@ -93,4 +93,4 @@
     create:options=>new HumanALECognition(options),
     HumanALECognition
   });
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);

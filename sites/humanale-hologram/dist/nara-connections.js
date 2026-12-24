@@ -137,4 +137,4 @@
     create:options=>new HumanALEConnectionMonitor(options),
     HumanALEConnectionMonitor
   });
-})(typeof window==='undefined'?globalThis:window);
+})(globalThis);

@@ -22,8 +22,15 @@ let panelViewportOpen=false;
 let backdropSampling=false;
 const summonShortcut='CommandOrControl+Alt+5';
 const ciSmoke=process.argv.includes('--ci-smoke');
+let ciSmokePhase='desktop-startup';
+const markCISmokePhase=phase=>{ciSmokePhase=String(phase||'unknown');if(ciSmoke)console.log('[CI SMOKE] '+ciSmokePhase);};
 if(process.platform==='win32')app.setAppUserModelId('id.my.aleprinting.dudidam');
 if(ciSmoke)app.setPath('userData',mkdtempSync(path.join(tmpdir(),'dudidam-ci-smoke-')));
+const ciSmokeWatchdog=ciSmoke?setTimeout(()=>{
+ console.error('[CI SMOKE] Timed out during '+ciSmokePhase+'.');
+ app.exit(1);
+},180_000):null;
+ciSmokeWatchdog?.unref?.();
 app.on('before-quit',event=>{
  if(!networkStudioQuitReady&&(naraNetworkStudio||networkStudioStopPromise||networkStudioOpenPromise)){
   event.preventDefault();
@@ -441,6 +448,10 @@ else{
   win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
   const trusted=e=>Boolean(e?.sender&&!e.sender.isDestroyed()&&(e.sender===win?.webContents||e.sender===panelWin?.webContents)&&e.senderFrame?.url?.startsWith(origin+'/'));
   const ownerActor=e=>String(e?.sender?.id||'');
+  const ownerSessionActor=e=>{
+   const actor=ownerActor(e);
+   return actor+':'+String(ownerGate?.sessionId(actor)||'');
+  };
   const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
   const {createHumanALECoreBridge}=await import('./humanale-core-bridge.mjs');
   humanALECoreBridge=await createHumanALECoreBridge({userDataPath:app.getPath('userData')});
@@ -455,10 +466,15 @@ else{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
    try{return {projects:await humanALECoreBridge.projects()};}catch(error){return {error:error.message};}
   });
-  ipcMain.handle('dudidam:core-project-create',async(e,value)=>{
+  ipcMain.handle('dudidam:core-project-prepare',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.createProject(value?.name,value?.description,value?.confirmed===true);}
-   catch(error){return {error:error.message||'Pembuatan proyek gagal.'};}
+   try{return await humanALECoreBridge.prepareProject(value?.name,value?.description,ownerSessionActor(e));}
+   catch(error){return {error:error.message||'Persiapan proyek gagal.'};}
+  });
+  ipcMain.handle('dudidam:core-project-confirm',async(e,value)=>{
+   if(!ownerTrusted(e))return {error:'Akses ditolak.'};
+   try{return await humanALECoreBridge.confirmProject(value?.token,ownerSessionActor(e));}
+   catch(error){return {error:error.message||'Konfirmasi proyek gagal.'};}
   });
   ipcMain.handle('dudidam:nara-network-open',e=>{
    if(!ownerTrusted(e))return {ok:false,error:'Creator unlock diperlukan.'};
@@ -776,6 +792,7 @@ else{
   win.on('close',event=>{if(!quitting){event.preventDefault();requestDismiss('hide');}});
   win.once('ready-to-show',()=>win.show());
   await win.loadURL(origin+'/');
+  markCISmokePhase('main renderer loaded');
   announceNaraEvent('nara.start');
   pointerTimer=setInterval(publishGlobalPointer,50);
   backdropTimer=setInterval(publishAvatarBackdrop,1800);
@@ -825,14 +842,62 @@ else{
    if(!unifiedRuntimeReady)throw new Error('Unified NARA + HumanALE runtime V3 belum siap.');
    const wakeIdle=await win.webContents.executeJavaScript("Boolean(document.querySelector('#wakeToggle')) && !document.querySelector('#wakeToggle').checked && document.querySelector('#wakeIndicator')?.dataset.active==='false'");
    if(!wakeIdle)throw new Error('Wake mic harus nonaktif saat HumanALE god egine mulai.');
+   markCISmokePhase('Core Workspace');
    await openPanel('controls');
    const panelReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const ready=document.body.classList.contains('detached-panel')&&document.querySelector('#controls')?.open&&document.documentElement.classList.contains('panel-surface');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,50);};check();})");
    if(!panelReady)throw new Error('Panel terpisah HumanALE god egine tidak siap.');
+   await openPanel('agentDialog');
+   const coreHubReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const ready=document.querySelector('#agentDialog')?.open&&document.querySelector('#coreProjectForm')&&document.querySelector('#coreProjectConfirm');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,50);};check();})");
+   if(!coreHubReady)throw new Error('HumanALE Core Workspace tidak terbuka pada panel Desktop.');
+   const coreWorkspaceSmoke=await panelWin.webContents.executeJavaScript(`(async()=>{
+    const api=window.dudidamDesktop;
+    const waitFor=predicate=>new Promise(resolve=>{
+     const deadline=Date.now()+3500;
+     const check=()=>{let ready=false;try{ready=Boolean(predicate());}catch{}
+      if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);
+     };check();
+    });
+    const status=await api.coreStatus();
+    const agents=await api.coreAgents();
+    const initial=await api.coreProjects();
+    if(status?.error||status?.name!=='HumanALE Core')return false;
+    if(!Array.isArray(agents?.agents)||agents.agents.length!==4)return false;
+    if(!Array.isArray(initial?.projects))return false;
+    const invalid=await api.coreConfirmProject('invalid-ci-confirmation-token');
+    if(!invalid?.error)return false;
+    const prepared=await api.corePrepareProject({name:'ci-core-token-smoke',description:'One-time confirmation smoke test'});
+    if(!prepared?.requiresConfirmation||!prepared.confirmationToken)return false;
+    const afterPrepare=await api.coreProjects();
+    if(!Array.isArray(afterPrepare?.projects)||afterPrepare.projects.some(project=>project.name==='ci-core-token-smoke'))return false;
+    const created=await api.coreConfirmProject(prepared.confirmationToken);
+    if(!created?.created||created.name!=='ci-core-token-smoke')return false;
+    const replay=await api.coreConfirmProject(prepared.confirmationToken);
+    if(!replay?.error)return false;
+    const name=document.querySelector('#coreProjectName');
+    const description=document.querySelector('#coreProjectDescription');
+    const form=document.querySelector('#coreProjectForm');
+    const confirm=document.querySelector('#coreProjectConfirm');
+    const statusLine=document.querySelector('#coreProjectStatus');
+    if(!name||!description||!form||!confirm||!statusLine)return false;
+    name.value='ci-core-ui-smoke';
+    description.value='Two-step Core Workspace UI smoke test';
+    form.requestSubmit();
+    if(!await waitFor(()=>!confirm.hidden))return false;
+    if(!String(statusLine.textContent||'').includes('Konfirmasi:'))return false;
+    confirm.click();
+    if(!await waitFor(()=>String(statusLine.textContent||'').includes('berhasil dibuat')))return false;
+    const finalProjects=await api.coreProjects();
+    return finalProjects.projects?.some(project=>project.name==='ci-core-token-smoke')&&
+      finalProjects.projects?.some(project=>project.name==='ci-core-ui-smoke');
+   })()`);
+   if(!coreWorkspaceSmoke)throw new Error('HumanALE Core Workspace smoke gagal: status, agents, token sekali pakai, replay protection, atau alur konfirmasi UI.');
+   await openPanel('controls');
    const avatarControls=await panelWin.webContents.executeJavaScript("Boolean(document.querySelector('#emotion')) && Boolean(document.querySelector('#voiceStyle')) && document.querySelector('#voiceStyle').value==='adult-robot'");
    if(!avatarControls)throw new Error('Kontrol emosi dan suara robot dewasa tidak siap.');
    await openPanel('avatarStudio');
    const avatarStudioReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const dialog=document.querySelector('#avatarStudio'),slider=document.querySelector('[data-avatar-studio-key=\"headWidth\"]');const ready=Boolean(dialog?.open&&slider&&document.querySelector('#avatarStudioSave'));if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);};check();})");
    if(!avatarStudioReady)throw new Error('Avatar Live Studio tidak siap di panel terpisah.');
+   markCISmokePhase('avatar studio');
    await panelWin.webContents.executeJavaScript("(()=>{const slider=document.querySelector('[data-avatar-studio-key=\"headWidth\"]');slider.value='110';slider.dispatchEvent(new Event('input',{bubbles:true}));})()");
    await new Promise(resolve=>setTimeout(resolve,180));
    const avatarStudioLive=await win.webContents.executeJavaScript("(()=>{const profile=window.dudidamAvatar?.getAvatarStudioProfile?.();return Boolean(profile&&Math.abs(Number(profile.headWidth)-1.1)<0.001);})()");
@@ -857,6 +922,7 @@ else{
    if(!visualRegionApplied)throw new Error('HumanALE Visual Studio v2 region map tidak tersinkron ke NARA Core.');
    const networkButtonReady=await win.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const button=document.querySelector('#naraNetworkOpen');if(button&&!button.hidden||Date.now()>deadline)resolve(Boolean(button&&!button.hidden));else setTimeout(check,50);};check();})");
    if(!networkButtonReady)throw new Error('Tombol NARA Core Network tidak dibuka setelah Creator unlock.');
+   markCISmokePhase('NARA Core Network');
    await win.webContents.executeJavaScript("document.querySelector('#controls').showModal();document.querySelector('#naraNetworkOpen').click()");
    const networkOpenDeadline=Date.now()+5000;
    while(!naraNetworkWin&&Date.now()<networkOpenDeadline)await new Promise(resolve=>setTimeout(resolve,50));
@@ -866,7 +932,15 @@ else{
     fetch('/api/creator/login',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({username:'ci-owner',password:${JSON.stringify(ciSmokeOwnerPassword)}})}).then(response=>response.ok)
    `);
    if(!networkCreatorLogin)throw new Error('Creator login NARA Core Network tidak memakai identitas desktop.');
-   const networkReloaded=new Promise(resolve=>naraNetworkWin.webContents.once('did-finish-load',resolve));
+   const networkReloaded=new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(new Error('NARA Core Network reload exceeded 15 seconds.')),15_000);
+    naraNetworkWin.webContents.once('did-finish-load',()=>{clearTimeout(timeout);resolve();});
+    naraNetworkWin.webContents.once('did-fail-load',(_event,code,description,_url,isMainFrame)=>{
+     if(!isMainFrame)return;
+     clearTimeout(timeout);
+     reject(new Error('NARA Core Network reload failed ('+code+'): '+description));
+    });
+   });
    naraNetworkWin.webContents.reload();
    await networkReloaded;
    const networkCreatorReady=await naraNetworkWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+5000;const check=()=>{const ready=Boolean(document.querySelector('#creatorAccessPanel')&&!document.querySelector('#creatorAccessPanel').hidden);if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);};check();})");
@@ -897,6 +971,7 @@ else{
    await stopNaraNetworkStudio();
    if(!nara.running)throw new Error('Menutup embedded Studio menghentikan NARA desktop.');
    console.log('HumanALE NARA Core Network smoke passed: Creator gate, shared runtime, live region selection, and isolated shutdown.');
+   markCISmokePhase('NARA Core Network passed; Visual Studio diagnostics');
    await new Promise(resolve=>setTimeout(resolve,1100));
    const visualHistoryReady=await panelWin.webContents.executeJavaScript("document.querySelectorAll('#visualStudioPerformanceHistory i').length>=1");
    if(!visualHistoryReady)throw new Error('HumanALE Visual Studio v2 performance history tidak menerima sampel bounded.');
@@ -924,6 +999,7 @@ else{
     }
    const reasoningSkillRestored=await win.webContents.executeJavaScript("window.dudidamDesktop.naraSnapshot().then(result=>Boolean(result?.ok&&result.state?.humanale?.state==='idle'&&result.state?.humanale?.rendererMode==='eco'&&!result.state?.currentTask))");
    if(!reasoningSkillRestored)throw new Error('HumanALE Visual Studio v4 skill test tidak mengembalikan NARA ke IDLE/ECO.');
+   markCISmokePhase('Visual Studio skill tests passed');
    await panelWin.webContents.executeJavaScript("document.querySelector('#visualStudioRealTestPreflight')?.click()");
    const visualRealTestReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+3000;const check=()=>{const status=document.querySelector('#visualStudioRealTestStatus')?.textContent||'';const rows=[...document.querySelectorAll('#visualStudioRealTestChecks .visual-studio-real-test-row')];const realPending=rows.filter(row=>row.dataset.kind==='real-device'&&row.dataset.status==='pending').length;const automatedPass=rows.filter(row=>row.dataset.kind==='automated'&&row.dataset.status==='pass').length;const ready=status.startsWith('READY_FOR_REAL_TEST')&&automatedPass===5&&realPending===5;if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,80);};check();})");
    if(!visualRealTestReady)throw new Error('HumanALE Visual Studio v5 belum mencapai READY_FOR_REAL_TEST atau bukti real-device terisi otomatis.');
@@ -963,6 +1039,7 @@ else{
     if(!copilotReady)throw new Error('Percakapan GitHub Copilot dari panel gagal.');
    }
    console.log('HumanALE god egine CI smoke passed: packaged runtime, renderer, and detached panel loaded.');
+   if(ciSmokeWatchdog)clearTimeout(ciSmokeWatchdog);
    quitting=true;app.quit();return;
   }
   console.log('HumanALE god egine desktop ready: transparent=true; frame=false; alwaysOnTop=true; tray=true; systemAudio=loopback');

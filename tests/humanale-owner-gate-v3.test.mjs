@@ -103,6 +103,24 @@ test('V3.5 Creator login is rate-limited and global logout revokes every HumanAL
   }
 });
 
+test('Creator authentication assigns a new internal session ID after re-login',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'humanale-owner-session-id-'));
+ try{
+  const store=createOwnerStore({filePath:join(dir,'owner.json')});
+  store.provision({username:'creator',password:'CreatorSecret123!'});
+  const gate=createHumanALEOwnerGate({store});
+  assert.equal(gate.login('window-a',{username:'creator',password:'CreatorSecret123!'}).ok,true);
+  const first=gate.sessionId('window-a');
+  assert.match(first,/^[0-9a-f-]{36}$/i);
+  gate.logout('window-a');
+  assert.equal(gate.sessionId('window-a'),'');
+  assert.equal(gate.login('window-a',{username:'creator',password:'CreatorSecret123!'}).ok,true);
+  assert.notEqual(gate.sessionId('window-a'),first);
+ }finally{
+  rmSync(dir,{recursive:true,force:true});
+ }
+});
+
 test('V3.5 credential rotation requires unlocked Creator plus current password and revokes sessions',()=>{
   const dir=mkdtempSync(join(tmpdir(),'humanale-owner-rotate-'));
   try{
