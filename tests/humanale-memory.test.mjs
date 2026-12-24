@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {loadClassicScript} from './helpers/load-classic-script.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
-let nonce=0;
 
 async function createRuntime(){
   delete globalThis.NeuralCore;
   delete globalThis.HumanALENaraRuntime;
-  await import('../sites/humanale-hologram/dist/neural-core.js?phase9='+ ++nonce);
-  await import('../sites/humanale-hologram/dist/nara-runtime.js?phase9='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/neural-core.js',import.meta.url));
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-runtime.js',import.meta.url));
   const graph=globalThis.NeuralCore.create();
   const runtime=globalThis.HumanALENaraRuntime.create({regions:graph.regions});
   runtime.start();
@@ -19,7 +19,7 @@ async function createRuntime(){
 
 async function loadMemory(){
   delete globalThis.HumanALEMemory;
-  await import('../sites/humanale-hologram/dist/nara-memory.js?phase9='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-memory.js',import.meta.url));
   return globalThis.HumanALEMemory;
 }
 

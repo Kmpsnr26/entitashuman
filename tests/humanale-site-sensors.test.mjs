@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {loadClassicScript} from './helpers/load-classic-script.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -27,7 +28,7 @@ test('canonical site exposes explicit opt-in NARA sensor controls',async()=>{
 
 test('sensor router microphone emits bounded audio telemetry only after explicit start and cleans tracks',async()=>{
   delete globalThis.HumanALESensors;
-  await import('../sites/humanale-hologram/dist/nara-sensors.js?sensor-test='+Date.now());
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-sensors.js',import.meta.url));
   const dispatched=[];
   const runtime={dispatch:(event,payload={})=>{dispatched.push({event,payload});return{event,payload};}};
   let constraints=null,rafCallback=null,cancelled=null,trackStopped=false,sourceDisconnected=false,contextClosed=false;
@@ -75,7 +76,7 @@ test('sensor router microphone emits bounded audio telemetry only after explicit
 
 test('sensor router camera computes local motion state, never uploads frames, and stops on request',async()=>{
   delete globalThis.HumanALESensors;
-  await import('../sites/humanale-hologram/dist/nara-sensors.js?camera-test='+Date.now());
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-sensors.js',import.meta.url));
   const dispatched=[];
   const runtime={dispatch:(event,payload={})=>{dispatched.push({event,payload});return{event,payload};}};
   let constraints=null,trackStopped=false,intervalCallback=null,intervalCleared=null,paused=false;

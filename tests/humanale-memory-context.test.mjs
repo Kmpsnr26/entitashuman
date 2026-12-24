@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {loadClassicScript} from './helpers/load-classic-script.mjs';
 import {validateMemoryContext,memoryContextBlock} from '../desktop/memory-context.mjs';
 import {validateChat} from '../desktop/bridge.mjs';
 import {humanaleSystemPrompt} from '../desktop/humanale-brain.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
-let nonce=0;
 
 function fakeStorage(initial={}){
   const data=new Map(Object.entries(initial));
@@ -31,8 +31,8 @@ function runtimeStub(){
 async function loadBrowserContext(){
   delete globalThis.HumanALEMemory;
   delete globalThis.HumanALEContextBridge;
-  await import('../sites/humanale-hologram/dist/nara-memory.js?phase10='+ ++nonce);
-  await import('../sites/humanale-hologram/dist/nara-context-bridge.js?phase10='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-memory.js',import.meta.url));
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-context-bridge.js',import.meta.url));
   return {
     Memory:globalThis.HumanALEMemory,
     Context:globalThis.HumanALEContextBridge
@@ -260,8 +260,8 @@ test('canonical site exposes context inspector and permission controls',async()=
 test('BrainState and Data Spine visualize context lifecycle without raw memory text',async()=>{
   delete globalThis.NeuralCore;
   delete globalThis.HumanALENaraRuntime;
-  await import('../sites/humanale-hologram/dist/neural-core.js?context-brain='+ ++nonce);
-  await import('../sites/humanale-hologram/dist/nara-runtime.js?context-brain='+ ++nonce);
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/neural-core.js',import.meta.url));
+  await loadClassicScript(new URL('../sites/humanale-hologram/dist/nara-runtime.js',import.meta.url));
   const graph=globalThis.NeuralCore.create();
   const runtime=globalThis.HumanALENaraRuntime.create({regions:graph.regions});
   runtime.dispatch('context.prepare',{target:'planner',count:2,chars:200});

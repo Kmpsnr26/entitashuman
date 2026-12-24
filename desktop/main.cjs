@@ -441,6 +441,10 @@ else{
   win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
   const trusted=e=>Boolean(e?.sender&&!e.sender.isDestroyed()&&(e.sender===win?.webContents||e.sender===panelWin?.webContents)&&e.senderFrame?.url?.startsWith(origin+'/'));
   const ownerActor=e=>String(e?.sender?.id||'');
+  const ownerSessionActor=e=>{
+   const actor=ownerActor(e);
+   return actor+':'+String(ownerGate?.sessionId(actor)||'');
+  };
   const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
   const {createHumanALECoreBridge}=await import('./humanale-core-bridge.mjs');
   humanALECoreBridge=await createHumanALECoreBridge({userDataPath:app.getPath('userData')});
@@ -457,12 +461,12 @@ else{
   });
   ipcMain.handle('dudidam:core-project-prepare',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.prepareProject(value?.name,value?.description,ownerActor(e));}
+   try{return await humanALECoreBridge.prepareProject(value?.name,value?.description,ownerSessionActor(e));}
    catch(error){return {error:error.message||'Persiapan proyek gagal.'};}
   });
   ipcMain.handle('dudidam:core-project-confirm',async(e,value)=>{
    if(!ownerTrusted(e))return {error:'Akses ditolak.'};
-   try{return await humanALECoreBridge.confirmProject(value?.token,ownerActor(e));}
+   try{return await humanALECoreBridge.confirmProject(value?.token,ownerSessionActor(e));}
    catch(error){return {error:error.message||'Konfirmasi proyek gagal.'};}
   });
   ipcMain.handle('dudidam:nara-network-open',e=>{
