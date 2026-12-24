@@ -833,6 +833,51 @@ else{
    await openPanel('controls');
    const panelReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const ready=document.body.classList.contains('detached-panel')&&document.querySelector('#controls')?.open&&document.documentElement.classList.contains('panel-surface');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,50);};check();})");
    if(!panelReady)throw new Error('Panel terpisah HumanALE god egine tidak siap.');
+   await openPanel('agentDialog');
+   const coreHubReady=await panelWin.webContents.executeJavaScript("new Promise(resolve=>{const deadline=Date.now()+2500;const check=()=>{const ready=document.querySelector('#agentDialog')?.open&&document.querySelector('#coreProjectForm')&&document.querySelector('#coreProjectConfirm');if(ready||Date.now()>deadline)resolve(Boolean(ready));else setTimeout(check,50);};check();})");
+   if(!coreHubReady)throw new Error('HumanALE Core Workspace tidak terbuka pada panel Desktop.');
+   const coreWorkspaceSmoke=await panelWin.webContents.executeJavaScript(`(async()=>{
+    const api=window.dudidamDesktop;
+    const waitFor=predicate=>new Promise(resolve=>{
+     const deadline=Date.now()+3500;
+     const check=()=>{let ready=false;try{ready=Boolean(predicate());}catch{}
+      if(ready||Date.now()>deadline)resolve(ready);else setTimeout(check,50);
+     };check();
+    });
+    const status=await api.coreStatus();
+    const agents=await api.coreAgents();
+    const initial=await api.coreProjects();
+    if(status?.error||status?.name!=='HumanALE Core')return false;
+    if(!Array.isArray(agents?.agents)||agents.agents.length!==4)return false;
+    if(!Array.isArray(initial?.projects))return false;
+    const invalid=await api.coreConfirmProject('invalid-ci-confirmation-token');
+    if(!invalid?.error)return false;
+    const prepared=await api.corePrepareProject({name:'ci-core-token-smoke',description:'One-time confirmation smoke test'});
+    if(!prepared?.requiresConfirmation||!prepared.confirmationToken)return false;
+    if((await api.coreProjects()).some(project=>project.name==='ci-core-token-smoke'))return false;
+    const created=await api.coreConfirmProject(prepared.confirmationToken);
+    if(!created?.created||created.name!=='ci-core-token-smoke')return false;
+    const replay=await api.coreConfirmProject(prepared.confirmationToken);
+    if(!replay?.error)return false;
+    const name=document.querySelector('#coreProjectName');
+    const description=document.querySelector('#coreProjectDescription');
+    const form=document.querySelector('#coreProjectForm');
+    const confirm=document.querySelector('#coreProjectConfirm');
+    const statusLine=document.querySelector('#coreProjectStatus');
+    if(!name||!description||!form||!confirm||!statusLine)return false;
+    name.value='ci-core-ui-smoke';
+    description.value='Two-step Core Workspace UI smoke test';
+    form.requestSubmit();
+    if(!await waitFor(()=>!confirm.hidden))return false;
+    if(!String(statusLine.textContent||'').includes('Konfirmasi:'))return false;
+    confirm.click();
+    if(!await waitFor(()=>String(statusLine.textContent||'').includes('berhasil dibuat')))return false;
+    const finalProjects=await api.coreProjects();
+    return finalProjects.projects?.some(project=>project.name==='ci-core-token-smoke')&&
+      finalProjects.projects?.some(project=>project.name==='ci-core-ui-smoke');
+   })()`);
+   if(!coreWorkspaceSmoke)throw new Error('HumanALE Core Workspace smoke gagal: status, agents, token sekali pakai, replay protection, atau alur konfirmasi UI.');
+   await openPanel('controls');
    const avatarControls=await panelWin.webContents.executeJavaScript("Boolean(document.querySelector('#emotion')) && Boolean(document.querySelector('#voiceStyle')) && document.querySelector('#voiceStyle').value==='adult-robot'");
    if(!avatarControls)throw new Error('Kontrol emosi dan suara robot dewasa tidak siap.');
    await openPanel('avatarStudio');
