@@ -89,6 +89,13 @@ jobs:
           Write-Host 'Packaged HumanALE Desktop runtime smoke passed.'
       - name: Build Windows x64 NSIS installer
         run: npm run package:installer
+      - name: Smoke install and in-place installer update
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $installer = Get-ChildItem 'release' -Filter 'HumanALE-God-Engine-Setup-*-x64.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Windows NSIS installer was not created.' }
+          ./scripts/windows-installer-smoke.ps1 -InstallerPath $installer.FullName
       - name: Upload portable and installer artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -98,3 +105,4 @@ jobs:
             HumanALE-God-Engine-Desktop/
           if-no-files-found: error
           retention-days: 14
+
