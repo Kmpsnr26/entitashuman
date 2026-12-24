@@ -122,3 +122,6 @@ opencode serve --hostname 127.0.0.1 --port 4096
 In HumanALE Android, open the three-dot settings, keep the server address at `http://127.0.0.1:4096`, enter the same password once, and press **Periksa koneksi**. Select ChatGPT or GitHub Copilot and use **Login** to complete the provider's official OAuth flow. The server password is stored in Android Keystore-backed encrypted storage; it is not saved in browser local storage.
 
 OpenCode's OAuth provider integration, model inventory, session prompt, wait, and message endpoints are used directly. ChatGPT and Copilot access still depends on the user's own account entitlement. GitHub repository access is a separate integration from Copilot.
+# NARA Core di Ruang Percakapan
+
+Panduan mode kerja dan kontrol desktop tersedia di [docs/NARA_CONVERSATION_DESKTOP.md](docs/NARA_CONVERSATION_DESKTOP.md).

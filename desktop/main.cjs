@@ -7,7 +7,7 @@ const {tmpdir,homedir}=require('node:os');
 const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
 
-let voiceRequests,humanALECoreBridge;
+let voiceRequests,humanALECoreBridge,naraConversationRuntime;
 let win,panelWin,cloudLoginWin,naraNetworkWin,naraNetworkStudio,createNaraStudioServer,server,origin,bridges,cloudMemory,agentHub,naraAgentCoordinator,terminalManager,terminalPolicy,indonesianStt,indonesianTts,nara,naraVoice,humanaleRuntime,ownerStore,ownerGate,systemObserver,dataFlowMeter,experienceStore,experienceSaveTimer,stopSystemObserver,dataFlowTimer,tray,saveTimer,pointerTimer,backdropTimer,naraVisualTestRunning=false,naraSkillCache={at:0,agents:[]};
 let cloudAllowedOrigins=new Set();
 let announceNaraEvent=()=>{};
@@ -45,6 +45,7 @@ app.on('before-quit',event=>{
  try{if(experienceSaveTimer)clearTimeout(experienceSaveTimer);}catch{}
  try{if(experienceStore&&nara?.experience)experienceStore.saveSync(nara.experience.snapshot());}catch{}
  try{humanaleRuntime?.stop();}catch{}
+ try{naraConversationRuntime?.close();}catch{}
  try{nara?.stop();}catch{}
 });
 
@@ -453,6 +454,36 @@ else{
    return actor+':'+String(ownerGate?.sessionId(actor)||'');
   };
   const ownerTrusted=e=>trusted(e)&&ownerGate?.isUnlocked(ownerActor(e));
+  const [{createNaraConversationRuntime},{createNaraModelAdapter},{getDesktopTools,desktopStatus}]=await Promise.all([
+   import('./nara-conversation-runtime.mjs'),import('./nara-model-adapter.mjs'),import('./windows-desktop-actions.mjs')
+  ]);
+  naraConversationRuntime=createNaraConversationRuntime({
+   workspaceRoot:()=>agentHub.getProjectRoot(),desktopTools:getDesktopTools(),
+   provider:createNaraModelAdapter({bridges}),nara
+  });
+  const naraConversationOwners=new Map();
+  const ownedJob=(e,id)=>typeof id==='string'&&naraConversationOwners.get(id)===ownerActor(e);
+  const naraFailure=error=>({state:'error',error:error?.message||'Tugas NARA gagal.'});
+  ipcMain.handle('dudidam:nara-conversation-status',e=>ownerTrusted(e)
+   ?{...naraConversationRuntime.status(),desktop:desktopStatus()}
+   :{available:false,error:'Akses ditolak.'});
+  ipcMain.handle('dudidam:nara-conversation-run',(e,value)=>{
+   if(!ownerTrusted(e))return naraFailure(new Error('Akses ditolak.'));
+   try{
+    const job=naraConversationRuntime.start(value||{});
+    naraConversationOwners.set(job.id,ownerActor(e));
+    const expiry=setTimeout(()=>naraConversationOwners.delete(job.id),3600000);expiry.unref?.();
+    return job;
+   }catch(error){return naraFailure(error);}
+  });
+  ipcMain.handle('dudidam:nara-conversation-job',(e,id)=>{
+   if(!ownerTrusted(e)||!ownedJob(e,id))return naraFailure(new Error('Tugas tidak tersedia.'));
+   try{return naraConversationRuntime.job(id);}catch(error){return naraFailure(error);}
+  });
+  ipcMain.handle('dudidam:nara-conversation-approve',(e,value)=>{
+   if(!ownerTrusted(e)||!ownedJob(e,value?.id))return naraFailure(new Error('Tugas tidak tersedia.'));
+   try{return naraConversationRuntime.approve(value);}catch(error){return naraFailure(error);}
+  });
   const {createHumanALECoreBridge}=await import('./humanale-core-bridge.mjs');
   humanALECoreBridge=await createHumanALECoreBridge({userDataPath:app.getPath('userData')});
   ipcMain.handle('dudidam:core-status',e=>ownerTrusted(e)?humanALECoreBridge.status():{error:'Akses ditolak.'});

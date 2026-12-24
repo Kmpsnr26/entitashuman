@@ -6,10 +6,12 @@ import {parseCommand} from './commands.js';
 import {AudioReactor} from './audio-reactor.js';
 import {containsAleWakeWord,HOLD_TO_SUMMON_MS} from './wake-utils.js';
 import {isExplicitProjectWorkRequest} from './work-intent.js';
+import {createNaraConversationUI} from './nara-conversation-ui.js';
 import {WORK_AGENT_IDS,workReadinessError,selectWorkAgent,createAgentTaskPayload,hasAppliedWorkChanges} from './agent-task.js';
 import {emotionFromText,emotions} from './avatar-emotion.js';
 import {createRobotVoicePlayer,HUMANALE_VOICE} from './robot-voice.js';
 const $=s=>document.querySelector(s),desktop=window.dudidamDesktop,params=new URLSearchParams(location.search),popup=params.get('popup')==='1',panelOnly=Boolean(desktop&&params.has('panel')),avatar=new HumanALEAvatar($('#avatar'),{popup,panelOnly});
+const naraConversation=createNaraConversationUI({bridge:window.HumanALENaraDesktop});
 document.body.classList.toggle('detached-panel',panelOnly);
 const panelChannel=desktop?new BroadcastChannel('dudidam-avatar-panel'):null;
 const androidVoice=window.Capacitor?.getPlatform?.()==='android'?(window.Capacitor.Plugins?.HumanALEVoice||null):null;
@@ -861,7 +863,26 @@ async function submit(text,image){text=text.trim();if(!text||busy)return;message
   return;
  }
  if(!desktop){message('Login Sites hanya mengenali akun. Untuk percakapan model gunakan HumanALE god egine Desktop.','assistant',false);return;}
- if(!image&&isExplicitProjectWorkRequest(text)){
+ if(!image&&naraConversation?.shouldHandle(text)){
+  busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;
+  state('NARA Core bekerja…');$('#liveText').textContent='Menyiapkan tugas NARA…';setEvolutionVisual('start');
+  let succeeded=false;
+  try{
+   const answer=await naraConversation.run({text,provider:aiProvider,history:history.slice(-10)},job=>{
+    const label=job.pending?'Menunggu persetujuan tindakan':job.state==='running'?'NARA sedang bekerja':'Memproses hasil NARA';
+    $('#liveText').textContent=label+' · '+(job.events?.length||0)+' langkah';
+   });
+   history.push({role:'user',content:text},{role:'assistant',content:answer});history=history.slice(-10);
+   panelChannel?.postMessage({type:'history',history});message(answer);succeeded=true;
+  }catch(error){message(error?.message||'Tugas NARA gagal dijalankan.','assistant',false);}
+  finally{
+   setEvolutionVisual(succeeded?'complete':'stop');busy=false;avatar.thinking=false;
+   $('#send').disabled=false;$('#look').disabled=false;$('#liveText').textContent='';
+   if(!avatar.speaking&&!listening)state(succeeded?'Tugas NARA selesai':'');
+  }
+  return;
+ }
+ if(!image&&isExplicitProjectWorkRequest(text)&&!naraConversation?.chatOnly()){
   busy=true;stopSpeech();$('#send').disabled=true;$('#look').disabled=true;state('Memeriksa executor CLI…');$('#liveText').textContent='Memeriksa kesiapan Mode Kerja dan koneksi agent…';
   let workSucceeded=false;setEvolutionVisual('start');
   try{
